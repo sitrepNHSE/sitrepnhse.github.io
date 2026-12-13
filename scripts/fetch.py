@@ -85,6 +85,36 @@ def m25_ok(lat, lon):
 
 TOMTOM_EXCLUDE = {"A40", "A24", "A404"}  # Andrew 13 Dec 2026: drop these from TomTom incidents only
 
+# Andrew 13 Dec 2026: drop TomTom incidents inside the TfL / Greater London boundary (ONS London region, scripts/greater_london.json).
+# M25 and A282 incidents are left as they are.
+LONDON_EXEMPT = {"M25", "A282"}
+try:
+    LONDON_RING = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "greater_london.json")))["ring"]
+except Exception:
+    LONDON_RING = []
+
+
+def in_london(lat, lon):
+    """Ray-casting point-in-polygon (pure Python). Ring is [lon, lat] pairs, closed."""
+    ring, x, y, c = LONDON_RING, lon, lat, False
+    for i in range(len(ring) - 1):
+        x1, y1 = ring[i]
+        x2, y2 = ring[i + 1]
+        if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1:
+            c = not c
+    return c
+
+
+def london_incident(pts, lat, lon):
+    """True if the incident is mostly or entirely inside Greater London, or (at least) its midpoint is inside."""
+    if not LONDON_RING:
+        return False
+    if in_london(lat, lon):
+        return True
+    flags = [in_london(p[1], p[0]) for p in pts]
+    return bool(flags) and sum(flags) * 2 > len(flags)
+
+
 def tomtom_part():
     key = os.environ["TOMTOM_API_KEY"]
     s, w, n, e = sitrep.SE_BOX
@@ -103,8 +133,10 @@ def tomtom_part():
         co = g.get("coordinates") or []
         if g.get("type") == "LineString" and co:
             lon, lat = co[len(co) // 2]
+            pts = co
         elif g.get("type") == "Point" and co:
             lon, lat = co
+            pts = [co]
         else:
             continue
         if not sitrep.in_box(lat, lon):
@@ -119,6 +151,8 @@ def tomtom_part():
             keep.append(r)
         if not keep:
             continue
+        if not LONDON_EXEMPT.intersection(keep) and london_incident(pts, lat, lon):
+            continue                 # inside Greater London (TfL area), except M25 / A282
         ev = [x.get("description") for x in p.get("events", []) if x.get("description")]
         out.append({"type": TT_TYPES.get(p.get("iconCategory"), "Incident"), "cat": p.get("iconCategory"), "roads": keep, "events": ev,
                     "from": p.get("from") or "", "to": p.get("to") or "", "delay_s": p.get("delay") or 0,
