@@ -193,7 +193,8 @@ def lanes_part(nh, tt):
             continue
         out.append({"src": "TomTom", "kind": "full" if i["cat"] == 8 else "lane", "full": i["cat"] == 8, "planned": False,
                     "road": ", ".join(i["roads"]), "direction": "", "location": "", "from": i["from"], "to": i["to"],
-                    "delay_s": i["delay_s"], "events": i["events"], "start": i.get("start"), "end": None})
+                    "delay_s": i["delay_s"], "events": i["events"], "start": i.get("start"), "end": None,
+                    "lat": i.get("lat"), "lon": i.get("lon")})
     rank = lambda x: (0 if x["full"] else 1 if not x["planned"] else 2, x["src"] != "NH", x["road"])
     out.sort(key=rank)
     return out
