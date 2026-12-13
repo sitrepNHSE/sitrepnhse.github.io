@@ -83,6 +83,8 @@ def m25_ok(lat, lon):
     return lat <= 51.47 and -0.55 <= lon <= 0.33 and not (lon > 0.23 and lat > 51.44)
 
 
+TOMTOM_EXCLUDE = {"A40", "A24", "A404"}  # Andrew 13 Dec 2026: drop these from TomTom incidents only
+
 def tomtom_part():
     key = os.environ["TOMTOM_API_KEY"]
     s, w, n, e = sitrep.SE_BOX
@@ -110,7 +112,7 @@ def tomtom_part():
         roads = [sitrep.norm_road(x) for x in (p.get("roadNumbers") or [])]
         keep = []
         for r in roads:
-            if r not in sitrep.SE_ROADS:
+            if r not in sitrep.SE_ROADS or r in TOMTOM_EXCLUDE:
                 continue                 # also drops M4 / M40
             if r == "M25" and not m25_ok(lat, lon):
                 continue
