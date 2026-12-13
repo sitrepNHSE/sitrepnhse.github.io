@@ -120,11 +120,48 @@ def tomtom_part():
         if not keep:
             continue
         ev = [x.get("description") for x in p.get("events", []) if x.get("description")]
-        out.append({"type": TT_TYPES.get(p.get("iconCategory"), "Incident"), "roads": keep, "events": ev,
+        out.append({"type": TT_TYPES.get(p.get("iconCategory"), "Incident"), "cat": p.get("iconCategory"), "roads": keep, "events": ev,
                     "from": p.get("from") or "", "to": p.get("to") or "", "delay_s": p.get("delay") or 0,
                     "length_m": round(p.get("length") or 0), "magnitude": MAG.get(p.get("magnitudeOfDelay"), "unknown"),
                     "mag": p.get("magnitudeOfDelay") or 0, "start": p.get("startTime"), "lat": round(lat, 4), "lon": round(lon, 4)})
     out.sort(key=lambda x: (-({4: 5, 3: 4, 2: 3, 1: 2, 0: 1}.get(x["mag"], 0)), -x["delay_s"], x["roads"]))
+    return out
+
+
+def nh_closures_part(now):
+    """Lane, hard-shoulder, slip and full closures from /roads/v2.0/closures, active now, South East filters (sitrep.py)."""
+    api = sitrep.Api()
+    f = "%Y-%m-%dT%H:%M:%S"
+    u = sitrep.HOST + "/roads/v2.0/closures?closureType=unplanned&startDateTime=%s&endDateTime=%s" % ((now - dt.timedelta(hours=24)).strftime(f), (now + dt.timedelta(hours=24)).strftime(f))
+    un, _ = sitrep.process_closures(api.pages(u), "unplanned", now)
+    u = sitrep.HOST + "/roads/v2.0/closures?closureType=planned&startDateTime=%s&endDateTime=%s" % (now.strftime(f), (now + dt.timedelta(minutes=1)).strftime(f))
+    pl, _ = sitrep.process_closures(api.pages(u), "planned", now)
+    out, seen = [], set()
+    for c in sitrep.merge_events(un + pl):
+        if c["category"] not in ("full", "lane", "shoulder", "slip"):
+            continue
+        locs = c.get("locations") or []
+        item = {"src": "NH", "kind": c["category"], "full": c["category"] == "full", "planned": c["source"] == "planned",
+                "road": c["road"], "direction": c.get("direction") or "", "location": "; ".join(locs),
+                "lanes": c.get("lanes_closed") or [], "desc": (c.get("description") or "")[:200] if c["source"] == "planned" else "",
+                "start": c.get("started"), "end": None if c.get("end_is_placeholder") else c.get("ends")}
+        k = (item["kind"], item["road"], item["direction"], item["location"], item["planned"])
+        if k not in seen:
+            seen.add(k)
+            out.append(item)
+    return out
+
+
+def lanes_part(nh, tt):
+    out = list(nh)
+    for i in tt:
+        if i.get("cat") not in (7, 8):
+            continue
+        out.append({"src": "TomTom", "kind": "full" if i["cat"] == 8 else "lane", "full": i["cat"] == 8, "planned": False,
+                    "road": ", ".join(i["roads"]), "direction": "", "location": "", "from": i["from"], "to": i["to"],
+                    "delay_s": i["delay_s"], "events": i["events"], "start": i.get("start"), "end": None})
+    rank = lambda x: (0 if x["full"] else 1 if not x["planned"] else 2, x["src"] != "NH", x["road"])
+    out.sort(key=rank)
     return out
 
 
@@ -139,10 +176,18 @@ def main():
         except BaseException as ex:                       # SystemExit from sitrep.Api included: skip gracefully
             data[name], status[name] = [], "unavailable (%s)" % (str(ex)[:60] or type(ex).__name__)
             print("WARN", name, status[name], file=sys.stderr)
+    try:
+        nh, status["closures"] = nh_closures_part(now), "ok"
+    except BaseException as ex:
+        nh, status["closures"] = [], "unavailable (%s)" % (str(ex)[:60] or type(ex).__name__)
+        print("WARN closures", status["closures"], file=sys.stderr)
+    lanes = lanes_part(nh, data["tomtom"])
     body = {"region": "National Highways South East", "status": status, "repeated_vms_records_removed": dropped,
             "counts": {"signs": sum(1 for s in data["signs"] if not s["journey"]), "journey_signs": sum(1 for s in data["signs"] if s["journey"]),
-                       "speed": len(data["speed"]), "incidents": len(data["tomtom"])},
-            "signs": data["signs"], "speed": data["speed"], "incidents": data["tomtom"]}
+                       "speed": len(data["speed"]), "incidents": len(data["tomtom"]),
+                       "lanes": len(lanes), "lanes_full": sum(1 for x in lanes if x["full"]), "lanes_nh": sum(1 for x in lanes if x["src"] == "NH" and not x["full"]),
+                       "lanes_tomtom": sum(1 for x in lanes if x["src"] == "TomTom" and not x["full"])},
+            "signs": data["signs"], "speed": data["speed"], "incidents": data["tomtom"], "lanes": lanes}
     try:
         old = json.load(open(OUT))
         old.pop("updated_at", None)
