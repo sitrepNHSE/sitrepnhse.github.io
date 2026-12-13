@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+.calls.json
+local_phone.png
+.setup_tmp.sh

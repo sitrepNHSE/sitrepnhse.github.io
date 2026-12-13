@@ -1,0 +1,157 @@
+#!/usr/bin/env python3
+"""Builds data.json for the live South East page: set VMS signs, active speed restrictions, TomTom incidents.
+Reuses sitrep.py / matrix.py (copied from the Signs & Signals box): dedupe + South East filters
+(no M4, no M40, M25 J1-J14 incl. J1a/J1b, A282 separate). Keys come from env NH_API_KEY and TOMTOM_API_KEY only."""
+import json, os, re, sys, urllib.request, urllib.parse, datetime as dt
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sitrep, matrix
+
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data.json")
+UTC, LON = dt.timezone.utc, sitrep.LON
+JT_RE = re.compile(r"^\s*to\b", re.I)
+TT_TYPES = {1: "Accident", 2: "Fog", 3: "Dangerous conditions", 4: "Rain", 5: "Ice", 6: "Congestion", 7: "Lane closed",
+            8: "Road closed", 9: "Road works", 10: "Wind", 11: "Flooding", 14: "Broken-down vehicle"}
+MAG = {0: "unknown", 1: "minor", 2: "moderate", 3: "major", 4: "closure"}
+
+
+def vms_part(now):
+    api = sitrep.Api()
+    pages = api.pages(sitrep.HOST + "/dvms/v1.0/vms?bBox=" + ",".join(str(x) for x in sitrep.SE_BOX))
+    pages, dropped = sitrep.dedupe_vms_pages(pages)
+    signs, stats, _ = sitrep.process_vms(pages, now)
+    raw = matrix.raw_lines_by_controller(pages)
+    out = []
+    for s in signs:
+        if "travelTime" in (s["type"] or ""):
+            continue                      # travel-time signs dropped, as in the sitrep
+        r = raw.get(s["controller"], {"lines": [], "size": None})
+        lines = [matrix.clean(x) for x in r["lines"]]
+        while lines and not lines[-1]:
+            lines.pop()
+        if not lines:
+            lines = [x.strip() for x in s["legend"].split(" / ")]
+        out.append({"road": s["road"], "direction": s["direction"] or "", "location": s["location"] or "", "set_at": s["set_at"],
+                    "lines": lines, "size": r["size"] or "", "journey": bool(JT_RE.search(s["legend"])),
+                    "sig": sitrep.significance(s["legend"], "")})
+    out.sort(key=lambda x: (x["road"], x["lines"], x["location"], x["set_at"] or ""))
+    return out, dropped
+
+
+def speed_part(now):
+    api = sitrep.Api()
+    seen, out = set(), []
+    for typ in ("planned", "unplanned"):
+        url = sitrep.HOST + "/sma/v1.0/speedManagedAreas?speedRestrictionType=" + typ
+        if typ == "unplanned":
+            f = "%Y-%m-%dT%H:%M:%S"
+            url += "&startDateTime=" + (now - dt.timedelta(hours=24)).strftime(f) + "&endDateTime=" + now.strftime(f)
+        for pg in api.pages(url, max_pages=8):
+            for sit in sitrep.get_in(pg, "D2Payload", "situation", default=[]):
+                for rec in sit.get("situationRecord", []):
+                    r = rec.get("sitSpeedManagement")
+                    if not r or sitrep.get_in(r, "validity", "validityStatus") != "active":
+                        continue
+                    kmh = r.get("temporarySpeedLimit") or 0
+                    if kmh <= 0:
+                        continue
+                    src = sitrep.get_in(r, "source", "sourceIdentification") or ""
+                    ends = sitrep.get_in(r, "validity", "validityTimeSpecification", "overallEndTime")
+                    if src == "Signs and Signals" and ends and sitrep.p_time(ends) < now - dt.timedelta(minutes=30):
+                        continue         # placeholder 15-min end long gone: stale
+                    for seg in sitrep.segments(r):
+                        if not sitrep.seg_in_se(seg):
+                            continue
+                        if seg["road"] == "M25" and not sitrep.m25_in_scope(seg["desc"]):
+                            continue
+                        com = ((r.get("generalPublicComment") or [{}])[0].get("comment") or "").strip()
+                        item = {"road": seg["road"], "direction": sitrep.display_direction(seg["desc"], seg["direction"]) or "",
+                                "location": seg["desc"] or "", "mph": round(kmh / 1.609344), "kind": "signals" if src == "Signs and Signals" else "roadworks",
+                                "mandatory": r.get("complianceOption") == "mandatory", "comment": com,
+                                "ends": None if src == "Signs and Signals" else ends}
+                        k = (item["road"], item["location"], item["mph"], com, item["kind"])
+                        if k not in seen:
+                            seen.add(k)
+                            out.append(item)
+                        break
+    out.sort(key=lambda x: (x["road"], x["location"]))
+    return out
+
+
+def m25_ok(lat, lon):
+    """TomTom has no junction numbers: M25 J1-J14 by coordinates = the southern arc, Dartford round to Heathrow.
+    Drops everything north of ~51.47N (J14/J15 at the M4) and the Dartford Crossing / J30-J31 end (east of 0.23E, north of 51.44N)."""
+    return lat <= 51.47 and -0.55 <= lon <= 0.33 and not (lon > 0.23 and lat > 51.44)
+
+
+def tomtom_part():
+    key = os.environ["TOMTOM_API_KEY"]
+    s, w, n, e = sitrep.SE_BOX
+    fields = "{incidents{type,geometry{type,coordinates},properties{id,iconCategory,magnitudeOfDelay,events{description,code,iconCategory},startTime,endTime,from,to,length,delay,roadNumbers,timeValidity}}}"
+    edges = [w + (e - w) * i / 4 for i in range(5)]
+    got = {}
+    for i in range(4):
+        q = urllib.parse.urlencode({"key": key, "bbox": "%.4f,%.4f,%.4f,%.4f" % (edges[i], s, edges[i + 1], n), "fields": fields,
+                                    "language": "en-GB", "timeValidityFilter": "present"})
+        with urllib.request.urlopen("https://api.tomtom.com/traffic/services/5/incidentDetails?" + q, timeout=60) as r:
+            for inc in json.load(r).get("incidents", []):
+                got[inc["properties"]["id"]] = inc
+    out = []
+    for inc in got.values():
+        p, g = inc["properties"], inc.get("geometry") or {}
+        co = g.get("coordinates") or []
+        if g.get("type") == "LineString" and co:
+            lon, lat = co[len(co) // 2]
+        elif g.get("type") == "Point" and co:
+            lon, lat = co
+        else:
+            continue
+        if not sitrep.in_box(lat, lon):
+            continue
+        roads = [sitrep.norm_road(x) for x in (p.get("roadNumbers") or [])]
+        keep = []
+        for r in roads:
+            if r not in sitrep.SE_ROADS:
+                continue                 # also drops M4 / M40
+            if r == "M25" and not m25_ok(lat, lon):
+                continue
+            keep.append(r)
+        if not keep:
+            continue
+        ev = [x.get("description") for x in p.get("events", []) if x.get("description")]
+        out.append({"type": TT_TYPES.get(p.get("iconCategory"), "Incident"), "roads": keep, "events": ev,
+                    "from": p.get("from") or "", "to": p.get("to") or "", "delay_s": p.get("delay") or 0,
+                    "length_m": round(p.get("length") or 0), "magnitude": MAG.get(p.get("magnitudeOfDelay"), "unknown"),
+                    "mag": p.get("magnitudeOfDelay") or 0, "start": p.get("startTime"), "lat": round(lat, 4), "lon": round(lon, 4)})
+    out.sort(key=lambda x: (-({4: 5, 3: 4, 2: 3, 1: 2, 0: 1}.get(x["mag"], 0)), -x["delay_s"], x["roads"]))
+    return out
+
+
+def main():
+    now = dt.datetime.now(UTC)
+    status, data = {}, {}
+    data["signs"], dropped = vms_part(now)              # failure here fails the run; data.json stays as it was
+    status["vms"] = "ok"
+    for name, fn in (("speed", lambda: speed_part(now)), ("tomtom", tomtom_part)):
+        try:
+            data[name], status[name] = fn(), "ok"
+        except BaseException as ex:                       # SystemExit from sitrep.Api included: skip gracefully
+            data[name], status[name] = [], "unavailable (%s)" % (str(ex)[:60] or type(ex).__name__)
+            print("WARN", name, status[name], file=sys.stderr)
+    body = {"region": "National Highways South East", "status": status, "repeated_vms_records_removed": dropped,
+            "counts": {"signs": sum(1 for s in data["signs"] if not s["journey"]), "journey_signs": sum(1 for s in data["signs"] if s["journey"]),
+                       "speed": len(data["speed"]), "incidents": len(data["tomtom"])},
+            "signs": data["signs"], "speed": data["speed"], "incidents": data["tomtom"]}
+    try:
+        old = json.load(open(OUT))
+        old.pop("updated_at", None)
+    except Exception:
+        old = None
+    if old == json.loads(json.dumps(body)):
+        print("no change"); return
+    body["updated_at"] = now.isoformat(timespec="seconds")
+    json.dump(body, open(OUT, "w"), separators=(",", ":"), ensure_ascii=False)
+    print("written", body["counts"], status)
+
+
+if __name__ == "__main__":
+    main()
