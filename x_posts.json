@@ -1,8 +1,14 @@
 {
  "account": "HighwaysSEAST",
- "fetched_at": "2026-12-13T14:59:47+00:00",
+ "fetched_at": "2026-12-13T17:50:42+00:00",
  "older": false,
  "posts": [
+  {
+   "id": "2132128521942085675",
+   "created_at": "2026-12-13T15:00:27.000Z",
+   "text": "Some planned closures in the region tonight:\n\n21:00 - 06:00\n#M4 westbound J11 to J12\n\n22:30 - 05:30\n#A282 #DartfordCrossing West Tunnel @DartCharge\n#M25 clockwise J10 to J11\n#M25 anticlockwise J31 to J30 link road\n\nAll planned closures nationally here: https://t.co/41ON4jcpmK https://t.co/L4wv6Gvhck",
+   "url": "https://x.com/HighwaysSEAST/status/2132128521942085675"
+  },
   {
    "id": "2132056740174692417",
    "created_at": "2026-12-13T10:15:13.000Z",
@@ -26,24 +32,6 @@
    "created_at": "2026-12-12T19:00:20.000Z",
    "text": "Some planned closures in the region tonight:\n\n2100-0800\n#M3 northbound J10-J8\n\n2200-0530\n#A282 Dartford Crossing West Tunnel @DartCharge\n\n2200-0600\n#M25 clockwise T5 Spur to J14\n#M25 clockwise J10-J11\n\nFind all planned closures nationally here: https://t.co/41ON4jcpmK https://t.co/A50KkIMFr6",
    "url": "https://x.com/HighwaysSEAST/status/2131826505080611034"
-  },
-  {
-   "id": "2131796340447326674",
-   "created_at": "2026-12-12T17:00:29.000Z",
-   "text": "Final update: #M3 southbound between J9 and J10 near #Winchester\n\nAll lanes have reopened following a single car collision.\n\nRecovery has been completed.\n\nThere are residual delays of 10 minutes and 1 mile of congestion on approach. https://t.co/j6uIvVvT7t",
-   "url": "https://x.com/HighwaysSEAST/status/2131796340447326674"
-  },
-  {
-   "id": "2131785655499858048",
-   "created_at": "2026-12-12T16:18:01.000Z",
-   "text": "#M3 southbound between J9 and J10 near #Winchester\n\nLane 3 (of 3) is closed due to a single car collision.\n\nThere are delays of 40 minutes and 3 miles of congestion on the approach. https://t.co/tUlq9jn0IN",
-   "url": "https://x.com/HighwaysSEAST/status/2131785655499858048"
-  },
-  {
-   "id": "2131766133506081081",
-   "created_at": "2026-12-12T15:00:27.000Z",
-   "text": "Some planned closures in the region tonight:\n\n2100-0800\n#M3 northbound J10-J8\n\n2200-0530\n#A282 Dartford Crossing West Tunnel @DartCharge\n\n2200-0600\n#M25 clockwise T5 Spur to J14\n#M25 clockwise J10-J11\n\nFind all planned closures nationally here: https://t.co/41ON4jcpmK https://t.co/eU3WfUjnlN",
-   "url": "https://x.com/HighwaysSEAST/status/2131766133506081081"
   }
  ]
 }
