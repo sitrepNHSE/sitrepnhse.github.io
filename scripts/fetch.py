@@ -4,7 +4,7 @@ Reuses sitrep.py / matrix.py (copied from the Signs & Signals box): dedupe + Sou
 (no M4, no M40, M25 J1-J14 incl. J1a/J1b, A282 separate). Keys come from env NH_API_KEY and TOMTOM_API_KEY only."""
 import json, os, re, sys, urllib.request, urllib.parse, datetime as dt
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import sitrep, matrix, preshift
+import sitrep, matrix, preshift, here
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data.json")
 UTC, LON = dt.timezone.utc, sitrep.LON
@@ -241,13 +241,24 @@ def main():
     except Exception:
         old_data = {}
     old_ps = old_data.get("preshift") or {}
+    here_block = None
+    try:
+        here_block = here.here_part(now, old_data.get("here"), data["tomtom"], (TOMTOM_EXCLUDE, m25_ok, london_incident, LONDON_EXEMPT))
+        if here_block.get("error"):
+            status["here"] = ("stale (%s)" if here_block.get("items") else "unavailable (%s)") % here_block["error"][:60]
+        else:
+            status["here"] = "ok"
+    except BaseException as ex:
+        status["here"] = "unavailable (%s)" % (str(ex)[:60] or type(ex).__name__)
+        print("WARN here", status["here"], file=sys.stderr)
+        here_block = old_data.get("here")
     ps = preshift_block(now, status, old_ps, nh, data)
     body = {"region": "National Highways South East", "status": status, "repeated_vms_records_removed": dropped,
             "counts": {"signs": sum(1 for s in data["signs"] if not s["journey"]), "journey_signs": sum(1 for s in data["signs"] if s["journey"]),
                        "speed": len(data["speed"]), "incidents": len(data["tomtom"]),
                        "lanes": len(lanes), "lanes_full": sum(1 for x in lanes if x["full"]), "lanes_nh": sum(1 for x in lanes if x["src"] == "NH" and not x["full"]),
                        "lanes_tomtom": sum(1 for x in lanes if x["src"] == "TomTom" and not x["full"])},
-            "signs": data["signs"], "speed": data["speed"], "incidents": data["tomtom"], "lanes": lanes, "preshift": ps}
+            "signs": data["signs"], "speed": data["speed"], "incidents": data["tomtom"], "lanes": lanes, "preshift": ps, "here": here_block}
     try:
         old = json.load(open(OUT))
         old.pop("updated_at", None)

@@ -37,13 +37,14 @@ li>a.tt:hover,li>a.tt:focus-visible{background:#17222e;outline:none}li>a.tt:hove
 <div id="preshift"></div>
 <h2>Lane closures</h2><div id="lanes"></div>
 <h2>Traffic incidents (TomTom)</h2><div id="inc"></div>
+<h2>More incidents from HERE</h2><div id="hereinc"></div>
 <h2>Signs set now</h2><div id="signs"></div>
 <h2>Speed restrictions</h2><div id="speed"></div>
 <h2>@HighwaysSEAST on X</h2>
 <div class="sub" id="xnote"></div>
 <div id="xposts"><p class="none">Loading posts…</p></div>
 <div class="sub"><a href="https://x.com/HighwaysSEAST">Open @HighwaysSEAST on X</a></div>
-<div class="src">Sources: National Highways open data (variable message signs and speed managed areas, Developer Portal), TomTom Traffic Incidents, X (@HighwaysSEAST). South East only: no M4 or M40, M25 junctions 1 to 14 only (TomTom incidents by area), A282 Dartford separate. Updated about every 5 minutes; informational only, not for use while driving.</div>
+<div class="src">Sources: National Highways open data (variable message signs and speed managed areas, Developer Portal), TomTom Traffic Incidents, Incidents © HERE (second opinion; road numbers matched using © OpenStreetMap contributors data), X (@HighwaysSEAST). South East only: no M4 or M40, M25 junctions 1 to 14 only (TomTom incidents by area), A282 Dartford separate. Updated about every 5 minutes; informational only, not for use while driving.</div>
 <div class="src" style="margin-top:6px">Powered by National Highways' Transport Data Feeds.</div>
 <div class="src" style="margin-top:6px;font-size:0.85em;opacity:0.8">* Unofficial personal project, not a National Highways service. Created using publicly available data.</div>
 </div>
@@ -141,6 +142,16 @@ function renderPre(D){
    c.appendChild(el('div','src2','Fixtures at '+(E.covers||'the grounds checked')+'. Not covered: Wembley, the O2, the Kia Oval, racecourses, Brands Hatch and Goodwood, which have no free feed we may use. Fixtures only, so check for postponements.'));
    if(E.fetched_at)c.appendChild(el('div','src2','Fixture feed (fixturedownload.com) read '+fmt(E.fetched_at,{hour:'2-digit',minute:'2-digit'})+' UK time, refreshed every 3 hours.'))}}
 }
+
+function renderHere(D){const box=$('hereinc');if(!box)return;const H=D.here,st=D.status.here||'';
+ if(!H||(!H.fetched_at&&!(H.items&&H.items.length))){box.appendChild(el('p','none',st.indexOf('unavailable')==0?'HERE incidents unavailable right now.':'HERE incidents not read yet.'));return}
+ const all=H.items||[],only=all.filter(i=>!i.dup),dup=all.length-only.length;
+ box.appendChild(el('div','src2','Incidents \u00a9 HERE, a second opinion read about every 3 hours'+(H.fetched_at?' (last read '+fmt(H.fetched_at,{hour:'2-digit',minute:'2-digit'})+' UK time)':'')+': '+all.length+' in scope, '+dup+' also on TomTom, '+only.length+' HERE only.'+(st.indexOf('stale')==0?' Latest read failed, showing the previous one.':'')));
+ if(!only.length){box.appendChild(el('p','none','Nothing extra from HERE: everything it reports is already above.'));return}
+ const row=i=>{const li=el('li',i.closed?'closure':(i.criticality=='critical'||i.criticality=='major')?'major':'minor');const t=el('div');t.appendChild(el('span','tag blu','HERE'));t.appendChild(el('span','tag',i.type));t.appendChild(el('b',null,i.roads.join(', ')));li.appendChild(t);
+  li.appendChild(el('div','meta',[i.text,i.closed?'road closed':'',i.criticality?i.criticality+' severity':'',i.length_m?(i.length_m>=1000?(i.length_m/1000).toFixed(1)+' km':i.length_m+' m'):'','until '+setTime(i.end)].filter(Boolean).join(' \u00b7 ')));mapLink(li,i);return li};
+ const u=el('ul','l');only.slice(0,8).forEach(i=>u.appendChild(row(i)));box.appendChild(u);
+ if(only.length>8){const d=el('details');d.appendChild(el('summary',null,'Show the other '+(only.length-8)+' HERE-only incidents'));const u2=el('ul','l');only.slice(8).forEach(i=>u2.appendChild(row(i)));d.appendChild(u2);box.appendChild(d)}}
 function render(D){
  $('upd').textContent='Data last changed '+fmt(D.updated_at,{weekday:'short',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})+' (UK time). Checked about every 5 minutes.';
  const C=D.counts,t=$('tiles');[['Signs set',C.signs],['Speed restrictions',C.speed],['TomTom incidents',C.incidents],['Journey-time signs',C.journey_signs],['Lane closures',C.lanes==null?(D.lanes||[]).length:C.lanes]].forEach(([l,v])=>{const x=el('div','tile');x.appendChild(el('div','v',v));x.appendChild(el('div','l',l));t.appendChild(x)});
@@ -153,8 +164,9 @@ function render(D){
   const m=[where,(x.lanes&&x.lanes.length&&!x.full)?'closed: '+x.lanes.join(', '):'',x.src=='TomTom'&&x.events?x.events.join(', '):'',x.delay_s?'delay '+Math.max(1,Math.round(x.delay_s/60))+' min':'',x.start?'from '+setTime(x.start):'',x.end?'until '+setTime(x.end):''].filter(Boolean).join(' \u00b7 ');
   if(m)li.appendChild(el('div','meta',m));if(x.src=='TomTom')mapLink(li,x);u.appendChild(li)});L.appendChild(u)}
  const inc=$('inc');if(!D.incidents.length)inc.appendChild(el('p','none',D.status.tomtom=='ok'?'No incidents reported in scope.':'TomTom incidents unavailable right now.'));
- else{const u=el('ul','l'),u2=el('ul','l');D.incidents.forEach((i,n)=>{const li=el('li',i.mag>=4||i.type=='Road closed'?'closure':i.mag>=3?'major':i.mag<=1?'minor':'');const top=el('div');top.appendChild(el('span','tag',i.type));top.appendChild(el('b',null,i.roads.join(', ')));li.appendChild(top);
+ else{const u=el('ul','l'),u2=el('ul','l');D.incidents.forEach((i,n)=>{const li=el('li',i.mag>=4||i.type=='Road closed'?'closure':i.mag>=3?'major':i.mag<=1?'minor':'');const top=el('div');top.appendChild(el('span','tag',i.type));top.appendChild(el('b',null,i.roads.join(', ')));if(i.also_here)top.appendChild(el('span','src2',' \u00b7 also on HERE'));li.appendChild(top);
   const w=(i.from&&i.to&&i.from!=i.to?i.from+' \u2192 '+i.to:(i.from||i.to));const m=[w,i.events.join(', '),i.delay_s?'delay '+Math.max(1,Math.round(i.delay_s/60))+' min':'',i.length_m?(i.length_m>=1000?(i.length_m/1000).toFixed(1)+' km':i.length_m+' m'):''].filter(Boolean).join(' \u00b7 ');li.appendChild(el('div','meta',m));mapLink(li,i);(n<25?u:u2).appendChild(li)});inc.appendChild(u);if(u2.children.length){const d=el('details');d.appendChild(el('summary',null,'Show '+u2.children.length+' more (mostly minor roadworks)'));d.appendChild(u2);inc.appendChild(d)}}
+ try{renderHere(D)}catch(e){$('hereinc').appendChild(el('p','none','HERE incidents could not be shown ('+e+').'))}
  const S=$('signs');const msg=D.signs.filter(s=>!s.journey),jt=D.signs.filter(s=>s.journey);
  if(!msg.length)S.appendChild(el('p','none','No message signs set.'));
  const byRoad={};groups(msg).forEach(g=>(byRoad[g.road]=byRoad[g.road]||[]).push(g));
