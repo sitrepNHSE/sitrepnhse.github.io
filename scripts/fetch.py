@@ -186,6 +186,28 @@ def nh_closures_part(now):
     return out
 
 
+# Andrew 14 Dec 2026: drop the old, de-trunked (local authority) A2 and A20 stretches that run parallel to the M2 / M20.
+# A2: between Strood / M2 J1 and Brenley Corner (M2 J7). A20: between Swanley / M20 J1 and Folkestone / M20 J13.
+# Cuts checked against OpenStreetMap road geometry: the old A2 (OSM primary) runs lon 0.456 to 0.925, the trunk A2 ends at
+# 0.435 (west) and resumes at 0.925 (Brenley); the old A20 runs lon 0.194 to 1.130, the trunk A20 ends at 0.187 (Swanley) and
+# resumes at 1.160 (Folkestone). Both roads run roughly west-east, so a longitude window is enough. Applied to TomTom (incidents and
+# TomTom lane closures) and HERE; National Highways' own data only covers its network and is left alone.
+OLD_A2 = (0.450, 0.925)
+OLD_A20 = (0.192, 1.145)
+
+
+def on_old_local_stretch(roads, lon):
+    if lon is None:
+        return False
+    roads = roads if isinstance(roads, (list, tuple, set)) else [r.strip() for r in str(roads).split(",")]
+    roads = set(roads)
+    if "A2" in roads and OLD_A2[0] < lon < OLD_A2[1]:
+        return True
+    if "A20" in roads and OLD_A20[0] < lon < OLD_A20[1]:
+        return True
+    return False
+
+
 def lanes_part(nh, tt):
     out = list(nh)
     for i in tt:
@@ -230,6 +252,7 @@ def main():
         except BaseException as ex:                       # SystemExit from sitrep.Api included: skip gracefully
             data[name], status[name] = [], "unavailable (%s)" % (str(ex)[:60] or type(ex).__name__)
             print("WARN", name, status[name], file=sys.stderr)
+    data["tomtom"] = [i for i in data["tomtom"] if not on_old_local_stretch(i["roads"], i.get("lon"))]
     try:
         nh, status["closures"] = nh_closures_part(now), "ok"
     except BaseException as ex:
@@ -252,6 +275,8 @@ def main():
         status["here"] = "unavailable (%s)" % (str(ex)[:60] or type(ex).__name__)
         print("WARN here", status["here"], file=sys.stderr)
         here_block = old_data.get("here")
+    if isinstance(here_block, dict) and here_block.get("items"):   # also cleans the cached HERE list on runs that don't re-read HERE
+        here_block["items"] = [i for i in here_block["items"] if not on_old_local_stretch(i["roads"], i.get("lon"))]
     ps = preshift_block(now, status, old_ps, nh, data)
     body = {"region": "National Highways South East", "status": status, "repeated_vms_records_removed": dropped,
             "counts": {"signs": sum(1 for s in data["signs"] if not s["journey"]), "journey_signs": sum(1 for s in data["signs"] if s["journey"]),
