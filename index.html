@@ -27,10 +27,16 @@ details summary{cursor:pointer;color:#9fb0c0;margin:14px 0 4px}
 .mapcue{float:right;font-size:12.5px;color:#7fb3ff;margin-left:8px;white-space:nowrap}
 li>a.tt{display:block;color:inherit;text-decoration:none;margin:-7px -10px;padding:7px 10px;border-radius:8px;-webkit-tap-highlight-color:rgba(127,179,255,.25);cursor:pointer}
 li>a.tt:hover,li>a.tt:focus-visible{background:#17222e;outline:none}li>a.tt:hover .mapcue{text-decoration:underline}
+.pcard{background:#0e1620;border:1px solid #223040;border-radius:10px;padding:8px 10px 10px;margin:10px 0}.pcard h3{margin:2px 0 6px;font-size:15px}.pcard .pn2{font-weight:400;font-size:12.5px;color:#9fb0c0}
+.tag.ok{background:#1f6f3f;color:#fff}.tag.red{background:#ff4b4b;color:#fff}.tag.amb{background:#ff9f1a;color:#111}.tag.yel{background:#e9d34a;color:#111}.tag.blu{background:#2f6fb5;color:#fff}
+.pcard p.none{margin:4px 0}.pcard .row{margin:5px 0}.pcard ul.l li{margin:5px 0}.pcard .src2{margin:6px 0 2px}.pcard .lk{font-size:13px;margin-right:12px;display:inline-block}
 </style></head><body><div class="wrap">
 <h1>South East live signs</h1>
 <div class="sub" id="upd">Loading&hellip;</div>
 <div class="tiles" id="tiles"></div>
+<h2>Before your shift</h2>
+<div class="sub">Planned works, weather, Kent ports, Dartford, delays and events at a glance.</div>
+<div id="preshift"></div>
 <h2>Lane closures</h2><div id="lanes"></div>
 <h2>Traffic incidents (TomTom)</h2><div id="inc"></div>
 <h2>Signs set now</h2><div id="signs"></div>
@@ -64,9 +70,83 @@ function mapLink(li,o){ // TomTom items: whole card opens Google Maps (traffic l
  if(o.lat==null||o.lon==null)return;const a=el('a','tt');a.href='https://www.google.com/maps/@?api=1&map_action=map&center='+o.lat+','+o.lon+'&zoom=15&layer=traffic';
  a.target='_blank';a.rel='noopener noreferrer';a.title='Show on map';while(li.firstChild)a.appendChild(li.firstChild);
  const cue=el('span','mapcue','Map \u2197');(a.firstChild||a).appendChild(cue);li.appendChild(a)}
+
+function pcard(title,note){const c=el('div','pcard');const h=el('h3',null,title);if(note)h.appendChild(el('span','pn2','  '+note));c.appendChild(h);$('preshift').appendChild(c);return c}
+function pli(cls,tag,tcls,bold,meta){const li=el('li',cls||'');const t=el('div');if(tag)t.appendChild(el('span','tag'+(tcls?' '+tcls:''),tag));t.appendChild(el('b',null,bold));li.appendChild(t);if(meta)li.appendChild(el('div','meta',meta));return li}
+function ulOf(a){const u=el('ul','l');a.forEach(x=>u.appendChild(x));return u}
+function ext(a,t,u){const x=el('a','lk',t+' \u2197');x.href=u;x.target='_blank';x.rel='noopener noreferrer';return x}
+function okS(D,k){return(D.status[k]||'')==='ok'}
+function renderPre(D){
+ const P=D.preshift;const root=$('preshift');if(!P){root.appendChild(el('p','none','Pre-shift snapshot not available yet.'));return}
+ const mins=s=>Math.max(1,Math.round(s/60));
+ // 1. planned closures next 12 hours
+ {const pl=P.planned,c=pcard('Planned closures, next 12 hours',okS(D,'planned12')&&pl?pl.total+' starting soon':'');
+  if(!okS(D,'planned12')||!pl)c.appendChild(el('p','none','Planned closures unavailable right now.'));
+  else if(!pl.items.length)c.appendChild(el('p','none','No planned closures start in the next 12 hours.'));
+  else{const rows=pl.items.map(x=>{const lab=x.full?'FULL CLOSURE':x.kind=='shoulder'?'Hard shoulder':x.kind=='slip'?'Slip road':'Lanes';
+   const m=[x.location+(x.more?' (+'+x.more+' more)':''),(!x.full&&x.lanes.length)?'closed: '+x.lanes.join(', '):'','starts '+setTime(x.start),'ends '+setTime(x.end)].filter(Boolean).join(' \u00b7 ');
+   return pli(x.full?'closure':'minor',lab,'',x.road+(x.direction?' '+x.direction:''),m)});
+   c.appendChild(ulOf(rows.slice(0,8)));
+   if(rows.length>8){const d=el('details');d.appendChild(el('summary',null,'Show the other '+(rows.length-8)+(pl.total>rows.length?' (of '+pl.total+')':'')));d.appendChild(ulOf(rows.slice(8)));c.appendChild(d)}}
+  c.appendChild(el('div','src2','National Highways planned closures, in start-time order. Anything already in force is under Lane closures below.'))}
+ // 2. weather and flood warnings
+ {const c=pcard('Weather and flood warnings');const mo=okS(D,'weather_met'),fl=okS(D,'weather_floods');const rows=[];
+  if(mo)(P.met||[]).forEach(w=>rows.push(pli(w.level=='red'?'closure':w.level=='amber'?'major':'','Met Office '+w.level,w.level=='red'?'red':w.level=='amber'?'amb':'yel',w.title.replace(/^(Yellow|Amber|Red) warning of /i,''),w.text)));
+  if(fl)(P.floods.warnings||[]).forEach(w=>{const li=pli(w.level==1?'closure':'major',w.severity,w.level==1?'red':'amb',w.name,[w.county,w.water].filter(Boolean).join(' \u00b7 '));const a=el('a',null,'Details \u2197');a.href=w.link;a.target='_blank';a.rel='noopener noreferrer';li.appendChild(a);rows.push(li)});
+  if(rows.length)c.appendChild(ulOf(rows));
+  else if(mo&&fl)c.appendChild(el('p','none','No warnings in force'));
+  if(!mo)c.appendChild(el('p','none','Met Office warnings unavailable right now.'));
+  if(!fl)c.appendChild(el('p','none','Environment Agency flood warnings unavailable right now.'));
+  if(fl&&(P.floods.alerts||[]).length){const n=P.floods.alerts.length;c.appendChild(el('div','src2','Also '+n+' flood alert'+(n>1?'s':'')+' (early notice, lower level): '+P.floods.alerts.slice(0,6).map(a=>a.name).join('; ')+(n>6?'; and '+(n-6)+' more':'')))}
+  c.appendChild(el('div','src2','Met Office National Severe Weather Warnings (London and South East England); Environment Agency flood warnings for the South East counties. Open Government Licence.'))}
+ // 3. Kent ports and Operation Brock
+ {const c=pcard('Kent ports and Operation Brock');const po=P.ports;
+  if(!okS(D,'ports')||!po)c.appendChild(el('p','none','Port and Brock information unavailable right now.'));
+  else{const b=po.brock||{};const r=el('div','row');
+   if(b.status){r.appendChild(el('span','tag '+(b.active?'amb':'ok'),b.active?'CHECK BROCK':'Brock not active'));r.appendChild(el('b',null,'Operation Brock: '+b.status));
+    r.appendChild(el('div','src2','As published on the National Highways Operation Brock page'+(b.checked?', checked '+fmt(b.checked,{hour:'2-digit',minute:'2-digit'})+' UK time':'')+(b.stale?' (could not refresh, showing the last reading)':'')+'.'))}
+   else r.appendChild(el('p','none','National Highways\u2019 Operation Brock page could not be read right now, so only the road data below is shown.'));
+   c.appendChild(r);
+   const inf=po.inferred||{m20:[],signs:[]},rows=[];
+   inf.m20.forEach(x=>rows.push(pli(x.full?'closure':'major',x.full?'FULL CLOSURE':'Restriction','',x.location||'M20',(x.planned?'planned':'unplanned')+(x.lanes&&x.lanes.length?' \u00b7 closed: '+x.lanes.join(', '):''))));
+   inf.signs.forEach(x=>rows.push(pli(x.strong?'major':'minor','Sign','',x.road+(x.direction?' '+x.direction:'')+' \u00b7 '+x.location,x.lines.join(' / '))));
+   if(rows.length){c.appendChild(el('div','src2','From National Highways data: M20 / Dover-bound closures and signs mentioning Brock, Stack, contraflow or Dover'));c.appendChild(ulOf(rows))}
+   else c.appendChild(el('div','src2','National Highways data: no M20 closures and no signs mentioning Brock, Stack or Dover right now.'));
+   if((inf.m20_speed||[]).length)c.appendChild(el('div','src2','M20 speed restrictions: '+inf.m20_speed.map(s=>s.mph+' mph '+s.location).join('; ')));
+   if((po.kent_roads||[]).length){c.appendChild(el('div','src2','Biggest delays on the M20, A20, M2 and A2 (TomTom)'));c.appendChild(ulOf(po.kent_roads.map(i=>{const li=pli('', i.type,'',i.roads.join(', '),[(i.from&&i.to&&i.from!=i.to?i.from+' \u2192 '+i.to:(i.from||i.to)),'delay '+mins(i.delay_s)+' min'].filter(Boolean).join(' \u00b7 '));mapLink(li,i);return li})))}
+   const l=el('div','row');l.appendChild(el('span','src2','Port of Dover and Eurotunnel: no public live-status feed this page may read, so check them directly: '));l.appendChild(ext(0,'Port of Dover',po.dover.url));l.appendChild(ext(0,'LeShuttle live updates',po.eurotunnel.url));c.appendChild(l)}}
+ // 4. Dartford Crossing
+ {const c=pcard('Dartford Crossing','QEII Bridge and tunnels');const d=P.dartford;
+  if(!okS(D,'dartford')||!d)c.appendChild(el('p','none','Dartford Crossing status unavailable right now.'));
+  else{const rows=[];
+   d.closures.forEach(x=>rows.push(pli(x.full?'closure':'major',x.full?'FULL CLOSURE':'Closure','',x.road+(x.direction?' '+x.direction:''),[x.location,x.lanes.length&&!x.full?'closed: '+x.lanes.join(', '):'',x.start?'from '+setTime(x.start):'',x.end?'until '+setTime(x.end):''].filter(Boolean).join(' \u00b7 '))));
+   d.incidents.forEach(i=>{const li=pli(i.mag>=3?'major':'',i.type,'',i.roads.join(', '),[(i.from&&i.to&&i.from!=i.to?i.from+' \u2192 '+i.to:(i.from||i.to)),(i.events||[]).join(', '),i.delay_s?'delay '+mins(i.delay_s)+' min':''].filter(Boolean).join(' \u00b7 '));mapLink(li,i);rows.push(li)});
+   {const g=new Map();d.signs.filter(s=>s.sig>=2).forEach(s=>{const k=s.road+'|'+s.direction+'|'+s.lines.join('/');if(!g.has(k))g.set(k,{s:s,n:0});g.get(k).n++});g.forEach(v=>{const s=v.s;rows.push(pli(s.sig>=3?'closure':'major','Sign'+(v.n>1?' \u00d7'+v.n:''),'',s.road+(s.direction?' '+s.direction:'')+' \u00b7 '+s.lines.join(' / '),s.location))})}
+   d.speed.forEach(s=>rows.push(pli('minor',s.mph+' mph','',s.road+(s.direction?' '+s.direction:''),s.location+' \u00b7 '+(s.kind=='signals'?'set by roadside signals':'roadworks'))));
+   if(!rows.length){const r=el('div','row');r.appendChild(el('span','tag ok','OK'));r.appendChild(el('b',null,'No restrictions reported'));c.appendChild(r)}
+   else c.appendChild(ulOf(rows));
+   const quiet=d.signs.filter(s=>s.sig<2);if(quiet.length)c.appendChild(el('div','src2','Other signs set nearby: '+quiet.map(s=>s.lines.join(' / ')).filter((v,i,a)=>a.indexOf(v)==i).join('; ')));
+   if((d.partial||[]).length)c.appendChild(el('div','src2','Note: '+d.partial.join(', ')+' data unavailable this update, so this may be incomplete.'));
+   c.appendChild(el('div','src2','From National Highways closures, signs and speed restrictions on the A282 and M25 J1a to J2, plus TomTom incidents there.'))}}
+ // 5. worst delays now
+ {const c=pcard('Worst delays now','TomTom, longest first');const w=(D.incidents||[]).filter(i=>i.delay_s>0).sort((a,b)=>b.delay_s-a.delay_s).slice(0,5);
+  if(!okS(D,'tomtom'))c.appendChild(el('p','none','TomTom delays unavailable right now.'));
+  else if(!w.length)c.appendChild(el('p','none','No delays reported in scope.'));
+  else c.appendChild(ulOf(w.map(i=>{const li=pli(i.mag>=3?'major':i.mag<=1?'minor':'',mins(i.delay_s)+' min','',i.roads.join(', '),[(i.from&&i.to&&i.from!=i.to?i.from+' \u2192 '+i.to:(i.from||i.to)),i.type,i.length_m?(i.length_m>=1000?(i.length_m/1000).toFixed(1)+' km':i.length_m+' m'):''].filter(Boolean).join(' \u00b7 '));mapLink(li,i);return li})))}
+ // 6. events
+ {const c=pcard('Events today');const E=P.events;
+  if(!okS(D,'events')||!E)c.appendChild(el('p','none','Events unavailable right now.'));
+  else{const day=x=>fmt(x,{dateStyle:'short'});const t=day(new Date());const items=E.items||[];const td=items.filter(x=>day(x.start)==t),up=items.filter(x=>day(x.start)!=t&&new Date(x.start)>new Date());
+   const row=x=>pli('minor',x.comp,'blu',x.title,x.venue+' \u00b7 '+x.area+' \u00b7 '+(day(x.start)==t?'kick-off ':'')+setTime(x.start));
+   if(td.length)c.appendChild(ulOf(td.map(row)));else c.appendChild(el('p','none','No fixtures today at the grounds checked.'));
+   if(up.length){const d=el('details');d.appendChild(el('summary',null,'Coming up ('+up.length+')'));d.appendChild(ulOf(up.slice(0,8).map(row)));c.appendChild(d)}
+   c.appendChild(el('div','src2','Fixtures at '+(E.covers||'the grounds checked')+'. Not covered: Wembley, the O2, the Kia Oval, racecourses, Brands Hatch and Goodwood, which have no free feed we may use. Fixtures only, so check for postponements.'));
+   if(E.fetched_at)c.appendChild(el('div','src2','Fixture feed (fixturedownload.com) read '+fmt(E.fetched_at,{hour:'2-digit',minute:'2-digit'})+' UK time, refreshed every 3 hours.'))}}
+}
 function render(D){
  $('upd').textContent='Data last changed '+fmt(D.updated_at,{weekday:'short',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})+' (UK time). Checked about every 5 minutes.';
  const C=D.counts,t=$('tiles');[['Signs set',C.signs],['Speed restrictions',C.speed],['TomTom incidents',C.incidents],['Journey-time signs',C.journey_signs],['Lane closures',C.lanes==null?(D.lanes||[]).length:C.lanes]].forEach(([l,v])=>{const x=el('div','tile');x.appendChild(el('div','v',v));x.appendChild(el('div','l',l));t.appendChild(x)});
+ try{renderPre(D)}catch(e){$('preshift').appendChild(el('p','none','Pre-shift snapshot could not be shown ('+e+').'))}
  const L=$('lanes'),LN=D.lanes||[];if(!LN.length)L.appendChild(el('p','none',(D.status.closures||'ok')=='ok'?'No lane or road closures reported in scope.':'National Highways closures unavailable right now.'));
  else{const u=el('ul','l');LN.forEach(x=>{const li=el('li',x.full?'closure':x.planned?'minor':'major');const top=el('div');
   top.appendChild(el('span','tag',x.full?'FULL CLOSURE':x.kind=='shoulder'?'Hard shoulder closed':x.kind=='slip'?'Slip road closed':'Lane closed'));

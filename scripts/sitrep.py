@@ -283,7 +283,7 @@ def _classify_lanes(seg, closed, source):
 MP_RE = re.compile(r"\(?\s*(?:MP\s*)?(\d{1,3}/\d[A-Z]?\s*(?:-|to)\s*\d{1,3}/\d[A-Z]?)\s*\)?", re.I)
 
 
-def process_closures(pages, source, now):
+def process_closures(pages, source, now, future_until=None):
     items, stats = [], collections.Counter()
     for pg in pages:
         for sit in get_in(pg, "D2Payload", "situation", default=[]):
@@ -300,10 +300,14 @@ def process_closures(pages, source, now):
                     if status != "active" and not (source == "planned" and status == "planned"):
                         stats["not_active_status_" + str(status)] += 1
                         continue
-                    if start > now:
+                    if future_until is not None:          # pre-shift view: only records that START after now and by future_until
+                        if start <= now or start > future_until:
+                            stats["not_in_window"] += 1
+                            continue
+                    elif start > now:
                         stats["not_started"] += 1
                         continue
-                    if source == "planned" and end < now:
+                    if future_until is None and source == "planned" and end < now:
                         stats["planned_ended"] += 1
                         continue
                     segs = [s for s in segments(rec)]

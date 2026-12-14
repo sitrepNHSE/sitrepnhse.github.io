@@ -4,7 +4,7 @@ Reuses sitrep.py / matrix.py (copied from the Signs & Signals box): dedupe + Sou
 (no M4, no M40, M25 J1-J14 incl. J1a/J1b, A282 separate). Keys come from env NH_API_KEY and TOMTOM_API_KEY only."""
 import json, os, re, sys, urllib.request, urllib.parse, datetime as dt
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import sitrep, matrix
+import sitrep, matrix, preshift
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data.json")
 UTC, LON = dt.timezone.utc, sitrep.LON
@@ -200,6 +200,25 @@ def lanes_part(nh, tt):
     return out
 
 
+def preshift_block(now, status, old_ps, nh, data):
+    """'Before your shift' sections. Each part is isolated: a failure only sets its own status and leaves that part empty."""
+    ps, partial = {}, [k for k in ("closures", "speed", "tomtom") if status.get(k) != "ok"]
+
+    def run(key, skey, fn):
+        try:
+            ps[key], status[skey] = fn(), "ok"
+        except BaseException as ex:                       # SystemExit from sitrep.Api included
+            ps[key], status[skey] = None, "unavailable (%s)" % (str(ex)[:60] or type(ex).__name__)
+            print("WARN", skey, status[skey], file=sys.stderr)
+    run("planned", "planned12", lambda: preshift.planned_part(now))
+    run("met", "weather_met", preshift.met_office)
+    run("floods", "weather_floods", preshift.floods)
+    run("ports", "ports", lambda: dict(preshift.ports_part(now, old_ps, nh, data["signs"], data["speed"], data["tomtom"]), partial=partial))
+    run("dartford", "dartford", lambda: dict(preshift.dartford_part(nh, data["signs"], data["speed"], data["tomtom"]), partial=partial))
+    run("events", "events", lambda: preshift.events_part(now, old_ps))
+    return ps
+
+
 def main():
     now = dt.datetime.now(UTC)
     status, data = {}, {}
@@ -217,12 +236,18 @@ def main():
         nh, status["closures"] = [], "unavailable (%s)" % (str(ex)[:60] or type(ex).__name__)
         print("WARN closures", status["closures"], file=sys.stderr)
     lanes = lanes_part(nh, data["tomtom"])
+    try:
+        old_data = json.load(open(OUT))
+    except Exception:
+        old_data = {}
+    old_ps = old_data.get("preshift") or {}
+    ps = preshift_block(now, status, old_ps, nh, data)
     body = {"region": "National Highways South East", "status": status, "repeated_vms_records_removed": dropped,
             "counts": {"signs": sum(1 for s in data["signs"] if not s["journey"]), "journey_signs": sum(1 for s in data["signs"] if s["journey"]),
                        "speed": len(data["speed"]), "incidents": len(data["tomtom"]),
                        "lanes": len(lanes), "lanes_full": sum(1 for x in lanes if x["full"]), "lanes_nh": sum(1 for x in lanes if x["src"] == "NH" and not x["full"]),
                        "lanes_tomtom": sum(1 for x in lanes if x["src"] == "TomTom" and not x["full"])},
-            "signs": data["signs"], "speed": data["speed"], "incidents": data["tomtom"], "lanes": lanes}
+            "signs": data["signs"], "speed": data["speed"], "incidents": data["tomtom"], "lanes": lanes, "preshift": ps}
     try:
         old = json.load(open(OUT))
         old.pop("updated_at", None)
