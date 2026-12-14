@@ -1,8 +1,20 @@
 {
  "account": "HighwaysSEAST",
- "fetched_at": "2026-12-14T14:50:31+00:00",
+ "fetched_at": "2026-12-14T15:55:04+00:00",
  "older": false,
  "posts": [
+  {
+   "id": "2132500010247872557",
+   "created_at": "2026-12-14T15:36:37.000Z",
+   "text": "Update 6: #M25 anticlockwise between J13 #StainesUponThames and J12 #M3\n\nThe road has reopened to all traffic. Lanes 1, 2 and 3 remain closed for recovery and clearance.\n\nDelays of 45 minutes and approximately 7 miles of congestion remain.\n\nPlease plan ahead and allow extra time. https://t.co/O3WgEzIDoh",
+   "url": "https://x.com/HighwaysSEAST/status/2132500010247872557"
+  },
+  {
+   "id": "2132490993265975451",
+   "created_at": "2026-12-14T15:00:47.000Z",
+   "text": "Some planned closures in the region tonight:\n\n22:00-05:30\n#M25 anticlockwise J13 to J11\n#M25 anticlockwise J9 to J8\n\n22:00-05:30\n#A282 #DartfordCrossing West Tunnel @DartCharge\n\n20:00-06:00\n#M2 eastbound J5 to J6\n\nAll planned closures nationally here: https://t.co/41ON4jcpmK https://t.co/xFLZeAu9yV",
+   "url": "https://x.com/HighwaysSEAST/status/2132490993265975451"
+  },
   {
    "id": "2132460991950528711",
    "created_at": "2026-12-14T13:01:34.000Z",
@@ -56,12 +68,6 @@
    "created_at": "2026-12-13T19:00:20.000Z",
    "text": "Some planned closures in the region tonight:\n\n21:00 - 06:00\n#M4 westbound J11 to J12\n\n22:30 - 05:30\n#A282 #DartfordCrossing West Tunnel @DartCharge\n#M25 clockwise J10 to J11\n#M25 anticlockwise J31 to J30 link road\n\nAll planned closures nationally here: https://t.co/41ON4jcpmK https://t.co/vt2cCK1l5b",
    "url": "https://x.com/HighwaysSEAST/status/2132188891029348453"
-  },
-  {
-   "id": "2132128521942085675",
-   "created_at": "2026-12-13T15:00:27.000Z",
-   "text": "Some planned closures in the region tonight:\n\n21:00 - 06:00\n#M4 westbound J11 to J12\n\n22:30 - 05:30\n#A282 #DartfordCrossing West Tunnel @DartCharge\n#M25 clockwise J10 to J11\n#M25 anticlockwise J31 to J30 link road\n\nAll planned closures nationally here: https://t.co/41ON4jcpmK https://t.co/L4wv6Gvhck",
-   "url": "https://x.com/HighwaysSEAST/status/2132128521942085675"
   }
  ]
 }
