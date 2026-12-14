@@ -276,7 +276,8 @@ def main():
         print("WARN here", status["here"], file=sys.stderr)
         here_block = old_data.get("here")
     if isinstance(here_block, dict) and here_block.get("items"):   # also cleans the cached HERE list on runs that don't re-read HERE
-        here_block["items"] = [i for i in here_block["items"] if not on_old_local_stretch(i["roads"], i.get("lon"))]
+        here_block["items"] = [i for i in here_block["items"] if not on_old_local_stretch(i["roads"], i.get("lon"))
+                               and not set(i["roads"]).isdisjoint(sitrep.SE_ROADS)]   # drop cached items on roads since removed from the scope
     ps = preshift_block(now, status, old_ps, nh, data)
     body = {"region": "National Highways South East", "status": status, "repeated_vms_records_removed": dropped,
             "counts": {"signs": sum(1 for s in data["signs"] if not s["journey"]), "journey_signs": sum(1 for s in data["signs"] if s["journey"]),
