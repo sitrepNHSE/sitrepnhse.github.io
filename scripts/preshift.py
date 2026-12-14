@@ -36,6 +36,13 @@ def age_min(stamp, now):
 
 
 # ---------------------------------------------------------------- 1. planned closures starting in the next 12 hours
+def _midpoint(c):
+    line = c.get("line") or []
+    if line:
+        return line[len(line) // 2]
+    return c.get("lat_lon")
+
+
 def planned_part(now, hours=12, cap=60):
     api = sitrep.Api()
     f = "%Y-%m-%dT%H:%M:%S"
@@ -56,6 +63,10 @@ def planned_part(now, hours=12, cap=60):
         for l in c["lanes_closed"]:
             if l not in m["lanes"]:
                 m["lanes"].append(l)
+        if m.get("lat") is None:      # midpoint of the closure stretch, from the feed's GML posList (already parsed by sitrep)
+            pt = _midpoint(c)
+            if pt:
+                m["lat"], m["lon"] = round(pt[0], 4), round(pt[1], 4)
     out = []
     for m in merged.values():
         locs = m["location"]

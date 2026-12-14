@@ -84,7 +84,7 @@ function renderPre(D){
   else if(!pl.items.length)c.appendChild(el('p','none','No planned closures start in the next 12 hours.'));
   else{const rows=pl.items.map(x=>{const lab=x.full?'FULL CLOSURE':x.kind=='shoulder'?'Hard shoulder':x.kind=='slip'?'Slip road':'Lanes';
    const m=[x.location+(x.more?' (+'+x.more+' more)':''),(!x.full&&x.lanes.length)?'closed: '+x.lanes.join(', '):'','starts '+setTime(x.start),'ends '+setTime(x.end)].filter(Boolean).join(' \u00b7 ');
-   return pli(x.full?'closure':'minor',lab,'',x.road+(x.direction?' '+x.direction:''),m)});
+   const li=pli(x.full?'closure':'minor',lab,'',x.road+(x.direction?' '+x.direction:''),m);mapLink(li,x);return li});
    c.appendChild(ulOf(rows.slice(0,8)));
    if(rows.length>8){const d=el('details');d.appendChild(el('summary',null,'Show the other '+(rows.length-8)+(pl.total>rows.length?' (of '+pl.total+')':'')));d.appendChild(ulOf(rows.slice(8)));c.appendChild(d)}}
   c.appendChild(el('div','src2','National Highways planned closures, in start-time order. Anything already in force is under Lane closures below.'))}
@@ -162,7 +162,7 @@ function render(D){
   top.appendChild(el('b',null,x.road+(x.direction?' '+x.direction:'')));top.appendChild(el('span','src2',' \u00b7 '+(x.src=='NH'?'National Highways, '+(x.planned?'planned':'unplanned'):'TomTom')));li.appendChild(top);
   let where=x.location||'';if(x.src=='TomTom')where=(x.from&&x.to&&x.from!=x.to?x.from+' \u2192 '+x.to:(x.from||x.to||''));
   const m=[where,(x.lanes&&x.lanes.length&&!x.full)?'closed: '+x.lanes.join(', '):'',x.src=='TomTom'&&x.events?x.events.join(', '):'',x.delay_s?'delay '+Math.max(1,Math.round(x.delay_s/60))+' min':'',x.start?'from '+setTime(x.start):'',x.end?'until '+setTime(x.end):''].filter(Boolean).join(' \u00b7 ');
-  if(m)li.appendChild(el('div','meta',m));if(x.src=='TomTom')mapLink(li,x);u.appendChild(li)});L.appendChild(u)}
+  if(m)li.appendChild(el('div','meta',m));mapLink(li,x);u.appendChild(li)});L.appendChild(u)}
  const inc=$('inc');if(!D.incidents.length)inc.appendChild(el('p','none',D.status.tomtom=='ok'?'No incidents reported in scope.':'TomTom incidents unavailable right now.'));
  else{const u=el('ul','l'),u2=el('ul','l');D.incidents.forEach((i,n)=>{const li=el('li',i.mag>=4||i.type=='Road closed'?'closure':i.mag>=3?'major':i.mag<=1?'minor':'');const top=el('div');top.appendChild(el('span','tag',i.type));top.appendChild(el('b',null,i.roads.join(', ')));if(i.also_here)top.appendChild(el('span','src2',' \u00b7 also on HERE'));li.appendChild(top);
   const w=(i.from&&i.to&&i.from!=i.to?i.from+' \u2192 '+i.to:(i.from||i.to));const m=[w,i.events.join(', '),i.delay_s?'delay '+Math.max(1,Math.round(i.delay_s/60))+' min':'',i.length_m?(i.length_m>=1000?(i.length_m/1000).toFixed(1)+' km':i.length_m+' m'):''].filter(Boolean).join(' \u00b7 ');li.appendChild(el('div','meta',m));mapLink(li,i);(n<25?u:u2).appendChild(li)});inc.appendChild(u);if(u2.children.length){const d=el('details');d.appendChild(el('summary',null,'Show '+u2.children.length+' more (mostly minor roadworks)'));d.appendChild(u2);inc.appendChild(d)}}

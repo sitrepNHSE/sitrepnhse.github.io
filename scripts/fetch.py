@@ -179,6 +179,9 @@ def nh_closures_part(now):
                 "road": c["road"], "direction": c.get("direction") or "", "location": "; ".join(locs),
                 "lanes": c.get("lanes_closed") or [], "desc": (c.get("description") or "")[:200] if c["source"] == "planned" else "",
                 "start": c.get("started"), "end": None if c.get("end_is_placeholder") else c.get("ends")}
+        ctr = c.get("centre")
+        if ctr:
+            item["lat"], item["lon"] = round(ctr[0], 4), round(ctr[1], 4)
         k = (item["kind"], item["road"], item["direction"], item["location"], item["planned"])
         if k not in seen:
             seen.add(k)
