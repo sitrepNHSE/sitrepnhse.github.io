@@ -30,6 +30,7 @@ li>a.tt:hover,li>a.tt:focus-visible{background:#17222e;outline:none}li>a.tt:hove
 .pcard{background:#0e1620;border:1px solid #223040;border-radius:10px;padding:8px 10px 10px;margin:10px 0}.pcard h3{margin:2px 0 6px;font-size:15px}.pcard .pn2{font-weight:400;font-size:12.5px;color:#9fb0c0}
 .tag.ok{background:#1f6f3f;color:#fff}.tag.red{background:#ff4b4b;color:#fff}.tag.amb{background:#ff9f1a;color:#111}.tag.yel{background:#e9d34a;color:#111}.tag.blu{background:#2f6fb5;color:#fff}
 .pcard p.none{margin:4px 0}.pcard .row{margin:5px 0}.pcard ul.l li{margin:5px 0}.pcard .src2{margin:6px 0 2px}.pcard .lk{font-size:13px;margin-right:12px;display:inline-block}
+.xtl{max-width:600px;width:100%;margin:6px 0}.xtl iframe{max-width:100%!important}.xtl>a.twitter-timeline{display:inline-block;padding:10px 12px;border:1px solid #223040;border-radius:8px;background:#111923}
 </style></head><body><div class="wrap">
 <h1>South East live signs</h1>
 <div class="sub" id="upd">Loading&hellip;</div>
@@ -41,9 +42,10 @@ li>a.tt:hover,li>a.tt:focus-visible{background:#17222e;outline:none}li>a.tt:hove
 <h2>Signs set now</h2><div id="signs"></div>
 <h2>Speed restrictions</h2><div id="speed"></div>
 <h2>@HighwaysSEAST on X</h2>
-<div class="sub" id="xnote"></div>
-<div id="xposts"><p class="none">Loading posts…</p></div>
-<div class="sub"><a href="https://x.com/HighwaysSEAST">Open @HighwaysSEAST on X</a></div>
+<div class="sub" id="xnote">Timeline straight from X. If it stays blank, use the link underneath.</div>
+<div class="xtl"><a class="twitter-timeline" data-theme="dark" data-height="700" data-width="100%" data-chrome="noheader nofooter noborders transparent" href="https://x.com/HighwaysSEAST?ref_src=twsrc%5Etfw">Posts by HighwaysSEAST</a></div>
+<div class="sub"><a href="https://x.com/HighwaysSEAST" target="_blank" rel="noopener noreferrer">Open @HighwaysSEAST on X</a></div>
+<script async src="https://platform.twitter.com/widgets.js" charset="utf-8"></script>
 <div class="src">Sources: National Highways open data (variable message signs and speed managed areas, Developer Portal), TomTom Traffic Incidents, Incidents © HERE (second opinion; road numbers matched using © OpenStreetMap contributors data), X (@HighwaysSEAST). South East only: no M4 or M40, M25 junctions 1 to 14 only (TomTom incidents by area), A282 Dartford separate. Updated about every 5 minutes; informational only, not for use while driving.</div>
 <div class="src" style="margin-top:6px">Powered by National Highways' Transport Data Feeds.</div>
 <div class="src" style="margin-top:6px;font-size:0.85em;opacity:0.8">* Unofficial personal project, not a National Highways service. Created using publicly available data.</div>
@@ -176,12 +178,5 @@ function render(D){
  else{const u=el('ul','l');D.speed.forEach(s=>{const li=el('li','sp');li.appendChild(el('span','mph',s.mph));const x=el('div');x.appendChild(el('b',null,s.location||s.road));
   x.appendChild(el('div','meta',[s.kind=='signals'?'set by roadside signals':'roadworks',s.mandatory?'mandatory':'advisory',s.comment,s.ends?'until '+fmt(s.ends,{day:'2-digit',month:'short',year:'numeric'}):''].filter(Boolean).join(' \u00b7 ')));li.appendChild(x);u.appendChild(li)});P.appendChild(u)}
 }
-fetch('x_posts.json?'+Date.now()).then(r=>r.json()).then(X=>{const box=$('xposts');box.textContent='';const ps=X.posts||[];
- if(X.fetched_at)$('xnote').textContent='Posts updated when a matrix is run, last fetched '+fmt(X.fetched_at,{hour:'2-digit',minute:'2-digit'})+' UK time'+(X.older?' (no posts in the last 24 hours, showing older posts)':'');
- if(!ps.length){box.appendChild(el('p','none','No posts to show.'));return}
- ps.forEach(p=>{const c=el('div','xp');c.appendChild(el('div','xh',fmt(p.created_at,{weekday:'short',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})+(X.older?' · older post':'')));
-  c.appendChild(el('div','xt',p.text||''));const u='https://x.com/HighwaysSEAST/status/'+String(p.id||'').replace(/\D/g,'');
-  const a=el('a',null,'View on X');a.href=u;a.target='_blank';a.rel='noopener noreferrer';c.appendChild(a);box.appendChild(c)})
-}).catch(()=>{$('xposts').textContent='';$('xposts').appendChild(el('p','none','Posts unavailable right now.'))});
 fetch('data.json?'+Date.now()).then(r=>r.json()).then(render).catch(e=>{$('upd').textContent='Could not load data.json ('+e+')'});
 </script></body></html>
