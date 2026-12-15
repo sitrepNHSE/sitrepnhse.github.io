@@ -1,8 +1,32 @@
 {
  "account": "HighwaysSEAST",
- "fetched_at": "2026-12-15T07:47:54+00:00",
+ "fetched_at": "2026-12-15T08:49:37+00:00",
  "older": false,
  "posts": [
+  {
+   "id": "2132754902413639685",
+   "created_at": "2026-12-15T08:29:28.000Z",
+   "text": "#A249 northbound in #Kent between #A2 junction &amp; #A2500\n\n- Road remains closed due to a planned overnight closure which has over run following curing issues to a bridge joint.\n\nCurrent delays of 30 minutes on approach, with 3 miles of congestion. https://t.co/7SYCw9SsEX",
+   "url": "https://x.com/HighwaysSEAST/status/2132754902413639685"
+  },
+  {
+   "id": "2132752971783877082",
+   "created_at": "2026-12-15T08:21:47.000Z",
+   "text": "Update 1: #M25 anticlockwise in #Surrey between J13 #Staines &amp; J12 #M3 J2.\n\n- Lanes 4 &amp; 5 (of 5) remain closed. Lanes 1,2 &amp; 3 are now open passed the incident.\n\n- @SECAmbulance remain working on scene.\n\nCurrent delays of 80 minutes on approach. 5 miles of congestion. https://t.co/MtdRyyjnh5",
+   "url": "https://x.com/HighwaysSEAST/status/2132752971783877082"
+  },
+  {
+   "id": "2132752681978503609",
+   "created_at": "2026-12-15T08:20:38.000Z",
+   "text": "Lane 4 (of 4) is closed on the #M25 clockwise in #Surrey between J11 #Chertsey to J12 #M3 J2 due to a collision. \n\nTraffic officers are en route.\n\nDelays in excess of 60 minutes on the approach with 6 miles of congestion. https://t.co/xQPgkhN8JA",
+   "url": "https://x.com/HighwaysSEAST/status/2132752681978503609"
+  },
+  {
+   "id": "2132750502223884483",
+   "created_at": "2026-12-15T08:11:58.000Z",
+   "text": "#M25 anticlockwise in #Surrey between J13 #Staines &amp; J12 #M3 J2\n\n- Traffic stopped due to a multi vehicle collision.\n\n- @SurreyPolice, @SurreyFRS &amp; @SECAmbulance are working on scene.\n\nCurrent delays of 50 minutes on approach to the incident, with 5 miles of congestion. https://t.co/InMaX8SEYA",
+   "url": "https://x.com/HighwaysSEAST/status/2132750502223884483"
+  },
   {
    "id": "2132551293075873932",
    "created_at": "2026-12-14T19:00:23.000Z",
@@ -62,18 +86,6 @@
    "created_at": "2026-12-14T09:20:28.000Z",
    "text": "#M25 anti-clockwise in #Surrey between J13 #StainesUponThames and J12 #M3\n\n- Traffic is stopped due to a lorry fire. @SurreyFRS are on scene working to extinguish the fire. \n\n- Current delays of 30 minutes on the approach, with 3 miles of congestion. https://t.co/BqcEsqdu90",
    "url": "https://x.com/HighwaysSEAST/status/2132405351408406746"
-  },
-  {
-   "id": "2132394571053121913",
-   "created_at": "2026-12-14T08:37:38.000Z",
-   "text": "Final update: #M27 eastbound in #Hampshire between J11 #Fareham &amp; J12 #Portsmouth\n\n- All lanes are now open.\n\nCurrent delays of 30 minutes on approach, with 3 miles of congestion. https://t.co/SJcz3NK0Cg",
-   "url": "https://x.com/HighwaysSEAST/status/2132394571053121913"
-  },
-  {
-   "id": "2132391559698014493",
-   "created_at": "2026-12-14T08:25:40.000Z",
-   "text": "#M27 eastbound in #Hampshire between J11 #Fareham &amp; J12 #Portsmouth\n\n- Traffic stopped due to a multi vehicle collision.\n\n- @HantsPolice are working on scene.\n\n- Traffic officers are en route.\n\nCurrent delays of 60 minutes on approach, with 4 miles of congestion. https://t.co/gUeMBRMb7g",
-   "url": "https://x.com/HighwaysSEAST/status/2132391559698014493"
   }
  ]
 }
