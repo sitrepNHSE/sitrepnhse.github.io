@@ -1,8 +1,14 @@
 {
  "account": "HighwaysSEAST",
- "fetched_at": "2026-12-15T18:47:48+00:00",
+ "fetched_at": "2026-12-15T19:54:14+00:00",
  "older": false,
  "posts": [
+  {
+   "id": "2132913695722234217",
+   "created_at": "2026-12-15T19:00:27.000Z",
+   "text": "Some planned regional closures tonight:\n\n2000-0600\n#M2 east J5-6\n\n2100-0530\n#A282 #DartfordCrossing West Tunnel @DartCharge\n\n2100-0600\n#M20 west J10a-9\n#M3 south J5-6\n\n2200-0530\n#M25 anticlock J9-8\n#A282 south J2 - #A2 east #Darenth\n\nAll planned closures: https://t.co/41ON4jcpmK https://t.co/qgH0q6clSe",
+   "url": "https://x.com/HighwaysSEAST/status/2132913695722234217"
+  },
   {
    "id": "2132853379709690225",
    "created_at": "2026-12-15T15:00:46.000Z",
@@ -50,12 +56,6 @@
    "created_at": "2026-12-15T08:11:58.000Z",
    "text": "#M25 anticlockwise in #Surrey between J13 #Staines &amp; J12 #M3 J2\n\n- Traffic stopped due to a multi vehicle collision.\n\n- @SurreyPolice, @SurreyFRS &amp; @SECAmbulance are working on scene.\n\nCurrent delays of 50 minutes on approach to the incident, with 5 miles of congestion. https://t.co/InMaX8SEYA",
    "url": "https://x.com/HighwaysSEAST/status/2132750502223884483"
-  },
-  {
-   "id": "2132551293075873932",
-   "created_at": "2026-12-14T19:00:23.000Z",
-   "text": "Some planned closures in the region tonight:\n\n22:00-05:30\n#M25 anticlockwise J13 to J11\n#M25 anticlockwise J9 to J8\n\n22:00-05:30\n#A282 #DartfordCrossing West Tunnel @DartCharge\n\n20:00-06:00\n#M2 eastbound J5 to J6\n\nAll planned closures nationally here: https://t.co/41ON4jcpmK https://t.co/kduif7T9X0",
-   "url": "https://x.com/HighwaysSEAST/status/2132551293075873932"
   }
  ]
 }
