@@ -264,6 +264,120 @@ def cameras_dead_part(old_data):
         return prev
 
 
+
+# Andrew 16 Dec 2026: some cameras show the "CAMERA UNAVAILABLE" placeholder image without being in the status feed's dead list.
+# Check the current image of candidate cameras (those the page could link to) and treat placeholder ones as unavailable too.
+CAM_IMAGE_URL = "https://public.highwaystrafficcameras.co.uk/cctvpublicaccess/images/%s.jpg"
+# md5 of the placeholder: 9106 (16 Dec 2026) and the second version seen on some cameras the same day.
+PLACEHOLDER_MD5 = {"8fdd6e6a1938baf43c5be6f671ea1634", "93603034b53a530f6f51b03ea5e08591"}
+BLANK_RECHECK_MIN = 4      # re-check on each 5-minute data run (Andrew: rechecked each time the page refreshes)
+BLANK_MAX_PER_RUN = 250    # safety cap on image requests per run
+BLANK_WORKERS = 3          # polite: a few requests at a time
+
+
+def _hav_km(a, b, c, d):
+    import math
+    p1, p2 = math.radians(a), math.radians(c)
+    h = math.sin((p2 - p1) / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(math.radians(d - b) / 2) ** 2
+    return 2 * 6371.0 * math.asin(math.sqrt(h))
+
+
+def camera_candidates(body, cams):
+    """Cameras that could be linked from any map-linked row: same road within 3 km, or any road within 1.5 km
+    (the page's rules). Same sections as the map links in index.html."""
+    ps = body.get("preshift") or {}
+    items = list(body.get("lanes") or []) + list(body.get("incidents") or [])
+    items += list(((ps.get("planned") or {}).get("items")) or [])
+    items += list(((ps.get("ports") or {}).get("kent_roads")) or [])
+    items += list(((ps.get("dartford") or {}).get("incidents")) or [])
+    items += [h for h in ((body.get("here") or {}).get("items") or []) if not h.get("dup")]
+    out = set()
+    for x in items:
+        if x.get("lat") is None or x.get("lon") is None:
+            continue
+        roads = set(x.get("roads") or ([x["road"]] if x.get("road") else []))
+        for c in cams:
+            d = _hav_km(x["lat"], x["lon"], c[4], c[5])
+            if d <= 1.5 or (d <= 3.0 and c[1] in roads):
+                out.add(c[0])
+    return out
+
+
+_PLACEHOLDER_NOW = set()
+
+
+def _load_placeholder_ref():
+    """Add the md5 of the placeholder currently served for a non-existent camera id (9106), in case the image changes."""
+    import hashlib
+    _PLACEHOLDER_NOW.clear()
+    _PLACEHOLDER_NOW.update(PLACEHOLDER_MD5)
+    try:
+        req = urllib.request.Request(CAM_IMAGE_URL % "9106", headers={"User-Agent": "sitrepnhse-livepage"})
+        with urllib.request.urlopen(req, timeout=15) as r:
+            ref = r.read()
+        if ref.startswith(b"\xff\xd8"):
+            _PLACEHOLDER_NOW.add(hashlib.md5(ref).hexdigest())
+    except BaseException:
+        pass
+
+
+def _is_placeholder(cid):
+    """True/False, or None if the image could not be read."""
+    import hashlib
+    try:
+        req = urllib.request.Request(CAM_IMAGE_URL % cid, headers={"User-Agent": "sitrepnhse-livepage"})
+        with urllib.request.urlopen(req, timeout=15) as r:
+            data = r.read()
+        if not data.startswith(b"\xff\xd8"):
+            return None                      # not a JPEG: don't judge
+        return hashlib.md5(data).hexdigest() in _PLACEHOLDER_NOW
+    except BaseException:
+        return None
+
+
+def cameras_blank_part(body, old_data, dead, now):
+    """Returns (blank ids, checked-at map) for cameras showing the placeholder image."""
+    from concurrent.futures import ThreadPoolExecutor
+    prev = old_data.get("cameras_blank_check") or {}
+    checked = dict(prev.get("checked") or {})
+    blank = set(prev.get("blank") or [])
+    try:
+        cams = json.load(open(os.path.join(os.path.dirname(OUT), "cameras.json")))["cameras"]
+        ids = {c[0] for c in cams}
+        cands = camera_candidates(body, cams) - set(dead or [])
+        due = []
+        for cid in sorted(cands):
+            t = checked.get(cid)
+            try:
+                age = (now - dt.datetime.fromisoformat(t)).total_seconds() / 60 if t else None
+            except Exception:
+                age = None
+            if age is None or age >= BLANK_RECHECK_MIN:
+                due.append((0 if age is None else 1, cid))
+        due = [cid for _, cid in sorted(due)][:BLANK_MAX_PER_RUN]
+        if due:
+            _load_placeholder_ref()
+            with ThreadPoolExecutor(BLANK_WORKERS) as ex:
+                results = list(ex.map(_is_placeholder, due))
+            stamp = now.isoformat(timespec="seconds")
+            failed = 0
+            for cid, res in zip(due, results):
+                if res is None:
+                    failed += 1
+                    continue                 # keep previous result for this camera
+                checked[cid] = stamp
+                if res:
+                    blank.add(cid)
+                else:
+                    blank.discard(cid)
+            print("camera placeholder check: %d candidates, %d checked, %d unreadable, %d blank" % (len(cands), len(due), failed, len(blank & cands)), file=sys.stderr)
+        blank = {b for b in blank if b in ids}
+        checked = {k: v for k, v in checked.items() if k in ids}
+        return sorted(blank), checked
+    except BaseException as ex:
+        print("WARN cameras_blank", str(ex)[:60], file=sys.stderr)
+        return sorted(blank), checked
+
 def main():
     now = dt.datetime.now(UTC)
     status, data = {}, {}
@@ -311,6 +425,10 @@ def main():
             "signs": data["signs"], "speed": data["speed"], "incidents": data["tomtom"], "lanes": lanes, "preshift": ps, "here": here_block}
     if cam_dead is not None:
         body["cameras_dead"] = cam_dead
+    blank, checked = cameras_blank_part(body, old_data, cam_dead or [], now)
+    body["cameras_blank_check"] = {"blank": blank, "checked": checked}
+    if blank or cam_dead is not None:
+        body["cameras_dead"] = sorted(set(cam_dead or []) | set(blank))
     try:
         old = json.load(open(OUT))
         old.pop("updated_at", None)
