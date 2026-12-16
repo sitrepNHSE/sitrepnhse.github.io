@@ -40,6 +40,7 @@ li.camh{position:relative}a.camcue{position:absolute;top:-1px;right:0;z-index:2;
 <h2>Lane closures</h2><div id="lanes"></div>
 <h2>Traffic incidents (TomTom)</h2><div id="inc"></div>
 <h2>More incidents from HERE</h2><div id="hereinc"></div>
+<div id="planned"></div>
 <h2>Signs set now</h2><div id="signs"></div>
 <h2>Speed restrictions</h2><div id="speed"></div>
 <h2>@HighwaysSEAST on X</h2>
@@ -94,7 +95,7 @@ function camLink(li,o){
  li.classList.add('camh');li.appendChild(a);
  const mc=li.querySelector('a.tt .mapcue');if(mc){const sp=el('span','camspace');sp.style.cssText='float:right;width:46px;height:1.3em';const par=mc.parentNode;par.insertBefore(mc,par.firstChild);par.insertBefore(sp,par.firstChild)}}
 
-function pcard(title,note){const c=el('div','pcard');const h=el('h3',null,title);if(note)h.appendChild(el('span','pn2','  '+note));c.appendChild(h);$('preshift').appendChild(c);return c}
+function pcard(title,note,host){const c=el('div','pcard');const h=el('h3',null,title);if(note)h.appendChild(el('span','pn2','  '+note));c.appendChild(h);$(host||'preshift').appendChild(c);return c}
 function pli(cls,tag,tcls,bold,meta){const li=el('li',cls||'');const t=el('div');if(tag)t.appendChild(el('span','tag'+(tcls?' '+tcls:''),tag));t.appendChild(el('b',null,bold));li.appendChild(t);if(meta)li.appendChild(el('div','meta',meta));return li}
 function ulOf(a){const u=el('ul','l');a.forEach(x=>u.appendChild(x));return u}
 function ext(a,t,u){const x=el('a','lk',t+' \u2197');x.href=u;x.target='_blank';x.rel='noopener noreferrer';return x}
@@ -103,7 +104,7 @@ function renderPre(D){
  const P=D.preshift;const root=$('preshift');if(!P){root.appendChild(el('p','none','Pre-shift snapshot not available yet.'));return}
  const mins=s=>Math.max(1,Math.round(s/60));
  // 1. planned closures next 12 hours
- {const pl=P.planned,c=pcard('Planned closures, next 12 hours',okS(D,'planned12')&&pl?pl.total+' starting soon':'');
+ {const pl=P.planned,c=pcard('Planned closures, next 12 hours',okS(D,'planned12')&&pl?pl.total+' starting soon':'','planned');
   if(!okS(D,'planned12')||!pl)c.appendChild(el('p','none','Planned closures unavailable right now.'));
   else if(!pl.items.length)c.appendChild(el('p','none','No planned closures start in the next 12 hours.'));
   else{const rows=pl.items.map(x=>{const lab=x.full?'FULL CLOSURE':x.kind=='shoulder'?'Hard shoulder':x.kind=='slip'?'Slip road':'Lanes';
@@ -111,7 +112,7 @@ function renderPre(D){
    const li=pli(x.full?'closure':'minor',lab,'',x.road+(x.direction?' '+x.direction:''),m);mapLink(li,x);camLink(li,x);return li});
    c.appendChild(ulOf(rows.slice(0,8)));
    if(rows.length>8){const d=el('details');d.appendChild(el('summary',null,'Show the other '+(rows.length-8)+(pl.total>rows.length?' (of '+pl.total+')':'')));d.appendChild(ulOf(rows.slice(8)));c.appendChild(d)}}
-  c.appendChild(el('div','src2','National Highways planned closures, in start-time order. Anything already in force is under Lane closures below.'))}
+  c.appendChild(el('div','src2','National Highways planned closures, in start-time order. Anything already in force is under Lane closures above.'))}
  // 2. weather and flood warnings
  {const c=pcard('Weather and flood warnings');const mo=okS(D,'weather_met'),fl=okS(D,'weather_floods');const rows=[];
   if(mo)(P.met||[]).forEach(w=>rows.push(pli(w.level=='red'?'closure':w.level=='amber'?'major':'','Met Office '+w.level,w.level=='red'?'red':w.level=='amber'?'amb':'yel',w.title.replace(/^(Yellow|Amber|Red) warning of /i,''),w.text)));
