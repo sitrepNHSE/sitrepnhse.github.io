@@ -273,6 +273,9 @@ PLACEHOLDER_MD5 = {"8fdd6e6a1938baf43c5be6f671ea1634", "93603034b53a530f6f51b03e
 BLANK_RECHECK_MIN = 4      # re-check on each 5-minute data run (Andrew: rechecked each time the page refreshes)
 BLANK_MAX_PER_RUN = 250    # safety cap on image requests per run
 BLANK_WORKERS = 3          # polite: a few requests at a time
+BLANK_BUDGET_S = 75        # stop starting image checks after this many seconds, so the data run is not held up
+BLANK_SHORTLIST = 3        # per row: its nearest eligible cameras, in the order the page would try them
+_BLANK_ERRORS = {}
 
 
 def _hav_km(a, b, c, d):
@@ -321,6 +324,31 @@ def _load_placeholder_ref():
         pass
 
 
+def camera_shortlist(body, cams, n):
+    """For each map-linked row, the n nearest cameras it could be linked to (same road within 3 km, or any
+    in-scope road within 1.5 km), in distance order. These are the cameras the page tries, including fallbacks
+    when nearer ones are unavailable."""
+    ps = body.get("preshift") or {}
+    items = list(body.get("lanes") or []) + list(body.get("incidents") or [])
+    items += list(((ps.get("planned") or {}).get("items")) or [])
+    items += list(((ps.get("ports") or {}).get("kent_roads")) or [])
+    items += list(((ps.get("dartford") or {}).get("incidents")) or [])
+    items += [h for h in ((body.get("here") or {}).get("items") or []) if not h.get("dup")]
+    out = set()
+    for x in items:
+        if x.get("lat") is None or x.get("lon") is None:
+            continue
+        roads = set(x.get("roads") or ([x["road"]] if x.get("road") else []))
+        elig = []
+        for c in cams:
+            d = _hav_km(x["lat"], x["lon"], c[4], c[5])
+            if d <= 1.5 or (d <= 3.0 and c[1] in roads):
+                elig.append((d, c[0]))
+        for _, cid in sorted(elig)[:n]:
+            out.add(cid)
+    return out
+
+
 def _is_placeholder(cid):
     """True/False, or None if the image could not be read."""
     import hashlib
@@ -331,7 +359,9 @@ def _is_placeholder(cid):
         if not data.startswith(b"\xff\xd8"):
             return None                      # not a JPEG: don't judge
         return hashlib.md5(data).hexdigest() in _PLACEHOLDER_NOW
-    except BaseException:
+    except BaseException as ex:
+        k = type(ex).__name__ + " " + str(ex)[:40]
+        _BLANK_ERRORS[k] = _BLANK_ERRORS.get(k, 0) + 1
         return None
 
 
@@ -344,7 +374,7 @@ def cameras_blank_part(body, old_data, dead, now):
     try:
         cams = json.load(open(os.path.join(os.path.dirname(OUT), "cameras.json")))["cameras"]
         ids = {c[0] for c in cams}
-        cands = camera_candidates(body, cams) - set(dead or [])
+        cands = camera_shortlist(body, cams, BLANK_SHORTLIST) - set(dead or [])
         due = []
         for cid in sorted(cands):
             t = checked.get(cid)
@@ -357,12 +387,19 @@ def cameras_blank_part(body, old_data, dead, now):
         due = [cid for _, cid in sorted(due)][:BLANK_MAX_PER_RUN]
         if due:
             _load_placeholder_ref()
+            import time
+            t_end = time.monotonic() + BLANK_BUDGET_S
+            def _check(cid):
+                if time.monotonic() > t_end:
+                    return "skipped"
+                return _is_placeholder(cid)
+            _BLANK_ERRORS.clear()
             with ThreadPoolExecutor(BLANK_WORKERS) as ex:
-                results = list(ex.map(_is_placeholder, due))
+                results = list(ex.map(_check, due))
             stamp = now.isoformat(timespec="seconds")
             failed = 0
             for cid, res in zip(due, results):
-                if res is None:
+                if res is None or res == "skipped":
                     failed += 1
                     continue                 # keep previous result for this camera
                 checked[cid] = stamp
@@ -370,7 +407,7 @@ def cameras_blank_part(body, old_data, dead, now):
                     blank.add(cid)
                 else:
                     blank.discard(cid)
-            print("camera placeholder check: %d candidates, %d checked, %d unreadable, %d blank" % (len(cands), len(due), failed, len(blank & cands)), file=sys.stderr)
+            print("camera placeholder check: %d candidates, %d checked, %d unreadable, %d blank" % (len(cands), len(due), failed, len(blank & cands)), ("errors: " + "; ".join("%s x%d" % kv for kv in _BLANK_ERRORS.items())) if _BLANK_ERRORS else "", file=sys.stderr)
         blank = {b for b in blank if b in ids}
         checked = {k: v for k, v in checked.items() if k in ids}
         return sorted(blank), checked
