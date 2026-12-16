@@ -31,7 +31,11 @@ jobs:
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add data.json
             git commit -m "Update data $(date -u +%Y-%m-%dT%H:%MZ)"
-            git push
+            for i in 1 2 3 4 5; do
+              if git push; then break; fi
+              git pull --rebase -X theirs origin main || { git rebase --abort; git fetch origin main; git reset --soft origin/main; git add data.json; git commit -m "Update data $(date -u +%Y-%m-%dT%H:%MZ)"; }
+              sleep $((i*3))
+            done
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
       - name: Trigger Pages build
