@@ -244,6 +244,26 @@ def preshift_block(now, status, old_ps, nh, data):
     return ps
 
 
+CAM_STATUS_URL = "https://trafficengland.uk/api/camera-status"
+
+
+def cameras_dead_part(old_data):
+    """Nearest-camera links: ids of public cameras currently marked unavailable (trafficengland.uk camera status).
+    Keeps only cameras listed in cameras.json; on failure keeps the previous list."""
+    prev = old_data.get("cameras_dead")
+    try:
+        req = urllib.request.Request(CAM_STATUS_URL, headers={"User-Agent": "sitrepnhse-livepage"})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            dead = json.load(r).get("dead")
+        if not isinstance(dead, list):
+            raise ValueError("no dead list")
+        ids = {c[0] for c in json.load(open(os.path.join(os.path.dirname(OUT), "cameras.json")))["cameras"]}
+        return sorted(str(x) for x in dead if str(x) in ids)
+    except BaseException as ex:
+        print("WARN cameras_dead", str(ex)[:60], file=sys.stderr)
+        return prev
+
+
 def main():
     now = dt.datetime.now(UTC)
     status, data = {}, {}
@@ -282,12 +302,15 @@ def main():
         here_block["items"] = [i for i in here_block["items"] if not on_old_local_stretch(i["roads"], i.get("lon"))
                                and not set(i["roads"]).isdisjoint(sitrep.SE_ROADS)]   # drop cached items on roads since removed from the scope
     ps = preshift_block(now, status, old_ps, nh, data)
+    cam_dead = cameras_dead_part(old_data)
     body = {"region": "National Highways South East", "status": status, "repeated_vms_records_removed": dropped,
             "counts": {"signs": sum(1 for s in data["signs"] if not s["journey"]), "journey_signs": sum(1 for s in data["signs"] if s["journey"]),
                        "speed": len(data["speed"]), "incidents": len(data["tomtom"]),
                        "lanes": len(lanes), "lanes_full": sum(1 for x in lanes if x["full"]), "lanes_nh": sum(1 for x in lanes if x["src"] == "NH" and not x["full"]),
                        "lanes_tomtom": sum(1 for x in lanes if x["src"] == "TomTom" and not x["full"])},
             "signs": data["signs"], "speed": data["speed"], "incidents": data["tomtom"], "lanes": lanes, "preshift": ps, "here": here_block}
+    if cam_dead is not None:
+        body["cameras_dead"] = cam_dead
     try:
         old = json.load(open(OUT))
         old.pop("updated_at", None)
