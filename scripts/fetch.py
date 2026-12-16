@@ -274,7 +274,7 @@ BLANK_RECHECK_MIN = 4      # re-check on each 5-minute data run (Andrew: recheck
 BLANK_MAX_PER_RUN = 250    # safety cap on image requests per run
 BLANK_WORKERS = 3          # polite: a few requests at a time
 BLANK_BUDGET_S = 75        # stop starting image checks after this many seconds, so the data run is not held up
-BLANK_SHORTLIST = 3        # per row: its nearest eligible cameras, in the order the page would try them
+BLANK_SHORTLIST = 5        # per row: its nearest eligible cameras not already in the status dead list, in the order the page would try them
 _BLANK_ERRORS = {}
 
 
@@ -324,7 +324,7 @@ def _load_placeholder_ref():
         pass
 
 
-def camera_shortlist(body, cams, n):
+def camera_shortlist(body, cams, n, skip=frozenset()):
     """For each map-linked row, the n nearest cameras it could be linked to (same road within 3 km, or any
     in-scope road within 1.5 km), in distance order. These are the cameras the page tries, including fallbacks
     when nearer ones are unavailable."""
@@ -342,6 +342,8 @@ def camera_shortlist(body, cams, n):
         elig = []
         for c in cams:
             d = _hav_km(x["lat"], x["lon"], c[4], c[5])
+            if c[0] in skip:
+                continue                 # already unavailable in the status feed: the page skips it anyway
             if d <= 1.5 or (d <= 3.0 and c[1] in roads):
                 elig.append((d, c[0]))
         for _, cid in sorted(elig)[:n]:
@@ -374,7 +376,7 @@ def cameras_blank_part(body, old_data, dead, now):
     try:
         cams = json.load(open(os.path.join(os.path.dirname(OUT), "cameras.json")))["cameras"]
         ids = {c[0] for c in cams}
-        cands = camera_shortlist(body, cams, BLANK_SHORTLIST) - set(dead or [])
+        cands = camera_shortlist(body, cams, BLANK_SHORTLIST, set(dead or []))
         due = []
         for cid in sorted(cands):
             t = checked.get(cid)
