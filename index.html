@@ -54,8 +54,9 @@ a.cambtn:hover,a.cambtn:focus-visible{background:#1d3046;border-color:#4b74a3;ou
 .wxmeta{font-size:11.5px;color:#8a98b3;line-height:1.35}
 .wxst{font-size:11px;color:#73849e;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:620px){.wxcards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.wxcard{padding:10px 11px}.wxtemp{font-size:1.35rem}}
-.ticon{float:left;display:block;width:28px;height:28px;margin:0 8px 2px 0}.ticon svg{width:28px;height:28px;display:block}.cambar{clear:both}
-</style></head><body><div class="wrap">
+.ticon{float:left;display:block;width:28px;height:28px;margin:0 8px 2px 0}.ticon svg,.ticon img{width:28px;height:28px;display:block;object-fit:contain}.cambar{clear:both}
+</style></head><!-- Traffic sign images: Crown copyright, Open Government Licence, via Wikimedia Commons (UK traffic signs 7001 road works, 584 queues likely, 562 other danger, 616 no entry). -->
+<body><div class="wrap">
 <h1>South East Region Sitrep</h1>
 <div class="sub" id="upd">Loading&hellip;</div>
 <div class="tiles" id="tiles"></div>
@@ -205,7 +206,8 @@ function iconKind(o){
 const LANE_ICON='<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect x="2" y="2" width="60" height="60" rx="6" fill="#050505" stroke="#3a3d42" stroke-width="3"/><g fill="#ff2a2a"><rect x="28" y="-6" width="8" height="76" rx="3" transform="rotate(45 32 32)"/><rect x="28" y="-6" width="8" height="76" rx="3" transform="rotate(-45 32 32)"/></g><rect x="2" y="2" width="60" height="60" rx="6" fill="none" stroke="#3a3d42" stroke-width="3"/></svg>';
 function addIcon(li,o){
  if(!li)return;const k=iconKind(o),lab=ICON_LABEL[k];
- const s=el('span','ticon');s.innerHTML=k==='closed'?CLOSED_ICON:k==='info'?INFO_ICON:k==='laneclosed'?LANE_ICON:triIcon(k);
+ const s=el('span','ticon');const OFFICIAL={works:'roadworks',queue:'queues',closed:'no-entry',bang:'danger'}[k];
+ s.innerHTML=OFFICIAL?'<img src="icons/'+OFFICIAL+'.svg" alt="" width="28" height="28">':k==='info'?INFO_ICON:k==='laneclosed'?LANE_ICON:triIcon(k);
  s.title=lab;s.setAttribute('role','img');s.setAttribute('aria-label',lab);s.dataset.icon=k;
  const a=li.querySelector(':scope > a.tt')||li;
  a.insertBefore(s,a.firstChild);li.classList.add('hasicon')}
