@@ -183,7 +183,7 @@ const SYM={
 };
 const TYPE_ICONS={};
 function triIcon(k){return '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">'+TRI+(SYM[k]||SYM.bang)+'</svg>'}
-const CLOSED_ICON='<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="28" fill="#fff" stroke="#d40000" stroke-width="8"/></svg>';
+const CLOSED_ICON='<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="30" fill="#d40000"/><rect x="12" y="25.5" width="40" height="13" fill="#fff"/></svg>';
 const INFO_ICON='<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="30" fill="#1d5fb5"/><rect x="28.6" y="27" width="6.8" height="21" rx="2.4" fill="#fff"/><circle cx="32" cy="19" r="3.8" fill="#fff"/></svg>';
 const ICON_LABEL={works:'Roadworks',bang:'Incident',accident:'Accident',queue:'Queues / congestion',narrow:'Lane closure / narrow lanes',laneclosed:'Lane closed',closed:'Road closed',flood:'Flooding',ice:'Ice / snow',breakdown:'Broken-down vehicle',info:'Information'};
 function iconKind(o){
