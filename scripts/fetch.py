@@ -32,7 +32,8 @@ def vms_part(now):
             lines = [x.strip() for x in s["legend"].split(" / ")]
         out.append({"road": s["road"], "direction": s["direction"] or "", "location": s["location"] or "", "set_at": s["set_at"],
                     "lines": lines, "size": r["size"] or "", "journey": bool(JT_RE.search(s["legend"])),
-                    "sig": sitrep.significance(s["legend"], "")})
+                    "sig": sitrep.significance(s["legend"], ""),
+                    "lat": round(s["lat_lon"][0], 5) if s.get("lat_lon") else None, "lon": round(s["lat_lon"][1], 5) if s.get("lat_lon") else None})
     out.sort(key=lambda x: (x["road"], x["lines"], x["location"], x["set_at"] or ""))
     return out, dropped
 
@@ -389,6 +390,7 @@ def camera_shortlist(body, cams, n, skip=frozenset()):
     items += list(((ps.get("ports") or {}).get("kent_roads")) or [])
     items += list(((ps.get("dartford") or {}).get("incidents")) or [])
     items += [h for h in ((body.get("here") or {}).get("items") or []) if not h.get("dup")]
+    items += [sg for sg in (body.get("signs") or []) if not sg.get("journey")]   # Andrew 20 Dec 2026: cameras on VMS rows too
     live_cams = [c for c in cams if c[0] not in skip]
     out = set()
     for x in items:

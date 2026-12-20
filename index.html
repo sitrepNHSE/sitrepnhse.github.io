@@ -16,7 +16,7 @@ li.closure{border-left-color:#ff4b4b}li.closure .tag{background:#ff4b4b;color:#f
 li.sp{display:flex;align-items:center}
 .grp{display:flex;gap:14px;align-items:center;margin:8px 0;padding:8px 10px;background:#111923;border:1px solid #223040;border-radius:8px;break-inside:avoid}
 .grp.alert{border-left:4px solid #ff7a59}.pn{flex:0 0 46%;max-width:380px;min-width:0}.gd{flex:1 1 0;min-width:0;font-size:12.5px;color:#b9c6d3}.gd b{color:#e6edf3}
-.gd ul{margin:4px 0 0;padding-left:16px}.gd li{margin:1px 0}
+.gd ul{margin:4px 0 0;padding-left:16px}.gd li{margin:1px 0}.gd li.camh{margin:2px 0 8px}.gd li .cambar{margin:4px 0 0}
 .vms{background:linear-gradient(#3a3d42,#23262a);border-radius:10px;padding:10px 10px 12px;border:1px solid #4a4e55;box-shadow:0 2px 0 #111,inset 0 1px 0 rgba(255,255,255,.08);container-type:inline-size}
 .vms .face{background-color:#050505;border-radius:4px;border:2px solid #0d0d0d;padding:12px 10px;background-image:radial-gradient(rgba(255,176,0,.07) 1px,transparent 1.3px);background-size:6px 6px;display:flex;flex-direction:column;justify-content:center}
 .vms .ln{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Courier New',monospace;font-weight:700;line-height:1.3;text-align:center;white-space:pre;letter-spacing:.06em;color:#ffb000;text-shadow:none;min-height:1.3em;overflow:hidden}
@@ -89,7 +89,7 @@ function face(lines,size){ // same renderer as export_snapshot.py vms_face (fit_
 function groups(signs){const g=new Map();for(const s of signs){const k=s.road+'|'+s.lines.join('/');if(!g.has(k))g.set(k,{road:s.road,lines:s.lines,size:s.size,sig:s.sig,list:[]});g.get(k).list.push(s)}return[...g.values()]}
 function card(g,jt){const c=el('div','grp'+(jt?' jt':'')+(g.sig>=2&&!jt?' alert':''));const p=el('div','pn');p.appendChild(face(g.lines,g.size));c.appendChild(p);
  const d=el('div','gd');const h=el('div');const b=el('b',null,g.lines.join(' / '));h.appendChild(b);h.appendChild(document.createTextNode(' \u00d7'+g.list.length));d.appendChild(h);
- const u=el('ul');g.list.slice().sort((a,b)=>a.location<b.location?-1:1).forEach(s=>{u.appendChild(el('li',null,s.location+(s.set_at?' \u00b7 set '+setTime(s.set_at):'')))});d.appendChild(u);c.appendChild(d);return c}
+ const u=el('ul');g.list.slice().sort((a,b)=>a.location<b.location?-1:1).forEach(s=>{const li=el('li',null,s.location+(s.set_at?' \u00b7 set '+setTime(s.set_at):''));if(!jt)camLink(li,s);u.appendChild(li)});d.appendChild(u);c.appendChild(d);return c}
 function mapLink(li,o){ // TomTom items: whole card opens Google Maps (traffic layer) at the incident midpoint, new tab
  if(o.lat==null||o.lon==null)return;const a=el('a','tt');a.href='https://www.google.com/maps/@?api=1&map_action=map&center='+o.lat+','+o.lon+'&zoom=15&layer=traffic';
  a.target='_blank';a.rel='noopener noreferrer';a.title='Show on map';a.setAttribute('aria-label','Show on map');while(li.firstChild)a.appendChild(li.firstChild);
