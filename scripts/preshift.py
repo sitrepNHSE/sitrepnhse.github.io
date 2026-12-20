@@ -263,7 +263,6 @@ def metar_weather_obs(now):
 # Geohashes are fixed (from the DataHub 'nearest' lookup), so no 'nearest' calls are made at runtime.
 MO_STATIONS = [
     # county, station name, geohash, lat, lon
-    ("Kent", "East Malling", "u107dp", 51.281, 0.445),
     ("Kent", "Manston", "u10und", 51.342, 1.346),
     ("Surrey", "Kenley", "gcpgvg", 51.303, -0.093),
     ("Surrey", "Charlwood", "gcpffx", 51.150, -0.236),
@@ -273,7 +272,7 @@ MO_STATIONS = [
     ("Hampshire", "Middle Wallop", "gcnfur", 51.150, -1.566),
 ]
 MO_BASE = "https://data.hub.api.metoffice.gov.uk/observation-land/1/"
-MO_MIN_AGE = 55 * 60          # refresh at most hourly: 8 calls/hour = 192 calls/day (free plan allows 360)
+MO_MIN_AGE = 55 * 60          # refresh at most hourly: 7 calls/hour = 168 calls/day (free plan allows 360)
 MO_RETRY_AFTER_FAIL = 55 * 60  # after a failed Met Office attempt, wait before trying again
 MS_TO_MPH = 2.236936
 
@@ -367,31 +366,66 @@ def metoffice_obs(now):
     return stations, errors
 
 
+LYDD = ("Kent", "Lydd Airport", "EGMD")
+
+
+def _lydd_card(now, prev_stations):
+    """Kent's second card: Lydd Airport METAR (EGMD, free, refreshed every run). Keeps the previous Lydd card if METAR fails."""
+    card = None
+    try:
+        m = metar_weather_obs(now)
+        card = next((dict(x) for x in m.get("stations") or [] if x.get("icao") == "EGMD"), None)
+    except BaseException:
+        card = None
+    if card is None or card.get("missing"):
+        prev = next((x for x in prev_stations or [] if x.get("icao") == "EGMD" and not x.get("missing")), None)
+        card = dict(prev) if prev else {"county": "Kent", "icao": "EGMD", "missing": True}
+    card["county"], card["station"], card["icao"] = "Kent", "Lydd Airport", "EGMD"
+    card.pop("geohash", None)
+    return card
+
+
+def _with_lydd(now, result, prev_stations):
+    """Insert the Lydd Airport card straight after Manston (Kent's first card)."""
+    if not isinstance(result, dict) or result.get("source") != "metoffice":
+        return result
+    sts = [x for x in result.get("stations") or [] if x.get("icao") != "EGMD" and x.get("geohash") != "u107dp"]
+    lydd = _lydd_card(now, prev_stations)
+    idx = next((i for i, x in enumerate(sts) if x.get("geohash") == "u10und"), -1) + 1
+    sts.insert(idx, lydd)
+    out = dict(result)
+    out["stations"] = sts
+    return out
+
+
 def weather_obs(now, old=None):
-    """8 Met Office DataHub land-observation stations (2 per county), refreshed at most hourly and cached in data.json.
+    """7 Met Office DataHub land-observation stations plus Lydd Airport METAR (Kent's second card), 2 cards per county.
+    Met Office data is refreshed at most hourly and cached in data.json; Lydd is refreshed every run.
     Falls back to the 4 airfield METAR cards if the Met Office cannot be read and no recent Met Office cache exists."""
     old = old if isinstance(old, dict) else {}
-    old_is_mo = old.get("source") == "metoffice" and any(not s.get("missing") for s in old.get("stations") or [])
+    prev_stations = old.get("stations") or []
+    old_is_mo = old.get("source") == "metoffice" and any(not s.get("missing") for s in prev_stations)
     fetched_age = _age(now, old.get("fetched_at")) if old_is_mo else None
     if old_is_mo and fetched_age is not None and 0 <= fetched_age < MO_MIN_AGE:
-        return old
+        return _with_lydd(now, old, prev_stations)
     attempt_age = _age(now, old.get("mo_attempt_at"))
-    if old.get("mo_attempt_failed") and attempt_age is not None and 0 <= attempt_age < MO_RETRY_AFTER_FAIL and old.get("stations"):
-        return old
+    if old.get("mo_attempt_failed") and attempt_age is not None and 0 <= attempt_age < MO_RETRY_AFTER_FAIL and prev_stations:
+        return _with_lydd(now, old, prev_stations)
     try:
         stations, errors = metoffice_obs(now)
-        prev = {s.get("geohash"): s for s in (old.get("stations") or []) if old_is_mo}
+        prev = {s.get("geohash"): s for s in prev_stations if old_is_mo}
         for i, s in enumerate(stations):
             if s.pop("_failed", False) and prev.get(s["geohash"]) and not prev[s["geohash"]].get("missing"):
                 stations[i] = prev[s["geohash"]]
-        return {"source": "metoffice", "fetched_at": iso(now), "mo_attempt_at": iso(now), "mo_attempt_failed": False,
-                "stations": stations, "partial_errors": errors or None}
+        res = {"source": "metoffice", "fetched_at": iso(now), "mo_attempt_at": iso(now), "mo_attempt_failed": False,
+               "stations": stations, "partial_errors": errors or None}
+        return _with_lydd(now, res, prev_stations)
     except BaseException as ex:
         msg = (str(ex)[:80] or type(ex).__name__)
         if old_is_mo and fetched_age is not None and fetched_age < 3 * 3600:
             out = dict(old)
             out.update({"mo_attempt_at": iso(now), "mo_attempt_failed": True, "last_error": msg})
-            return out
+            return _with_lydd(now, out, prev_stations)
         m = metar_weather_obs(now)
         m.update({"source": "metar", "mo_attempt_at": iso(now), "mo_attempt_failed": True, "last_error": msg})
         return m
