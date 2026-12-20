@@ -505,6 +505,8 @@ def main():
             data[name], status[name] = [], "unavailable (%s)" % (str(ex)[:60] or type(ex).__name__)
             print("WARN", name, status[name], file=sys.stderr)
     data["tomtom"] = [i for i in data["tomtom"] if not on_old_local_stretch(i["roads"], i.get("lon"))]
+    data["tomtom"] = [dict(i, roads=[r for r in i["roads"] if not sitrep.wscc_drop(r, i.get("lat"), i.get("lon"))]) for i in data["tomtom"]]
+    data["tomtom"] = [i for i in data["tomtom"] if i["roads"]]
     try:
         nh, status["closures"] = nh_closures_part(now), "ok"
     except BaseException as ex:
@@ -529,6 +531,7 @@ def main():
         here_block = old_data.get("here")
     if isinstance(here_block, dict) and here_block.get("items"):   # also cleans the cached HERE list on runs that don't re-read HERE
         here_block["items"] = [i for i in here_block["items"] if not on_old_local_stretch(i["roads"], i.get("lon"))
+                               and not all(sitrep.wscc_drop(r, i.get("lat"), i.get("lon")) for r in i["roads"])
                                and not set(i["roads"]).isdisjoint(sitrep.SE_ROADS)]   # drop cached items on roads since removed from the scope
     ps = preshift_block(now, status, old_ps, nh, data)
     cam_dead = cameras_dead_part(old_data)

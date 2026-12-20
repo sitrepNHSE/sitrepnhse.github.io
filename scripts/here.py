@@ -112,6 +112,8 @@ def process(results, now, tomtom_exclude, m25_ok, london_incident, london_exempt
         road = max(set(roads), key=roads.count)
         if road not in sitrep.SE_ROADS or road in tomtom_exclude:
             continue
+        if sitrep.wscc_drop(road, mid[0], mid[1]):
+            continue
         if road == "M25" and not m25_ok(*mid):
             continue
         if road not in london_exempt and london_incident([[p[1], p[0]] for p in pts], mid[0], mid[1]):

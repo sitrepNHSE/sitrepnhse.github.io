@@ -159,6 +159,32 @@ def in_box(lat, lon):
     return SE_BOX[0] <= lat <= SE_BOX[2] and SE_BOX[1] <= lon <= SE_BOX[3]
 
 
+# Andrew 20 Dec 2026: drop West Sussex County Council roads. A259 kept only on the National Highways trunk stretch
+# Pevensey (A27 roundabout, ~0.33E) to Brenzett (A2070). Inside West Sussex keep only NH roads (A27, A23, M23, A3).
+A259_NH_MIN_LON = 0.32
+WSX_KEEP = {"A27", "A23", "M23", "A3"}
+WSX_RING = [[-0.94,50.78],[-0.93,50.86],[-0.90,50.95],[-0.85,51.02],[-0.77,51.09],[-0.67,51.10],[-0.45,51.13],[-0.25,51.14],[-0.13,51.16],[0.04,51.14],[0.05,51.07],[-0.02,51.02],[-0.10,50.96],[-0.15,50.90],[-0.18,50.86],[-0.22,50.82],[-0.22,50.70],[-0.95,50.70],[-0.94,50.78]]
+
+
+def in_west_sussex(lat, lon):
+    ring, c = WSX_RING, False
+    for i in range(len(ring) - 1):
+        x1, y1 = ring[i]
+        x2, y2 = ring[i + 1]
+        if (y1 > lat) != (y2 > lat) and lon < (x2 - x1) * (lat - y1) / (y2 - y1) + x1:
+            c = not c
+    return c
+
+
+def wscc_drop(road, lat, lon):
+    """True for council (non-NH) road locations: A259 west of Pevensey, or any non-NH road inside West Sussex."""
+    if lat is None or lon is None:
+        return False
+    if road == "A259" and lon < A259_NH_MIN_LON:
+        return True
+    return road not in WSX_KEEP and in_west_sussex(lat, lon)
+
+
 def get_in(d, *path, default=None):
     for p in path:
         if isinstance(d, dict) and p in d:
@@ -251,6 +277,8 @@ def m25_in_scope(text):
 
 def seg_in_se(seg):
     if seg["road"] not in SE_ROADS or not seg["pts"]:
+        return False
+    if wscc_drop(seg["road"], *seg["pts"][len(seg["pts"]) // 2]):
         return False
     return any(in_box(*seg["pts"][i]) for i in {0, len(seg["pts"]) // 2, len(seg["pts"]) - 1})
 
@@ -402,6 +430,9 @@ def process_vms(pages, now):
                     stats["outside_south_east"] += 1
                     continue
                 sign_road = sorted(r for r in roads if r in SE_ROADS)[0]
+                if wscc_drop(sign_road, lat, lon):
+                    stats["outside_south_east"] += 1
+                    continue
                 if sign_road == "M25" and not m25_in_scope(desc):
                     stats["m25_beyond_j14"] += 1
                     continue
