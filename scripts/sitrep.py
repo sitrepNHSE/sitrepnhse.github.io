@@ -161,7 +161,7 @@ def in_box(lat, lon):
 
 # Andrew 20 Dec 2026: drop West Sussex County Council roads. A259 kept only on the National Highways trunk stretch
 # Pevensey (A27 roundabout, ~0.33E) to Brenzett (A2070). Inside West Sussex keep only NH roads (A27, A23, M23, A3).
-A259_NH_MIN_LON = 0.32
+A259_NH_MIN_LON, A259_NH_MAX_LON = 0.32, 0.88   # Pevensey .. Brenzett (A2070)
 WSX_KEEP = {"A27", "A23", "M23", "A3"}
 WSX_RING = [[-0.94,50.78],[-0.93,50.86],[-0.90,50.95],[-0.85,51.02],[-0.77,51.09],[-0.67,51.10],[-0.45,51.13],[-0.25,51.14],[-0.13,51.16],[0.04,51.14],[0.05,51.07],[-0.02,51.02],[-0.10,50.96],[-0.15,50.90],[-0.18,50.86],[-0.22,50.82],[-0.22,50.70],[-0.95,50.70],[-0.94,50.78]]
 
@@ -180,7 +180,7 @@ def wscc_drop(road, lat, lon):
     """True for council (non-NH) road locations: A259 west of Pevensey, or any non-NH road inside West Sussex."""
     if lat is None or lon is None:
         return False
-    if road == "A259" and lon < A259_NH_MIN_LON:
+    if road == "A259" and not (A259_NH_MIN_LON <= lon <= A259_NH_MAX_LON):
         return True
     return road not in WSX_KEEP and in_west_sussex(lat, lon)
 
