@@ -165,7 +165,8 @@ function renderPre(D){
     if(isStale)card.classList.add('stale');
     const top=el('div','wxtop');
     top.appendChild(el('span','wxco',s.county));
-    const tEl=el('span','wxtm'+(isStale?' stale':''),s.obs_time?(isStale?'STALE · ':'')+setTime(s.obs_time):'No data');
+    const obsShort=s.obs_time?(fmt(new Date(),{dateStyle:'short'})===fmt(s.obs_time,{dateStyle:'short'})?fmt(s.obs_time,{hour:'2-digit',minute:'2-digit'}):fmt(s.obs_time,{weekday:'short',hour:'2-digit',minute:'2-digit'})):'';
+    const tEl=el('span','wxtm'+(isStale?' stale':''),s.obs_time?(isStale?'STALE':obsShort):'No data');
     top.appendChild(tEl);card.appendChild(top);
     if(s.missing){card.appendChild(el('div','wxmeta','No current reading'));card.appendChild(el('div','wxst',s.station));grid.appendChild(card);return}
     const hero=el('div','wxhero');
@@ -177,7 +178,7 @@ function renderPre(D){
     const vis=wxVis(s.vis_m);
     card.appendChild(el('div','wxmeta',wind));
     if(vis)card.appendChild(el('div','wxmeta',vis));
-    card.appendChild(el('div','wxst',s.station));
+    card.appendChild(el('div','wxst',s.station+(isStale&&obsShort?' · '+obsShort:'')));
     grid.appendChild(card);
    });
    sec.appendChild(grid);
