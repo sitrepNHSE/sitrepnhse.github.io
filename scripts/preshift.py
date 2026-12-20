@@ -118,6 +118,147 @@ def floods():
     return {"warnings": warn, "alerts": alert}
 
 
+# ---------------------------------------------------------------- 2b. live county weather station readings (METAR)
+WX_STATIONS = [
+    ("Kent", "Lydd", "EGMD", 50.956, 0.939),
+    ("Surrey", "Biggin Hill (border)", "EGKB", 51.330, 0.033),
+    ("Sussex", "Gatwick", "EGKK", 51.148, -0.190),
+    ("Hampshire", "Odiham", "EGVO", 51.239, -0.945),
+]
+WX_URL = "https://aviationweather.gov/api/data/metar?ids=" + ",".join(s[2] for s in WX_STATIONS) + "&format=json"
+COMPASS8 = ("N", "NE", "E", "SE", "S", "SW", "W", "NW")
+
+
+def _is_daylight(t_utc, lat, lon):
+    import math
+    doy = t_utc.timetuple().tm_yday
+    decl = math.radians(-23.44 * math.cos(2 * math.pi * (doy + 10) / 365.0))
+    lat_r = math.radians(lat)
+    hr = t_utc.hour + t_utc.minute / 60.0
+    ha = math.radians(15.0 * (hr + lon / 15.0 - 12.0))
+    sin_el = math.sin(lat_r) * math.sin(decl) + math.cos(lat_r) * math.cos(decl) * math.cos(ha)
+    return sin_el > -0.015
+
+
+def _parse_vis_m(raw_ob, visib):
+    raw = raw_ob or ""
+    if " CAVOK" in raw:
+        return 10000
+    m = re.search(r"\s(\d{4})(?:\s|$)", raw)
+    if m:
+        v = int(m.group(1))
+        if v == 9999:
+            return 10000
+        if 0 <= v <= 9999:
+            return v
+    if isinstance(visib, (int, float)):
+        return int(round(visib * 1609.34))
+    if isinstance(visib, str) and visib.endswith("+"):
+        return 10000
+    return None
+
+
+def _derive_condition(wx_str, clouds, vis_m, raw_ob, daylight):
+    wx = (wx_str or "").upper()
+    raw = (raw_ob or "").upper()
+    if "TS" in wx:
+        return "thunder", "Thunderstorm"
+    if any(k in wx for k in ("FZRA", "FZDZ")):
+        return "snow", "Freezing rain"
+    if ("RA" in wx and "SN" in wx) or "RASN" in wx or "SNRA" in wx:
+        return "snow", "Sleet"
+    if any(k in wx for k in ("SN", "SG", "PL")):
+        return "snow", "Snow"
+    if any(k in wx for k in ("GR", "GS")):
+        return "snow", "Hail"
+    if "SH" in wx:
+        if "+" in wx:
+            return "showers", "Heavy showers"
+        if "-" in wx:
+            return "showers", "Light showers"
+        return "showers", "Showers"
+    if "RA" in wx:
+        if "+" in wx:
+            return "rain", "Heavy rain"
+        if "-" in wx:
+            return "rain", "Light rain"
+        return "rain", "Rain"
+    if "DZ" in wx:
+        return "rain", "Drizzle"
+    if "FZFG" in wx:
+        return "fog", "Freezing fog"
+    if "FG" in wx or (vis_m is not None and vis_m < 1000):
+        return "fog", "Fog"
+    if any(k in wx for k in ("BR", "HZ", "FU", "DU")) or (vis_m is not None and vis_m < 5000):
+        return "fog", "Mist"
+    covers = {((c.get("cover") or "").upper()) for c in (clouds or []) if isinstance(c, dict)}
+    if "OVC" in covers or "VV" in covers:
+        return "cloudy", "Overcast"
+    if "BKN" in covers:
+        return "cloudy", "Cloudy"
+    if "SCT" in covers or "FEW" in covers:
+        return ("partly-day" if daylight else "partly-night"), "Partly cloudy"
+    if not covers or covers & {"CLR", "SKC", "NCD", "NSC"} or "CAVOK" in raw:
+        return ("clear-day" if daylight else "clear-night"), ("Sunny" if daylight else "Clear")
+    return "cloudy", "Cloudy"
+
+
+def weather_obs(now):
+    """Official airfield METAR observations (aviationweather.gov, keyless, updated every 30 min), one per SE county."""
+    rows = json.loads(http_get(WX_URL, timeout=15))
+    by_id = {}
+    for m in rows:
+        cid = (m.get("icaoId") or "").upper()
+        if cid and cid not in by_id:
+            by_id[cid] = m
+    stations = []
+    for county, label, icao, lat, lon in WX_STATIONS:
+        m = by_id.get(icao)
+        if not m:
+            stations.append({"county": county, "station": label, "icao": icao, "missing": True})
+            continue
+        obs_epoch = m.get("obsTime")
+        if isinstance(obs_epoch, (int, float)):
+            obs_dt = dt.datetime.fromtimestamp(obs_epoch, tz=UTC)
+        elif m.get("reportTime"):
+            obs_dt = dt.datetime.fromisoformat(m["reportTime"].replace("Z", "+00:00")).astimezone(UTC)
+        else:
+            obs_dt = now
+        obs_iso = iso(obs_dt)
+        stale = (now - obs_dt).total_seconds() > 7200
+        temp = m.get("temp")
+        wspd = m.get("wspd")
+        wgst = m.get("wgst")
+        wdir = m.get("wdir")
+        if isinstance(wdir, (int, float)):
+            wdir_txt = COMPASS8[int((wdir + 22.5) // 45) % 8]
+        elif str(wdir).upper() == "VRB":
+            wdir_txt = "VRB"
+        else:
+            wdir_txt = ""
+        vis_m = _parse_vis_m(m.get("rawOb"), m.get("visib"))
+        cond_code, cond_label = _derive_condition(
+            m.get("wxString"), m.get("clouds"), vis_m, m.get("rawOb"), _is_daylight(obs_dt, lat, lon)
+        )
+        stations.append({
+            "county": county,
+            "station": label,
+            "icao": icao,
+            "temp_c": round(temp) if isinstance(temp, (int, float)) else None,
+            "wind_mph": round(wspd * 1.15078) if isinstance(wspd, (int, float)) else None,
+            "gust_mph": round(wgst * 1.15078) if isinstance(wgst, (int, float)) else None,
+            "wind_dir": wdir_txt,
+            "vis_m": vis_m,
+            "cond": cond_code,
+            "cond_label": cond_label,
+            "obs_time": obs_iso,
+            "stale": stale,
+        })
+    if all(s.get("missing") for s in stations):
+        raise RuntimeError("no METAR stations returned")
+    return {"fetched_at": iso(now), "stations": stations}
+
+
 # ---------------------------------------------------------------- 3. Kent ports and Operation Brock
 BROCK_URL = "https://nationalhighways.co.uk/roads-and-travel/live-travel-updates/operation-brock/"
 BROCK_RX = re.compile(r"BROCK|STACK|CONTRAFLOW|CONTRA-FLOW|EU FREIGHT|PORT TRAFFIC|EUROTUNNEL|CHANNEL TUNNEL|DOVER", re.I)

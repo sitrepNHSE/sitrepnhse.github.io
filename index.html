@@ -32,6 +32,22 @@ li.camh{position:relative}a.camcue{position:absolute;top:-1px;right:0;z-index:2;
 .tag.ok{background:#1f6f3f;color:#fff}.tag.red{background:#ff4b4b;color:#fff}.tag.amb{background:#ff9f1a;color:#111}.tag.yel{background:#e9d34a;color:#111}.tag.blu{background:#2f6fb5;color:#fff}
 .pcard p.none{margin:4px 0}.pcard .row{margin:5px 0}.pcard ul.l li{margin:5px 0}.pcard .src2{margin:6px 0 2px}.pcard .lk{font-size:13px;margin-right:12px;display:inline-block}
 .xlink{display:inline-block;margin:6px 0 2px;padding:12px 18px;max-width:100%;box-sizing:border-box;border:1px solid #2b3d52;border-radius:10px;background:#16222f;color:#eaf2fb!important;font-weight:600;font-size:17px;text-decoration:none}.xlink:active{background:#1d2c3d}
+.wxsec{margin:10px 0}.wxsec h3{font-size:15px;margin:2px 0 8px;color:#e6edf3}.wxsec h3 .pn2{font-weight:400;font-size:12.5px;color:#9fb0c0}
+.wxcards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:6px 0}
+.wxcard{background:#111a2e;border:1px solid #22304d;border-radius:10px;padding:11px 13px;box-shadow:0 1px 2px rgba(0,0,0,.3),0 4px 14px rgba(0,0,0,.18);min-width:0;font-variant-numeric:tabular-nums}
+.wxcard.stale{border-left:3px solid #ff9f1a}
+.wxtop{display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin-bottom:4px}
+.wxco{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#8a98b3}
+.wxtm{font-size:11px;color:#8a98b3;white-space:nowrap}
+.wxtm.stale{color:#ffb000;font-weight:600}
+.wxhero{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 3px}
+.wxtemp{display:block;font-size:1.55rem;font-weight:700;line-height:1.1;color:#e5ecf6;letter-spacing:-.01em}
+.wxico{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;flex:none}
+.wxico svg{width:30px;height:30px;display:block}
+.wxcond{font-size:12.5px;font-weight:600;color:#d6e2f0;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wxmeta{font-size:11.5px;color:#8a98b3;line-height:1.35}
+.wxst{font-size:11px;color:#73849e;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:620px){.wxcards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.wxcard{padding:10px 11px}.wxtemp{font-size:1.35rem}}
 </style></head><body><div class="wrap">
 <h1>South East Region Sitrep</h1>
 <div class="sub" id="upd">Loading&hellip;</div>
@@ -102,6 +118,19 @@ function pli(cls,tag,tcls,bold,meta){const li=el('li',cls||'');const t=el('div')
 function ulOf(a){const u=el('ul','l');a.forEach(x=>u.appendChild(x));return u}
 function ext(a,t,u){const x=el('a','lk',t+' \u2197');x.href=u;x.target='_blank';x.rel='noopener noreferrer';return x}
 function okS(D,k){return(D.status[k]||'')==='ok'}
+const WX_ICONS={
+ 'clear-day':'<svg viewBox="0 0 28 28" fill="none"><circle cx="14" cy="14" r="5.5" fill="#ffb000"/><g stroke="#ffb000" stroke-width="2" stroke-linecap="round"><line x1="14" y1="2.5" x2="14" y2="5.5"/><line x1="14" y1="22.5" x2="14" y2="25.5"/><line x1="2.5" y1="14" x2="5.5" y2="14"/><line x1="22.5" y1="14" x2="25.5" y2="14"/><line x1="5.9" y1="5.9" x2="8" y2="8"/><line x1="20" y1="20" x2="22.1" y2="22.1"/><line x1="22.1" y1="5.9" x2="20" y2="8"/><line x1="8" y1="20" x2="5.9" y2="22.1"/></g></svg>',
+ 'clear-night':'<svg viewBox="0 0 28 28" fill="none"><path d="M18.8 17.6A7.5 7.5 0 0 1 10.4 9.2a7.5 7.5 0 0 1 1.4-4.4 8.2 8.2 0 1 0 11.4 11.4 7.5 7.5 0 0 1-4.4 1.4z" fill="#a8c5e8"/></svg>',
+ 'partly-day':'<svg viewBox="0 0 28 28" fill="none"><circle cx="10.5" cy="10.5" r="4" fill="#ffb000"/><g stroke="#ffb000" stroke-width="1.6" stroke-linecap="round"><line x1="10.5" y1="3.5" x2="10.5" y2="5.2"/><line x1="3.5" y1="10.5" x2="5.2" y2="10.5"/><line x1="5.5" y1="5.5" x2="6.8" y2="6.8"/><line x1="15.5" y1="5.5" x2="14.2" y2="6.8"/></g><path d="M9.5 21.5h11a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 10.6 12a4.5 4.5 0 0 0-1.1 9.5z" fill="#c9d6e2"/></svg>',
+ 'partly-night':'<svg viewBox="0 0 28 28" fill="none"><path d="M13.2 12.2a4.8 4.8 0 0 1-4.8-4.8c0-.9.25-1.7.7-2.4a5.2 5.2 0 1 0 6.5 6.5c-.7.45-1.5.7-2.4.7z" fill="#a8c5e8"/><path d="M9.5 21.5h11a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 10.6 12a4.5 4.5 0 0 0-1.1 9.5z" fill="#c9d6e2"/></svg>',
+ 'cloudy':'<svg viewBox="0 0 28 28" fill="none"><path d="M8.5 20.5h11.8a4.2 4.2 0 0 0 .7-8.35A5.8 5.8 0 0 0 9.8 10.5a4.8 4.8 0 0 0-1.3 10z" fill="#c9d6e2"/></svg>',
+ 'fog':'<svg viewBox="0 0 28 28" fill="none"><path d="M8 14.5h12.2a3.5 3.5 0 0 0 .5-6.95A4.8 4.8 0 0 0 11.4 6.5 4 4 0 0 0 8 14.5z" fill="#9fb0c0"/><g stroke="#8a98b3" stroke-width="2" stroke-linecap="round"><line x1="5" y1="18" x2="23" y2="18"/><line x1="7" y1="21.5" x2="21" y2="21.5"/><line x1="9" y1="25" x2="19" y2="25"/></g></svg>',
+ 'rain':'<svg viewBox="0 0 28 28" fill="none"><path d="M8 16.5h12a3.8 3.8 0 0 0 .6-7.55A5.2 5.2 0 0 0 10.5 7.6 4.4 4.4 0 0 0 8 16.5z" fill="#c9d6e2"/><g stroke="#5eb5ff" stroke-width="2" stroke-linecap="round"><line x1="10" y1="19.5" x2="8.8" y2="23.5"/><line x1="14.5" y1="19.5" x2="13.3" y2="23.5"/><line x1="19" y1="19.5" x2="17.8" y2="23.5"/></g></svg>',
+ 'showers':'<svg viewBox="0 0 28 28" fill="none"><path d="M8 16h12a3.8 3.8 0 0 0 .6-7.55A5.2 5.2 0 0 0 10.5 7.1 4.4 4.4 0 0 0 8 16z" fill="#c9d6e2"/><g stroke="#5eb5ff" stroke-width="2" stroke-linecap="round"><line x1="9.5" y1="19" x2="8" y2="24"/><line x1="14" y1="19" x2="12.5" y2="24"/><line x1="18.5" y1="19" x2="17" y2="24"/></g></svg>',
+ 'snow':'<svg viewBox="0 0 28 28" fill="none"><path d="M8 16.5h12a3.8 3.8 0 0 0 .6-7.55A5.2 5.2 0 0 0 10.5 7.6 4.4 4.4 0 0 0 8 16.5z" fill="#c9d6e2"/><g fill="#e5ecf6"><circle cx="9.5" cy="21" r="1.5"/><circle cx="14.2" cy="22.5" r="1.5"/><circle cx="19" cy="21" r="1.5"/></g></svg>',
+ 'thunder':'<svg viewBox="0 0 28 28" fill="none"><path d="M8 16h12a3.8 3.8 0 0 0 .6-7.55A5.2 5.2 0 0 0 10.5 7.1 4.4 4.4 0 0 0 8 16z" fill="#b4c2d0"/><polygon points="15,15.5 11.2,21 14,21 12.8,25.5 17.5,19.5 14.5,19.5" fill="#ffb000"/></svg>'
+};
+function wxVis(m){if(m==null)return'';if(m>=10000)return'Vis 10+ km';if(m>=1000)return'Vis '+(m/1000).toFixed(m%1000?1:0)+' km';return'Vis '+m+' m'}
 function renderPre(D){
  const P=D.preshift;const root=$('preshift');if(!P){root.appendChild(el('p','none','Pre-shift snapshot not available yet.'));return}
  const mins=s=>Math.max(1,Math.round(s/60));
@@ -125,6 +154,36 @@ function renderPre(D){
   if(!fl)c.appendChild(el('p','none','Environment Agency flood warnings unavailable right now.'));
   if(fl&&(P.floods.alerts||[]).length){const n=P.floods.alerts.length;c.appendChild(el('div','src2','Also '+n+' flood alert'+(n>1?'s':'')+' (early notice, lower level): '+P.floods.alerts.slice(0,6).map(a=>a.name).join('; ')+(n>6?'; and '+(n-6)+' more':'')))}
   c.appendChild(el('div','src2','Met Office National Severe Weather Warnings (London and South East England); Environment Agency flood warnings for the South East counties. Open Government Licence.'))}
+ // 2b. live county weather readings (headline cards, 4-up desktop / 2x2 phone)
+ {const sec=el('div','wxsec');const h=el('h3',null,'Live weather readings');h.appendChild(el('span','pn2','  Kent, Surrey, Sussex & Hampshire'));sec.appendChild(h);
+  const wo=P.weather_obs;
+  if(!okS(D,'weather_obs')||!wo||!(wo.stations||[]).length){sec.appendChild(el('p','none','Live weather readings unavailable right now.'))}
+  else{const grid=el('div','wxcards');
+   wo.stations.forEach(s=>{
+    const card=el('div','wxcard');
+    const isStale=!!(s.stale||(s.obs_time&&(Date.now()-Date.parse(s.obs_time))>7200000));
+    if(isStale)card.classList.add('stale');
+    const top=el('div','wxtop');
+    top.appendChild(el('span','wxco',s.county));
+    const tEl=el('span','wxtm'+(isStale?' stale':''),s.obs_time?(isStale?'STALE · ':'')+setTime(s.obs_time):'No data');
+    top.appendChild(tEl);card.appendChild(top);
+    if(s.missing){card.appendChild(el('div','wxmeta','No current reading'));card.appendChild(el('div','wxst',s.station));grid.appendChild(card);return}
+    const hero=el('div','wxhero');
+    hero.appendChild(el('b','wxtemp',s.temp_c!=null?s.temp_c+'°C':'—'));
+    const ico=el('span','wxico');ico.setAttribute('aria-hidden','true');ico.innerHTML=WX_ICONS[s.cond]||WX_ICONS.cloudy;hero.appendChild(ico);
+    card.appendChild(hero);
+    card.appendChild(el('div','wxcond',s.cond_label||''));
+    const wind=s.wind_mph!=null?('Wind '+s.wind_mph+' mph'+(s.wind_dir?' '+s.wind_dir:'')+(s.gust_mph?' · gust '+s.gust_mph:'')):'Wind —';
+    const vis=wxVis(s.vis_m);
+    card.appendChild(el('div','wxmeta',wind));
+    if(vis)card.appendChild(el('div','wxmeta',vis));
+    card.appendChild(el('div','wxst',s.station));
+    grid.appendChild(card);
+   });
+   sec.appendChild(grid);
+   sec.appendChild(el('div','src2','Official airfield METAR observations (aviationweather.gov), updated every 30 min. Times in UK time.'));
+  }
+  root.appendChild(sec)}
  // 3. Kent ports and Operation Brock
  {const c=pcard('Kent ports and Operation Brock');const po=P.ports;
   if(!okS(D,'ports')||!po)c.appendChild(el('p','none','Port and Brock information unavailable right now.'));
