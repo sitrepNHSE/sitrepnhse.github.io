@@ -57,7 +57,8 @@ def planned_part(now, hours=12, cap=60):
         m = merged.get(k)
         if m is None:
             m = merged[k] = {"road": c["road"], "direction": c["direction"] or "", "kind": c["category"], "full": c["category"] == "full",
-                             "location": [], "lanes": [], "start": c["started"], "end": c["ends"], "desc": (c.get("description") or "")[:160]}
+                             "location": [], "lanes": [], "start": c["started"], "end": c["ends"], "desc": (c.get("description") or "")[:160],
+                             "sid": c.get("situation"), "upd": c.get("last_updated"), "reason": c.get("reason"), "mp": c.get("marker_posts")}
         if c["location"] and c["location"] not in m["location"]:
             m["location"].append(c["location"])
         for l in c["lanes_closed"]:

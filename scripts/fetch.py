@@ -4,7 +4,7 @@ Reuses sitrep.py / matrix.py (copied from the Signs & Signals box): dedupe + Sou
 (no M4, no M40, M25 J1-J14 incl. J1a/J1b, A282 separate). Keys come from env NH_API_KEY and TOMTOM_API_KEY only."""
 import json, os, re, sys, urllib.request, urllib.parse, datetime as dt
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import sitrep, matrix, preshift, here
+import sitrep, matrix, preshift
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data.json")
 UTC, LON = dt.timezone.utc, sitrep.LON
@@ -33,7 +33,8 @@ def vms_part(now):
         out.append({"road": s["road"], "direction": s["direction"] or "", "location": s["location"] or "", "set_at": s["set_at"],
                     "lines": lines, "size": r["size"] or "", "journey": bool(JT_RE.search(s["legend"])),
                     "sig": sitrep.significance(s["legend"], ""),
-                    "lat": round(s["lat_lon"][0], 5) if s.get("lat_lon") else None, "lon": round(s["lat_lon"][1], 5) if s.get("lat_lon") else None})
+                    "lat": round(s["lat_lon"][0], 5) if s.get("lat_lon") else None, "lon": round(s["lat_lon"][1], 5) if s.get("lat_lon") else None,
+                    "sid": s.get("controller"), "set_by": s.get("set_by"), "reason": s.get("reason")})
     out.sort(key=lambda x: (x["road"], x["lines"], x["location"], x["set_at"] or ""))
     return out, dropped
 
@@ -158,6 +159,7 @@ def tomtom_part():
         out.append({"type": TT_TYPES.get(p.get("iconCategory"), "Incident"), "cat": p.get("iconCategory"), "roads": keep, "events": ev,
                     "from": p.get("from") or "", "to": p.get("to") or "", "delay_s": p.get("delay") or 0,
                     "length_m": round(p.get("length") or 0), "magnitude": MAG.get(p.get("magnitudeOfDelay"), "unknown"),
+                    "id": p.get("id"), "end": p.get("endTime"),
                     "mag": p.get("magnitudeOfDelay") or 0, "start": p.get("startTime"), "lat": round(lat, 4), "lon": round(lon, 4)})
     out.sort(key=lambda x: (-({4: 5, 3: 4, 2: 3, 1: 2, 0: 1}.get(x["mag"], 0)), -x["delay_s"], x["roads"]))
     return out
@@ -179,7 +181,8 @@ def nh_closures_part(now):
         item = {"src": "NH", "kind": c["category"], "full": c["category"] == "full", "planned": c["source"] == "planned",
                 "road": c["road"], "direction": c.get("direction") or "", "location": "; ".join(locs),
                 "lanes": c.get("lanes_closed") or [], "desc": (c.get("description") or "")[:200] if c["source"] == "planned" else "",
-                "start": c.get("started"), "end": None if c.get("end_is_placeholder") else c.get("ends")}
+                "start": c.get("started"), "end": None if c.get("end_is_placeholder") else c.get("ends"),
+                "sid": c.get("situation"), "upd": c.get("last_updated"), "reason": c.get("reason"), "mp": c.get("marker_posts")}
         ctr = c.get("centre")
         if ctr:
             item["lat"], item["lon"] = round(ctr[0], 4), round(ctr[1], 4)
@@ -219,7 +222,8 @@ def lanes_part(nh, tt):
             continue
         out.append({"src": "TomTom", "kind": "full" if i["cat"] == 8 else "lane", "full": i["cat"] == 8, "planned": False,
                     "road": ", ".join(i["roads"]), "direction": "", "location": "", "from": i["from"], "to": i["to"],
-                    "delay_s": i["delay_s"], "events": i["events"], "start": i.get("start"), "end": None,
+                    "delay_s": i["delay_s"], "events": i["events"], "start": i.get("start"), "end": i.get("end"),
+                    "id": i.get("id"), "length_m": i.get("length_m"), "magnitude": i.get("magnitude"),
                     "lat": i.get("lat"), "lon": i.get("lon")})
     rank = lambda x: (0 if x["full"] else 1 if not x["planned"] else 2, x["src"] != "NH", x["road"])
     out.sort(key=rank)
@@ -298,7 +302,6 @@ def camera_candidates(body, cams):
     items += list(((ps.get("planned") or {}).get("items")) or [])
     items += list(((ps.get("ports") or {}).get("kent_roads")) or [])
     items += list(((ps.get("dartford") or {}).get("incidents")) or [])
-    items += [h for h in ((body.get("here") or {}).get("items") or []) if not h.get("dup")]
     out = set()
     for x in items:
         if x.get("lat") is None or x.get("lon") is None:
@@ -389,7 +392,6 @@ def camera_shortlist(body, cams, n, skip=frozenset()):
     items += list(((ps.get("planned") or {}).get("items")) or [])
     items += list(((ps.get("ports") or {}).get("kent_roads")) or [])
     items += list(((ps.get("dartford") or {}).get("incidents")) or [])
-    items += [h for h in ((body.get("here") or {}).get("items") or []) if not h.get("dup")]
     items += [sg for sg in (body.get("signs") or []) if not sg.get("journey")]   # Andrew 20 Dec 2026: cameras on VMS rows too
     live_cams = [c for c in cams if c[0] not in skip]
     out = set()
@@ -520,21 +522,6 @@ def main():
     except Exception:
         old_data = {}
     old_ps = old_data.get("preshift") or {}
-    here_block = None
-    try:
-        here_block = here.here_part(now, old_data.get("here"), data["tomtom"], (TOMTOM_EXCLUDE, m25_ok, london_incident, LONDON_EXEMPT))
-        if here_block.get("error"):
-            status["here"] = ("stale (%s)" if here_block.get("items") else "unavailable (%s)") % here_block["error"][:60]
-        else:
-            status["here"] = "ok"
-    except BaseException as ex:
-        status["here"] = "unavailable (%s)" % (str(ex)[:60] or type(ex).__name__)
-        print("WARN here", status["here"], file=sys.stderr)
-        here_block = old_data.get("here")
-    if isinstance(here_block, dict) and here_block.get("items"):   # also cleans the cached HERE list on runs that don't re-read HERE
-        here_block["items"] = [i for i in here_block["items"] if not on_old_local_stretch(i["roads"], i.get("lon"))
-                               and not all(sitrep.wscc_drop(r, i.get("lat"), i.get("lon")) for r in i["roads"])
-                               and not set(i["roads"]).isdisjoint(sitrep.SE_ROADS)]   # drop cached items on roads since removed from the scope
     ps = preshift_block(now, status, old_ps, nh, data)
     cam_dead = cameras_dead_part(old_data)
     body = {"region": "National Highways South East", "status": status, "repeated_vms_records_removed": dropped,
@@ -542,7 +529,7 @@ def main():
                        "speed": len(data["speed"]), "incidents": len(data["tomtom"]),
                        "lanes": len(lanes), "lanes_full": sum(1 for x in lanes if x["full"]), "lanes_nh": sum(1 for x in lanes if x["src"] == "NH" and not x["full"]),
                        "lanes_tomtom": sum(1 for x in lanes if x["src"] == "TomTom" and not x["full"])},
-            "signs": data["signs"], "speed": data["speed"], "incidents": data["tomtom"], "lanes": lanes, "preshift": ps, "here": here_block}
+            "signs": data["signs"], "speed": data["speed"], "incidents": data["tomtom"], "lanes": lanes, "preshift": ps}
     if cam_dead is not None:
         body["cameras_dead"] = cam_dead
     blank, checked = cameras_blank_part(body, old_data, cam_dead or [], now)
