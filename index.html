@@ -201,9 +201,11 @@ function iconKind(o){
  if(/congestion|queue|heavy traffic|stationary|slow traffic|delay/.test(all))return 'queue';
  if(/event|information/.test(t))return 'info';
  return 'bang'}
+// Andrew 20 Dec 2026: lane closures use the overhead motorway lane-closed signal: red X on a black square.
+const LANE_ICON='<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect x="2" y="2" width="60" height="60" rx="6" fill="#050505" stroke="#3a3d42" stroke-width="3"/><g fill="#ff2a2a"><rect x="28" y="-6" width="8" height="76" rx="3" transform="rotate(45 32 32)"/><rect x="28" y="-6" width="8" height="76" rx="3" transform="rotate(-45 32 32)"/></g><rect x="2" y="2" width="60" height="60" rx="6" fill="none" stroke="#3a3d42" stroke-width="3"/></svg>';
 function addIcon(li,o){
  if(!li)return;const k=iconKind(o),lab=ICON_LABEL[k];
- const s=el('span','ticon');s.innerHTML=k==='closed'?CLOSED_ICON:k==='info'?INFO_ICON:triIcon(k);
+ const s=el('span','ticon');s.innerHTML=k==='closed'?CLOSED_ICON:k==='info'?INFO_ICON:k==='laneclosed'?LANE_ICON:triIcon(k);
  s.title=lab;s.setAttribute('role','img');s.setAttribute('aria-label',lab);s.dataset.icon=k;
  const a=li.querySelector(':scope > a.tt')||li;
  a.insertBefore(s,a.firstChild);li.classList.add('hasicon')}
