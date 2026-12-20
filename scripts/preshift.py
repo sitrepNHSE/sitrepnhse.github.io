@@ -120,9 +120,9 @@ def floods():
 
 # ---------------------------------------------------------------- 2b. live county weather station readings (METAR)
 WX_STATIONS = [
-    ("Kent", "Lydd", "EGMD", 50.956, 0.939),
-    ("Surrey", "Biggin Hill (border)", "EGKB", 51.330, 0.033),
-    ("Sussex", "Gatwick", "EGKK", 51.148, -0.190),
+    ("Kent", "Lydd (SE coast)", "EGMD", 50.956, 0.939),
+    ("Surrey", "Gatwick (border)", "EGKK", 51.148, -0.190),
+    ("Sussex", "Shoreham", "EGKA", 50.836, -0.294),
     ("Hampshire", "Odiham", "EGVO", 51.239, -0.945),
 ]
 WX_URL = "https://aviationweather.gov/api/data/metar?ids=" + ",".join(s[2] for s in WX_STATIONS) + "&format=json"
