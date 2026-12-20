@@ -203,7 +203,7 @@ def _derive_condition(wx_str, clouds, vis_m, raw_ob, daylight):
     return "cloudy", "Cloudy"
 
 
-def weather_obs(now):
+def metar_weather_obs(now):
     """Official airfield METAR observations (aviationweather.gov, keyless, updated every 30 min), one per SE county."""
     rows = json.loads(http_get(WX_URL, timeout=15))
     by_id = {}
@@ -257,6 +257,144 @@ def weather_obs(now):
     if all(s.get("missing") for s in stations):
         raise RuntimeError("no METAR stations returned")
     return {"fetched_at": iso(now), "stations": stations}
+
+
+# ---------------------------------------------------------------- 2c. Met Office DataHub land observations (8 stations, hourly)
+# Geohashes are fixed (from the DataHub 'nearest' lookup), so no 'nearest' calls are made at runtime.
+MO_STATIONS = [
+    # county, station name, geohash, lat, lon
+    ("Kent", "East Malling", "u107dp", 51.281, 0.445),
+    ("Kent", "Manston", "u10und", 51.342, 1.346),
+    ("Surrey", "Kenley", "gcpgvg", 51.303, -0.093),
+    ("Surrey", "Charlwood", "gcpffx", 51.150, -0.236),
+    ("Sussex", "Herstmonceux", "u101x2", 50.891, 0.324),
+    ("Sussex", "Thorney Island", "gcp34f", 50.815, -0.928),
+    ("Hampshire", "Odiham", "gcp76x", 51.237, -0.939),
+    ("Hampshire", "Middle Wallop", "gcnfur", 51.150, -1.566),
+]
+MO_BASE = "https://data.hub.api.metoffice.gov.uk/observation-land/1/"
+MO_MIN_AGE = 55 * 60          # refresh at most hourly: 8 calls/hour = 192 calls/day (free plan allows 360)
+MO_RETRY_AFTER_FAIL = 55 * 60  # after a failed Met Office attempt, wait before trying again
+MS_TO_MPH = 2.236936
+
+# Met Office significant weather codes
+MO_CODES = {
+    0: ("clear-night", "Clear"), 1: ("clear-day", "Sunny"),
+    2: ("partly-night", "Partly cloudy"), 3: ("partly-day", "Partly cloudy"),
+    5: ("fog", "Mist"), 6: ("fog", "Fog"), 7: ("cloudy", "Cloudy"), 8: ("cloudy", "Overcast"),
+    9: ("showers", "Light showers"), 10: ("showers", "Light showers"), 11: ("rain", "Drizzle"),
+    12: ("rain", "Light rain"), 13: ("showers", "Heavy showers"), 14: ("showers", "Heavy showers"),
+    15: ("rain", "Heavy rain"), 16: ("snow", "Sleet showers"), 17: ("snow", "Sleet showers"), 18: ("snow", "Sleet"),
+    19: ("snow", "Hail showers"), 20: ("snow", "Hail showers"), 21: ("snow", "Hail"),
+    22: ("snow", "Snow showers"), 23: ("snow", "Snow showers"), 24: ("snow", "Light snow"),
+    25: ("snow", "Snow showers"), 26: ("snow", "Snow showers"), 27: ("snow", "Heavy snow"),
+    28: ("thunder", "Thundery showers"), 29: ("thunder", "Thundery showers"), 30: ("thunder", "Thunder"),
+}
+
+
+def _mo_key():
+    import os
+    k = (os.environ.get("METOFFICE_API_KEY") or "").strip()
+    if not k:
+        try:
+            k = open("/home/box/.secrets/metoffice_api_key").read().strip()
+        except Exception:
+            k = ""
+    return k
+
+
+def _mo_get(path, key):
+    req = urllib.request.Request(MO_BASE + path, headers={"apikey": key, "Accept": "application/json", "User-Agent": UA})
+    with urllib.request.urlopen(req, timeout=15) as r:
+        return json.loads(r.read(2_000_000).decode("utf-8", "replace"))
+
+
+def _age(now, iso_s):
+    try:
+        return (now - dt.datetime.fromisoformat(str(iso_s).replace("Z", "+00:00"))).total_seconds()
+    except Exception:
+        return None
+
+
+def _mo_condition(code, vis_m, obs_dt, lat, lon):
+    if isinstance(code, (int, float)) and int(code) in MO_CODES:
+        return MO_CODES[int(code)]
+    if vis_m is not None and vis_m < 1000:
+        return "fog", "Fog"
+    if vis_m is not None and vis_m < 5000:
+        return "fog", "Mist"
+    return "cloudy", ""
+
+
+def metoffice_obs(now):
+    key = _mo_key()
+    if not key:
+        raise RuntimeError("Met Office key not available")
+    stations, errors = [], []
+    for county, label, gh, lat, lon in MO_STATIONS:
+        try:
+            rows = _mo_get(gh, key)
+            rows = [r for r in rows if isinstance(r, dict) and r.get("datetime")]
+            rows.sort(key=lambda r: r["datetime"])
+            r = next((x for x in reversed(rows) if isinstance(x.get("temperature"), (int, float))), None)
+            if r is None:
+                raise RuntimeError("no reading")
+            obs_dt = dt.datetime.fromisoformat(r["datetime"].replace("Z", "+00:00")).astimezone(UTC)
+            code = r.get("weather_code")
+            if code is None:
+                code = next((x.get("weather_code") for x in reversed(rows) if x.get("weather_code") is not None
+                             and 0 <= (_age(obs_dt, x["datetime"]) or 0) <= 3 * 3600), None)
+            vis = r.get("visibility")
+            vis_m = int(round(vis)) if isinstance(vis, (int, float)) else None
+            cond, cond_label = _mo_condition(code, vis_m, obs_dt, lat, lon)
+            ws, wg, wd = r.get("wind_speed"), r.get("wind_gust"), r.get("wind_direction")
+            stations.append({
+                "county": county, "station": label, "geohash": gh,
+                "temp_c": round(r["temperature"]),
+                "wind_mph": round(ws * MS_TO_MPH) if isinstance(ws, (int, float)) else None,
+                "gust_mph": round(wg * MS_TO_MPH) if isinstance(wg, (int, float)) else None,
+                "wind_dir": wd if isinstance(wd, str) else "",
+                "vis_m": vis_m,
+                "cond": cond, "cond_label": cond_label,
+                "obs_time": iso(obs_dt),
+                "stale": (now - obs_dt).total_seconds() > 3 * 3600,
+            })
+        except BaseException as ex:
+            errors.append("%s: %s" % (label, type(ex).__name__))
+            stations.append({"county": county, "station": label, "geohash": gh, "missing": True, "_failed": True})
+    if all(s.get("missing") for s in stations):
+        raise RuntimeError("Met Office returned no stations (%s)" % "; ".join(errors)[:80])
+    return stations, errors
+
+
+def weather_obs(now, old=None):
+    """8 Met Office DataHub land-observation stations (2 per county), refreshed at most hourly and cached in data.json.
+    Falls back to the 4 airfield METAR cards if the Met Office cannot be read and no recent Met Office cache exists."""
+    old = old if isinstance(old, dict) else {}
+    old_is_mo = old.get("source") == "metoffice" and any(not s.get("missing") for s in old.get("stations") or [])
+    fetched_age = _age(now, old.get("fetched_at")) if old_is_mo else None
+    if old_is_mo and fetched_age is not None and 0 <= fetched_age < MO_MIN_AGE:
+        return old
+    attempt_age = _age(now, old.get("mo_attempt_at"))
+    if old.get("mo_attempt_failed") and attempt_age is not None and 0 <= attempt_age < MO_RETRY_AFTER_FAIL and old.get("stations"):
+        return old
+    try:
+        stations, errors = metoffice_obs(now)
+        prev = {s.get("geohash"): s for s in (old.get("stations") or []) if old_is_mo}
+        for i, s in enumerate(stations):
+            if s.pop("_failed", False) and prev.get(s["geohash"]) and not prev[s["geohash"]].get("missing"):
+                stations[i] = prev[s["geohash"]]
+        return {"source": "metoffice", "fetched_at": iso(now), "mo_attempt_at": iso(now), "mo_attempt_failed": False,
+                "stations": stations, "partial_errors": errors or None}
+    except BaseException as ex:
+        msg = (str(ex)[:80] or type(ex).__name__)
+        if old_is_mo and fetched_age is not None and fetched_age < 3 * 3600:
+            out = dict(old)
+            out.update({"mo_attempt_at": iso(now), "mo_attempt_failed": True, "last_error": msg})
+            return out
+        m = metar_weather_obs(now)
+        m.update({"source": "metar", "mo_attempt_at": iso(now), "mo_attempt_failed": True, "last_error": msg})
+        return m
 
 
 # ---------------------------------------------------------------- 3. Kent ports and Operation Brock

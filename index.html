@@ -154,7 +154,7 @@ function renderPre(D){
   if(!fl)c.appendChild(el('p','none','Environment Agency flood warnings unavailable right now.'));
   if(fl&&(P.floods.alerts||[]).length){const n=P.floods.alerts.length;c.appendChild(el('div','src2','Also '+n+' flood alert'+(n>1?'s':'')+' (early notice, lower level): '+P.floods.alerts.slice(0,6).map(a=>a.name).join('; ')+(n>6?'; and '+(n-6)+' more':'')))}
   c.appendChild(el('div','src2','Met Office National Severe Weather Warnings (London and South East England); Environment Agency flood warnings for the South East counties. Open Government Licence.'))}
- // 2b. live county weather readings (headline cards, 4-up desktop / 2x2 phone)
+ // 2b. live county weather readings (headline cards, 4-up desktop / 2 columns on phone)
  {const sec=el('div','wxsec');const h=el('h3',null,'Live weather readings');h.appendChild(el('span','pn2','  Kent, Surrey, Sussex & Hampshire'));sec.appendChild(h);
   const wo=P.weather_obs;
   if(!okS(D,'weather_obs')||!wo||!(wo.stations||[]).length){sec.appendChild(el('p','none','Live weather readings unavailable right now.'))}
@@ -182,7 +182,7 @@ function renderPre(D){
     grid.appendChild(card);
    });
    sec.appendChild(grid);
-   sec.appendChild(el('div','src2','Official airfield METAR observations (aviationweather.gov), updated every 30 min. Times in UK time.'));
+   sec.appendChild(el('div','src2',wo.source=='metar'?'Met Office readings unavailable, showing official airfield METAR observations (aviationweather.gov) instead. Times in UK time.':'Met Office land observations (Weather DataHub), hourly. Contains Met Office data © Crown copyright. Times in UK time.'));
   }
   root.appendChild(sec)}
  // 3. Kent ports and Operation Brock

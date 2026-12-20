@@ -22,6 +22,7 @@ jobs:
           NH_API_KEY: ${{ secrets.NH_API_KEY }}
           TOMTOM_API_KEY: ${{ secrets.TOMTOM_API_KEY }}
           HERE_API_KEY: ${{ secrets.HERE_API_KEY }}
+          METOFFICE_API_KEY: ${{ secrets.METOFFICE_API_KEY }}
         run: python scripts/fetch.py
       - name: Commit if changed
         id: commit
