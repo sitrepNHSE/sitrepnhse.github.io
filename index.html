@@ -27,7 +27,13 @@ details summary{cursor:pointer;color:#9fb0c0;margin:14px 0 4px}
 .mapcue{float:right;display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;margin:-8px 0 -8px 2px;color:#7fb3ff}.mapcue svg{width:20px;height:20px;display:block;fill:currentColor}
 li>a.tt{display:block;color:inherit;text-decoration:none;margin:-7px -10px;padding:7px 10px;border-radius:8px;-webkit-tap-highlight-color:rgba(127,179,255,.25);cursor:pointer}
 li>a.tt:hover,li>a.tt:focus-visible{background:#17222e;outline:none}li>a.tt:hover .mapcue{text-decoration:underline}
-li.camh{position:relative}a.camcue{position:absolute;top:-1px;right:0;z-index:2;display:flex;align-items:center;justify-content:center;width:42px;height:42px;color:#7fb3ff;text-decoration:none}a.camcue svg{width:21px;height:21px;display:block;fill:currentColor}a.camcue:hover,a.camcue:focus-visible{text-decoration:underline}
+li.camh>a.tt{margin-bottom:0;padding-bottom:6px;border-radius:8px 8px 0 0}
+.cambar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px -2px -1px;padding-top:6px;border-top:1px solid #1b2735}
+a.cambtn{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:42px;min-height:42px;padding:0 10px;border-radius:8px;border:1px solid #26384d;background:#15212f;color:#7fb3ff;text-decoration:none;font-size:12.5px;font-weight:600;line-height:1;-webkit-tap-highlight-color:rgba(127,179,255,.25)}
+a.cambtn svg{width:18px;height:18px;display:block;fill:currentColor;flex:none}
+a.cambtn .camarr{font-size:10px;opacity:.85;line-height:1}
+a.cambtn.near{border-color:#3a5a80;background:#1a2a3d;color:#b7d6ff}
+a.cambtn:hover,a.cambtn:focus-visible{background:#1d3046;border-color:#4b74a3;outline:none}
 .pcard{background:#0e1620;border:1px solid #223040;border-radius:10px;padding:8px 10px 10px;margin:10px 0}.pcard h3{margin:2px 0 6px;font-size:15px}.pcard .pn2{font-weight:400;font-size:12.5px;color:#9fb0c0}
 .tag.ok{background:#1f6f3f;color:#fff}.tag.red{background:#ff4b4b;color:#fff}.tag.amb{background:#ff9f1a;color:#111}.tag.yel{background:#e9d34a;color:#111}.tag.blu{background:#2f6fb5;color:#fff}
 .pcard p.none{margin:4px 0}.pcard .row{margin:5px 0}.pcard ul.l li{margin:5px 0}.pcard .src2{margin:6px 0 2px}.pcard .lk{font-size:13px;margin-right:12px;display:inline-block}
@@ -95,23 +101,71 @@ const ICON_CAM='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><p
 // data.json cameras_dead (refreshed by the data job), falling back to the list saved in cameras.json.
 let CAMS=null,CAMDEAD=new Set();
 function camKm(a,b,c,d){const R=6371,p1=a*Math.PI/180,p2=c*Math.PI/180,dp=p2-p1,dl=(d-b)*Math.PI/180;const h=Math.sin(dp/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
-function nearestCam(o){
+function roadAxis(road,lat0,lon0,dir){
+ const KM=111.32,d=(dir||'').toLowerCase().replace(/[^a-z]/g,'');
+ if(road==='M25'){
+  const rx=(lon0-(-0.128))*Math.cos(51.507*Math.PI/180)*KM,ry=(lat0-51.507)*KM,r=Math.hypot(rx,ry)||1;
+  let ux=ry/r,uy=-rx/r; // clockwise tangent around London
+  if(d==='anticlockwise')return{ux:-ux,uy:-uy,short:['Up','Down'],full:['Camera upstream','Camera downstream']};
+  if(d==='clockwise')return{ux,uy,short:['Up','Down'],full:['Camera upstream','Camera downstream']};
+  if(d==='northbound'||d==='southbound'||d==='eastbound'||d==='westbound'){
+   const tx=d==='eastbound'?1:d==='westbound'?-1:0,ty=d==='northbound'?1:d==='southbound'?-1:0;
+   if(ux*tx+uy*ty<0){ux=-ux;uy=-uy}
+   return{ux,uy,short:['Up','Down'],full:['Camera upstream','Camera downstream']}}
+  return{ux,uy,short:['ACW','CW'],full:['Camera anti-clockwise','Camera clockwise']}}
+ const cosL=Math.cos(lat0*Math.PI/180);
+ let pts=CAMS.filter(c=>c[1]===road).map(c=>[(c[5]-lon0)*cosL*KM,(c[4]-lat0)*KM]);
+ const near=pts.filter(p=>Math.hypot(p[0],p[1])<=15);if(near.length>=2)pts=near;
+ let ux=1,uy=0;
+ if(pts.length>=2){
+  const mx=pts.reduce((s,p)=>s+p[0],0)/pts.length,my=pts.reduce((s,p)=>s+p[1],0)/pts.length;
+  let sxx=0,syy=0,sxy=0;for(const p of pts){const dx=p[0]-mx,dy=p[1]-my;sxx+=dx*dx;syy+=dy*dy;sxy+=dx*dy}
+  const a=0.5*Math.atan2(2*sxy,sxx-syy);ux=Math.cos(a);uy=Math.sin(a)}
+ if(d==='northbound'||d==='southbound'||d==='eastbound'||d==='westbound'){
+  const tx=d==='eastbound'?1:d==='westbound'?-1:0,ty=d==='northbound'?1:d==='southbound'?-1:0,dot=ux*tx+uy*ty;
+  if(Math.abs(dot)<0.15){ux=tx;uy=ty}else if(dot<0){ux=-ux;uy=-uy}
+  return{ux,uy,short:['Up','Down'],full:['Camera upstream','Camera downstream']}}
+ if(Math.abs(ux)>=Math.abs(uy)){if(ux<0){ux=-ux;uy=-uy}return{ux,uy,short:['W','E'],full:['Camera west','Camera east']}}
+ if(uy<0){ux=-ux;uy=-uy}return{ux,uy,short:['S','N'],full:['Camera south','Camera north']}}
+function rowCams(o){
  if(!CAMS||o.lat==null||o.lon==null)return null;
  const roads=new Set((o.roads&&o.roads.length?o.roads:[o.road]).filter(Boolean));
  const live=CAMS.filter(c=>!CAMDEAD.has(c[0])).map(c=>[camKm(o.lat,o.lon,c[4],c[5]),c]).sort((a,b)=>a[0]-b[0]);
  const same=live.find(t=>roads.has(t[1][1]));
- if(same&&same[0]<=3)return same;                       // same road, within 3 km
- const other=live[0];
- if(other&&other[0]<=1.5)return other;                  // another in-scope road, only if very close (e.g. at a junction)
- return null}
-function camLink(li,o){
- const t=nearestCam(o);if(!t)return;const c=t[1];
- const a=el('a','camcue');a.innerHTML=ICON_CAM;a.href='https://public.highwaystrafficcameras.co.uk/cctvpublicaccess/html/'+c[0]+'.html';
+ const near=(same&&same[0]<=3)?same:(live[0]&&live[0][0]<=1.5?live[0]:null);
+ if(!near)return null;
+ const c0=near[1],road=c0[1],axis=roadAxis(road,c0[4],c0[5],o.direction||'');
+ const cosL=Math.cos(c0[4]*Math.PI/180),KM=111.32;
+ let up=null,dn=null;
+ for(const t of live){
+  const c=t[1];if(c[0]===c0[0]||c[1]!==road)continue;
+  const dx=(c[5]-c0[5])*cosL*KM,dy=(c[4]-c0[4])*KM,d0=Math.hypot(dx,dy);
+  if(d0>10)continue;
+  const along=dx*axis.ux+dy*axis.uy;
+  if(Math.abs(along)<0.2)continue;
+  if(along<0){if(!up||d0<up[0])up=[d0,c]}else{if(!dn||d0<dn[0])dn=[d0,c]}}
+ return{up,near,dn,axis}}
+function camDist(km){return km<1?Math.round(km*1000)+' m':km.toFixed(1)+' km'}
+function camBtn(t,kind,shortLab,fullLab){
+ const c=t[1],a=el('a','cambtn'+(kind==='near'?' near':''));
+ a.href='https://public.highwaystrafficcameras.co.uk/cctvpublicaccess/html/'+c[0]+'.html';
  a.target='_blank';a.rel='noopener noreferrer';
- a.title='Nearest camera: '+[c[1],c[2],c[3]].filter(Boolean).join(' ')+' ('+(t[0]<1?Math.round(t[0]*1000)+' m':t[0].toFixed(1)+' km')+' away)';
+ const loc=[c[1],c[2],c[3]].filter(Boolean).join(' ');
+ const tip=fullLab+' ('+loc+', '+camDist(t[0])+')';
+ a.title=tip;a.setAttribute('aria-label',tip);
+ if(kind==='up')a.appendChild(el('span','camarr','◀'));
+ const ico=el('span');ico.innerHTML=ICON_CAM;a.appendChild(ico.firstChild);
+ a.appendChild(el('span',null,shortLab));
+ if(kind==='dn')a.appendChild(el('span','camarr','▶'));
  a.addEventListener('click',e=>e.stopPropagation());
- li.classList.add('camh');li.appendChild(a);
- const mc=li.querySelector('a.tt .mapcue');if(mc){const sp=el('span','camspace');sp.style.cssText='float:right;width:46px;height:1.3em';const par=mc.parentNode;par.insertBefore(mc,par.firstChild);par.insertBefore(sp,par.firstChild)}}
+ return a}
+function camLink(li,o){
+ const r=rowCams(o);if(!r)return;
+ const bar=el('div','cambar');
+ if(r.up)bar.appendChild(camBtn(r.up,'up',r.axis.short[0],r.axis.full[0]));
+ bar.appendChild(camBtn(r.near,'near','Nearest','Nearest camera'));
+ if(r.dn)bar.appendChild(camBtn(r.dn,'dn',r.axis.short[1],r.axis.full[1]));
+ li.classList.add('camh');li.appendChild(bar)}
 
 function pcard(title,note,host){const c=el('div','pcard');const h=el('h3',null,title);if(note)h.appendChild(el('span','pn2','  '+note));c.appendChild(h);$(host||'preshift').appendChild(c);return c}
 function pli(cls,tag,tcls,bold,meta){const li=el('li',cls||'');const t=el('div');if(tag)t.appendChild(el('span','tag'+(tcls?' '+tcls:''),tag));t.appendChild(el('b',null,bold));li.appendChild(t);if(meta)li.appendChild(el('div','meta',meta));return li}

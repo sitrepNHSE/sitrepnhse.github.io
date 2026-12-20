@@ -273,9 +273,12 @@ CAM_IMAGE_URL = "https://public.highwaystrafficcameras.co.uk/cctvpublicaccess/im
 PLACEHOLDER_MD5 = {"8fdd6e6a1938baf43c5be6f671ea1634", "93603034b53a530f6f51b03ea5e08591"}
 BLANK_RECHECK_MIN = 4      # re-check on each 5-minute data run (Andrew: rechecked each time the page refreshes)
 BLANK_MAX_PER_RUN = 250    # safety cap on image requests per run
-BLANK_WORKERS = 3          # polite: a few requests at a time
+BLANK_WORKERS = 4          # polite: a few requests at a time
 BLANK_BUDGET_S = 75        # stop starting image checks after this many seconds, so the data run is not held up
 BLANK_SHORTLIST = 5        # per row: its nearest eligible cameras not already in the status dead list, in the order the page would try them
+BLANK_SIDE_SHORTLIST = 3   # per row: top upstream and top downstream cameras on the same road (for placeholder checking)
+CAM_SIDE_MAX_KM = 10.0     # max distance from nearest camera for upstream/downstream cameras
+CAM_SIDE_MIN_ALONG_KM = 0.2  # skip co-located / opposite-carriageway cameras within 200 m along the road
 _BLANK_ERRORS = {}
 
 
@@ -325,29 +328,101 @@ def _load_placeholder_ref():
         pass
 
 
+def _road_axis(road, lat0, lon0, direction, cams):
+    """Unit (ux, uy) tangent along road in local km at (lat0, lon0), oriented in direction of travel if known."""
+    import math
+    km_deg = 111.32
+    d = re.sub(r"[^a-z]", "", (direction or "").lower())
+    if road == "M25":
+        rx = (lon0 - (-0.128)) * math.cos(math.radians(51.507)) * km_deg
+        ry = (lat0 - 51.507) * km_deg
+        r = math.hypot(rx, ry) or 1.0
+        ux, uy = ry / r, -rx / r       # clockwise tangent around London
+        if d == "anticlockwise":
+            return -ux, -uy
+        if d in ("northbound", "southbound", "eastbound", "westbound"):
+            tx = 1.0 if d == "eastbound" else (-1.0 if d == "westbound" else 0.0)
+            ty = 1.0 if d == "northbound" else (-1.0 if d == "southbound" else 0.0)
+            if ux * tx + uy * ty < 0:
+                ux, uy = -ux, -uy
+        return ux, uy
+    cos_l = math.cos(math.radians(lat0))
+    pts = [((c[5] - lon0) * cos_l * km_deg, (c[4] - lat0) * km_deg) for c in cams if c[1] == road]
+    near = [p for p in pts if math.hypot(p[0], p[1]) <= 15.0]
+    if len(near) >= 2:
+        pts = near
+    ux, uy = 1.0, 0.0
+    if len(pts) >= 2:
+        mx = sum(p[0] for p in pts) / len(pts)
+        my = sum(p[1] for p in pts) / len(pts)
+        sxx = sum((p[0] - mx) ** 2 for p in pts)
+        syy = sum((p[1] - my) ** 2 for p in pts)
+        sxy = sum((p[0] - mx) * (p[1] - my) for p in pts)
+        ang = 0.5 * math.atan2(2.0 * sxy, sxx - syy)
+        ux, uy = math.cos(ang), math.sin(ang)
+    if d in ("northbound", "southbound", "eastbound", "westbound"):
+        tx = 1.0 if d == "eastbound" else (-1.0 if d == "westbound" else 0.0)
+        ty = 1.0 if d == "northbound" else (-1.0 if d == "southbound" else 0.0)
+        dot = ux * tx + uy * ty
+        if abs(dot) < 0.15:
+            ux, uy = tx, ty
+        elif dot < 0:
+            ux, uy = -ux, -uy
+    elif abs(ux) >= abs(uy):
+        if ux < 0:
+            ux, uy = -ux, -uy
+    else:
+        if uy < 0:
+            ux, uy = -ux, -uy
+    return ux, uy
+
+
 def camera_shortlist(body, cams, n, skip=frozenset()):
     """For each map-linked row, the n nearest cameras it could be linked to (same road within 3 km, or any
-    in-scope road within 1.5 km), in distance order. These are the cameras the page tries, including fallbacks
-    when nearer ones are unavailable."""
+    in-scope road within 1.5 km), plus the top upstream and downstream cameras on the same road within 10 km.
+    These are the cameras the page tries, including fallbacks when nearer ones are unavailable."""
+    import math
+    km_deg = 111.32
     ps = body.get("preshift") or {}
     items = list(body.get("lanes") or []) + list(body.get("incidents") or [])
     items += list(((ps.get("planned") or {}).get("items")) or [])
     items += list(((ps.get("ports") or {}).get("kent_roads")) or [])
     items += list(((ps.get("dartford") or {}).get("incidents")) or [])
     items += [h for h in ((body.get("here") or {}).get("items") or []) if not h.get("dup")]
+    live_cams = [c for c in cams if c[0] not in skip]
     out = set()
     for x in items:
         if x.get("lat") is None or x.get("lon") is None:
             continue
         roads = set(x.get("roads") or ([x["road"]] if x.get("road") else []))
-        elig = []
-        for c in cams:
-            d = _hav_km(x["lat"], x["lon"], c[4], c[5])
-            if c[0] in skip:
-                continue                 # already unavailable in the status feed: the page skips it anyway
-            if d <= 1.5 or (d <= 3.0 and c[1] in roads):
-                elig.append((d, c[0]))
-        for _, cid in sorted(elig)[:n]:
+        live = sorted((_hav_km(x["lat"], x["lon"], c[4], c[5]), c) for c in live_cams)
+        elig = [(d, c[0]) for d, c in live if d <= 1.5 or (d <= 3.0 and c[1] in roads)]
+        for _, cid in elig[:n]:
+            out.add(cid)
+        same = next((t for t in live if t[1][1] in roads), None)
+        c0t = same if (same and same[0] <= 3.0) else (live[0] if (live and live[0][0] <= 1.5) else None)
+        if not c0t:
+            continue
+        c0 = c0t[1]
+        road = c0[1]
+        ux, uy = _road_axis(road, c0[4], c0[5], x.get("direction") or "", cams)
+        cos_l = math.cos(math.radians(c0[4]))
+        ups, dns = [], []
+        for _, c in live:
+            if c[0] == c0[0] or c[1] != road:
+                continue
+            dx = (c[5] - c0[5]) * cos_l * km_deg
+            dy = (c[4] - c0[4]) * km_deg
+            d0 = math.hypot(dx, dy)
+            if d0 > CAM_SIDE_MAX_KM:
+                continue
+            along = dx * ux + dy * uy
+            if abs(along) < CAM_SIDE_MIN_ALONG_KM:
+                continue
+            (ups if along < 0 else dns).append((d0, c[0]))
+        for _, cid in sorted(ups)[:BLANK_SIDE_SHORTLIST]:
+            out.add(cid)
+        for _, cid in sorted(dns)[:BLANK_SIDE_SHORTLIST]:
             out.add(cid)
     return out
 
