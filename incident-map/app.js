@@ -252,12 +252,56 @@
     );
   }
 
+
+  // Recovery: UK flatbed / slide-deck recovery truck (cab to the left),
+  // white cab, yellow flat bed, amber beacons on the cab roof, red/yellow chevrons at the rear.
+  let recoveryClipSeq = 0;
+  function recoverySvg() {
+    const cid = "rec-rear-" + (++recoveryClipSeq);
+    let chev = '<clipPath id="' + cid + '"><rect x="49.2" y="13.2" width="4.4" height="6.4"/></clipPath>';
+    chev += '<g clip-path="url(#' + cid + ')">';
+    for (let i = -2; i < 6; i++) {
+      const y = 13.2 + i * 1.8;
+      chev += '<polygon points="49.2,' + y + ' 51.4,' + (y + 1.4) + ' 53.6,' + y + ' 53.6,' + (y + 0.9) + ' 51.4,' + (y + 2.3) + ' 49.2,' + (y + 0.9) + '" fill="' + (i % 2 ? "#facc15" : "#dc2626") + '"/>';
+    }
+    chev += "</g>";
+    return svgWrap(
+      // twin amber beacons on cab roof
+      '<rect x="6.2" y="2.2" width="3.6" height="3" rx="0.9" fill="#f59e0b" stroke="#0f172a" stroke-width="0.8"/>' +
+      '<rect x="12.4" y="2.2" width="3.6" height="3" rx="0.9" fill="#f59e0b" stroke="#0f172a" stroke-width="0.8"/>' +
+      '<rect x="7.2" y="2.7" width="1.6" height="2" fill="#fde68a"/>' +
+      '<rect x="13.4" y="2.7" width="1.6" height="2" fill="#fde68a"/>' +
+      // chassis rail
+      '<rect x="3" y="17.6" width="50.6" height="2" fill="#334155" stroke="#0f172a" stroke-width="0.6"/>' +
+      // flat bed / slide deck with side rail
+      '<path d="M19.5 12.2 L53.6 12.2 L53.6 17.8 L19.5 17.8 Z" fill="#facc15" stroke="#0f172a" stroke-width="1.1" stroke-linejoin="round"/>' +
+      '<rect x="19.5" y="12.2" width="34.1" height="1.4" fill="#fef9c3"/>' +
+      '<rect x="20.2" y="15.2" width="28.4" height="1.4" fill="#f97316"/>' +
+      chev +
+      '<rect x="49.2" y="13.2" width="4.4" height="6.4" fill="none" stroke="#0f172a" stroke-width="0.5"/>' +
+      // cab (white) with sloped bonnet
+      '<path d="M2.6 18.2 L2.6 12.4 L4.4 11.2 L6.4 5.2 L18.4 5.2 L18.4 18.2 Z" fill="#f8fafc" stroke="#0f172a" stroke-width="1.2" stroke-linejoin="round"/>' +
+      // windscreen and door window
+      '<path d="M6.9 6.1 L11.6 6.1 L11.6 11 L5 11 Z" fill="#7dd3fc" stroke="#0f172a" stroke-width="0.5"/>' +
+      '<rect x="12.4" y="6.1" width="5" height="4.9" rx="0.4" fill="#7dd3fc" stroke="#0f172a" stroke-width="0.5"/>' +
+      // yellow cab stripe
+      '<rect x="3" y="13.2" width="15" height="1.8" fill="#facc15"/>' +
+      // headlight and bumper
+      '<rect x="2.7" y="12.6" width="1.8" height="2" rx="0.3" fill="#fef9c3" stroke="#0f172a" stroke-width="0.4"/>' +
+      '<rect x="2" y="16.6" width="2.6" height="1.8" fill="#334155"/>' +
+      // headboard behind cab
+      '<rect x="18.6" y="9.2" width="1.6" height="3.2" fill="#64748b" stroke="#0f172a" stroke-width="0.4"/>' +
+      WHEEL(11.5) + WHEEL(42.5)
+    );
+  }
+
   function vehicleSvg(typeId) {
     const t = TYPE_BY_ID[typeId] || UNIT_TYPES[0];
     if (t.id === "tm") return ipvSvg();
     if (t.id === "police") return policeSvg();
     if (t.id === "fire") return fireSvg();
     if (t.id === "ambulance") return ambulanceSvg();
+    if (t.id === "recovery") return recoverySvg();
     return patrolSvg(t);
   }
 
