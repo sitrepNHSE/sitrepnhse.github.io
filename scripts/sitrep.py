@@ -166,6 +166,36 @@ WSX_KEEP = {"A27", "A23", "M23", "A3"}
 WSX_RING = [[-0.94,50.78],[-0.93,50.86],[-0.90,50.95],[-0.85,51.02],[-0.77,51.09],[-0.67,51.10],[-0.45,51.13],[-0.25,51.14],[-0.13,51.16],[0.04,51.14],[0.05,51.07],[-0.02,51.02],[-0.10,50.96],[-0.15,50.90],[-0.18,50.86],[-0.22,50.82],[-0.22,50.70],[-0.95,50.70],[-0.94,50.78]]
 
 
+# Andrew 21 Dec 2026: drop A27 stretches that are not National Highways. The NH trunk A27 runs from the eastern end of the
+# M27 at Portsbridge / M27 J12, Portsmouth (~1.065W) east to the Pevensey roundabout with the A259 (~0.342E). West of
+# Portsbridge (Hilsea Western Road, Portchester, Fareham, Southampton, Romsey, Whiteparish) the A27 is a council road.
+# Checked against OpenStreetMap: council A27 (primary) ends at lon -1.0729, NH A27 (trunk, operator National Highways)
+# runs lon -1.0633 to 0.3423. The A27 runs roughly west-east, so a longitude window is enough.
+A27_NH_MIN_LON, A27_NH_MAX_LON = -1.068, 0.345
+
+
+# Andrew 21 Dec 2026: the A3 Kingston bypass inside Greater London (north-east of the Hook underpass / London boundary,
+# ~0.3085W) is TfL's road, not National Highways. Drop A3 locations inside the Greater London boundary
+# (scripts/greater_london.json on the live page, copied next to this file on the box). The NH A3 Esher bypass and
+# everything south-west of the boundary stay. Checked against OpenStreetMap: TfL-operated A3 starts at lon -0.3085.
+try:
+    _GL_PATHS = [os.path.join(BASE, "greater_london.json"), os.path.join(BASE, "scripts", "greater_london.json"),
+                 "/workspace/nh/livepage/scripts/greater_london.json"]
+    LONDON_RING_SE = json.load(open(next(p for p in _GL_PATHS if os.path.exists(p))))["ring"]
+except Exception:
+    LONDON_RING_SE = []
+
+
+def in_greater_london(lat, lon):
+    ring, c = LONDON_RING_SE, False
+    for i in range(len(ring) - 1):
+        x1, y1 = ring[i]
+        x2, y2 = ring[i + 1]
+        if (y1 > lat) != (y2 > lat) and lon < (x2 - x1) * (lat - y1) / (y2 - y1) + x1:
+            c = not c
+    return c
+
+
 def in_west_sussex(lat, lon):
     ring, c = WSX_RING, False
     for i in range(len(ring) - 1):
@@ -177,11 +207,16 @@ def in_west_sussex(lat, lon):
 
 
 def wscc_drop(road, lat, lon):
-    """True for council (non-NH) road locations: A259 west of Pevensey, or any non-NH road inside West Sussex."""
+    """True for council (non-NH) road locations: A259 west of Pevensey, A27 outside the NH trunk stretch
+    (Portsbridge to Pevensey), the TfL A3 Kingston bypass inside Greater London, or any non-NH road inside West Sussex."""
     if lat is None or lon is None:
         return False
     if road == "A259" and not (A259_NH_MIN_LON <= lon <= A259_NH_MAX_LON):
         return True
+    if road == "A27" and not (A27_NH_MIN_LON <= lon <= A27_NH_MAX_LON):
+        return True                 # Andrew 21 Dec 2026: non-NH A27 west of Portsbridge (or east of Pevensey)
+    if road == "A3" and LONDON_RING_SE and in_greater_london(lat, lon):
+        return True                 # Andrew 21 Dec 2026: TfL A3 Kingston bypass inside Greater London
     return road not in WSX_KEEP and in_west_sussex(lat, lon)
 
 
