@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>SE Plotting Table — South East Roads</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Login overlay (shown automatically when Supabase config is present) -->
+  <div id="login-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="login-title">
+    <div class="modal-card login-card">
+      <div class="login-header">
+        <div class="brand-badge">SE</div>
+        <div>
+          <h1 id="login-title">South East Plotting Table</h1>
+          <p class="muted">Sign in to view and move shared counters</p>
+        </div>
+      </div>
+      <form id="login-form" class="form-stack">
+        <label class="field">
+          <span>Desk name</span>
+          <input id="login-desk" type="text" required maxlength="32" placeholder="e.g. Desk 1 / North Desk" autocomplete="organization-title" />
+        </label>
+        <label class="field">
+          <span>Email</span>
+          <input id="login-email" type="email" required placeholder="desk@example.com" autocomplete="username" />
+        </label>
+        <label class="field">
+          <span>Password</span>
+          <input id="login-password" type="password" required placeholder="Password" autocomplete="current-password" />
+        </label>
+        <div id="login-error" class="form-error hidden"></div>
+        <button type="submit" id="login-submit" class="btn btn-primary btn-block">Sign in</button>
+      </form>
+      <p class="login-footnote">Unofficial personal prototype using public data. Authenticated desks only.</p>
+    </div>
+  </div>
+
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="topbar-row">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-title">SE Plotting Table</span>
+      </div>
+      <div class="topbar-right">
+        <span id="mode-banner" class="mode-pill mode-demo">DEMO – not shared</span>
+        <button id="btn-signout" class="btn-icon hidden" title="Sign out" aria-label="Sign out">⎋</button>
+      </div>
+    </div>
+    <div class="search-wrap">
+      <input
+        id="search-input"
+        type="search"
+        placeholder="Jump to post or junction (e.g. M25 J7, P45/6A)"
+        autocomplete="off"
+        spellcheck="false"
+        aria-label="Search marker post or junction"
+      />
+      <button id="search-clear" class="search-clear hidden" aria-label="Clear search">✕</button>
+      <div id="search-results" class="search-results hidden" role="listbox"></div>
+    </div>
+  </header>
+
+  <!-- Placement Mode Banner -->
+  <div id="place-banner" class="place-banner hidden">
+    <span id="place-banner-text">Tap map to place counter</span>
+    <button id="place-cancel" class="btn btn-sm btn-ghost-light">Cancel</button>
+  </div>
+
+  <!-- Map Container -->
+  <main id="map" aria-label="South East strategic road network plotting map"></main>
+
+  <!-- Toast notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- Bottom Action Bar -->
+  <nav class="action-bar" aria-label="Plotting controls">
+    <button id="btn-add" class="btn btn-primary action-btn">
+      <span class="btn-ico">＋</span><span>Add</span>
+    </button>
+    <button id="btn-list" class="btn btn-surface action-btn">
+      <span class="btn-ico">▤</span><span>Units <strong id="unit-count">0</strong></span>
+    </button>
+    <button id="btn-callsigns" class="btn btn-surface action-btn">
+      <span class="btn-ico">◈</span><span>Call signs</span>
+    </button>
+    <button id="btn-tools" class="btn btn-surface action-btn">
+      <span class="btn-ico">⚙</span><span>Tools</span>
+    </button>
+  </nav>
+
+  <!-- Footer Attribution -->
+  <footer class="site-footer">
+    <span id="footer-privacy">Unofficial personal prototype using public data. Plots are stored only on this device.</span>
+    <span class="footer-sep">·</span>
+    <span>Marker posts: National Highways SRN via Data Mill North (<a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/" target="_blank" rel="noopener">OGL v3.0</a>)</span>
+    <span class="footer-sep">·</span>
+    <span>Map &amp; slips: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors (ODbL)</span>
+  </footer>
+
+  <!-- Unit Detail Bottom Sheet (Call sign + nearest post/slip + moved by desk at time ONLY) -->
+  <section id="unit-sheet" class="sheet hidden" aria-label="Counter details">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head">
+      <div class="unit-head-left">
+        <div id="detail-icon" class="detail-icon"></div>
+        <div>
+          <div class="detail-title-row">
+            <h2 id="detail-callsign"></h2>
+            <span id="detail-demo-badge" class="demo-chip hidden">DEMO</span>
+          </div>
+          <div id="detail-type" class="muted small"></div>
+        </div>
+      </div>
+      <button id="detail-close" class="btn-icon" aria-label="Close">✕</button>
+    </div>
+    <div class="detail-body">
+      <div class="detail-row">
+        <span class="detail-label">Location</span>
+        <span id="detail-location" class="detail-value"></span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-label">Marker post</span>
+        <span id="detail-post" class="detail-value mono"></span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-label">Last moved</span>
+        <span id="detail-moved" class="detail-value"></span>
+      </div>
+      <p class="drag-hint">Tip: drag the counter directly on the map to move and snap it.</p>
+    </div>
+    <div class="sheet-actions">
+      <button id="detail-edit" class="btn btn-surface">Edit</button>
+      <button id="detail-remove" class="btn btn-danger">Remove</button>
+    </div>
+  </section>
+
+  <!-- Units List Drawer (Call sign + location ONLY) -->
+  <div id="list-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="list-title">
+    <div class="drawer-card">
+      <div class="modal-head">
+        <h2 id="list-title">Counters on map (<span id="list-count">0</span>)</h2>
+        <button class="btn-icon close-overlay" data-close="list-overlay" aria-label="Close">✕</button>
+      </div>
+      <div id="units-list" class="units-list"></div>
+    </div>
+  </div>
+
+  <!-- Add / Edit Counter Modal -->
+  <div id="add-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="add-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="add-title">Add counter</h2>
+        <button class="btn-icon close-overlay" data-close="add-overlay" aria-label="Close">✕</button>
+      </div>
+      <div class="form-stack">
+        <div class="field">
+          <label for="add-cs-input">Call sign (search presets or type any)</label>
+          <input id="add-cs-input" type="text" maxlength="20" placeholder="Search or type call sign…" autocomplete="off" spellcheck="false" />
+        </div>
+        <div id="cs-picker" class="cs-picker" role="listbox" aria-label="Preset call signs"></div>
+
+        <div class="field">
+          <span>Vehicle colour / type</span>
+          <div id="type-picker" class="type-picker"></div>
+        </div>
+
+        <div id="add-location-section" class="field">
+          <label for="add-loc-input">Optional: place directly at post or junction</label>
+          <input id="add-loc-input" type="text" placeholder="e.g. M25 J7 or P45/6A (leave blank to tap map)" autocomplete="off" spellcheck="false" />
+          <div id="add-loc-results" class="inline-results hidden"></div>
+        </div>
+
+        <div id="add-error" class="form-error hidden"></div>
+
+        <div class="modal-actions">
+          <button id="btn-place-tap" type="button" class="btn btn-primary">Tap map to place</button>
+          <button id="btn-place-loc" type="button" class="btn btn-surface hidden">Place at location</button>
+          <button id="btn-save-edit" type="button" class="btn btn-primary hidden">Save changes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Call Signs Manager Modal -->
+  <div id="cs-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="cs-title">
+    <div class="modal-card modal-tall">
+      <div class="modal-head">
+        <h2 id="cs-title">Call signs manager</h2>
+        <button class="btn-icon close-overlay" data-close="cs-overlay" aria-label="Close">✕</button>
+      </div>
+
+      <div class="tabs">
+        <button id="tab-cs-list" class="tab-btn active" type="button">Preset list</button>
+        <button id="tab-cs-bulk" class="tab-btn" type="button">Bulk paste</button>
+      </div>
+
+      <div id="panel-cs-list" class="tab-panel">
+        <form id="cs-add-form" class="cs-add-row">
+          <input id="cs-new-sign" type="text" maxlength="20" placeholder="Call sign (e.g. DEMO-09)" required />
+          <input id="cs-new-group" type="text" maxlength="32" placeholder="Group / outstation" />
+          <button type="submit" class="btn btn-primary btn-sm">Add</button>
+        </form>
+        <input id="cs-filter" type="search" class="cs-filter" placeholder="Filter preset call signs…" />
+        <div id="cs-manage-list" class="cs-manage-list"></div>
+      </div>
+
+      <div id="panel-cs-bulk" class="tab-panel hidden">
+        <p class="muted small">Paste one call sign per line. Optionally include a group or outstation separated by a comma or tab, e.g. <code>DEMO-09,Demo Group A</code>.</p>
+        <textarea id="cs-bulk-text" rows="8" placeholder="DEMO-09,Demo Group A&#10;DEMO-10,Demo Group A&#10;DEMO-11,Demo Group B"></textarea>
+        <div class="modal-actions">
+          <button id="btn-cs-bulk-import" type="button" class="btn btn-primary">Import list</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tools & Settings Modal -->
+  <div id="tools-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="tools-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="tools-title">Tools &amp; settings</h2>
+        <button class="btn-icon close-overlay" data-close="tools-overlay" aria-label="Close">✕</button>
+      </div>
+      <div class="form-stack">
+        <label class="field">
+          <span>Desk name (recorded when you move a counter)</span>
+          <input id="setting-desk" type="text" maxlength="32" placeholder="e.g. Desk 1" />
+        </label>
+
+        <label class="field">
+          <span>Auto-clear counters older than</span>
+          <select id="setting-autoclear">
+            <option value="4">4 hours</option>
+            <option value="8">8 hours</option>
+            <option value="12">12 hours (default)</option>
+            <option value="24">24 hours</option>
+            <option value="48">48 hours</option>
+            <option value="0">Off (never auto-clear)</option>
+          </select>
+        </label>
+
+        <div class="toggle-group">
+          <label class="toggle-row">
+            <input id="toggle-slips" type="checkbox" checked />
+            <span>Show slip road overlays (zoom ≥ 12)</span>
+          </label>
+          <label class="toggle-row">
+            <input id="toggle-posts" type="checkbox" checked />
+            <span>Show marker post dots (zoom ≥ 14)</span>
+          </label>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="tools-grid">
+          <button id="btn-export" type="button" class="btn btn-surface">Export JSON</button>
+          <label class="btn btn-surface file-btn">
+            Import JSON
+            <input id="input-import" type="file" accept="application/json,.json" hidden />
+          </label>
+        </div>
+
+        <button id="btn-clear-all" type="button" class="btn btn-danger btn-block">Clear all counters</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Clear Modal -->
+  <div id="confirm-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="modal-card confirm-card">
+      <h2 id="confirm-title">Clear all counters?</h2>
+      <p class="muted">This removes every counter currently on the map.</p>
+      <div class="modal-actions">
+        <button id="confirm-cancel" type="button" class="btn btn-surface">Cancel</button>
+        <button id="confirm-ok" type="button" class="btn btn-danger">Clear all</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="config.js"></script>
+  <script src="supabase-adapter.js"></script>
+  <script src="storage.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

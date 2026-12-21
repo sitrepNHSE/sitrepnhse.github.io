@@ -1,0 +1,1232 @@
+// South East Incident Plotting Table — main application
+(function () {
+  "use strict";
+
+  const UNIT_TYPES = [
+    { id: "patrol",   label: "Patrol 4×4",  accent: "#facc15", lightbar: "#f59e0b", cheqA: "#facc15", cheqB: "#111827" },
+    { id: "police",   label: "Police",      accent: "#3b82f6", lightbar: "#3b82f6", cheqA: "#facc15", cheqB: "#1d4ed8" },
+    { id: "fire",     label: "Fire/Rescue", accent: "#ef4444", lightbar: "#ef4444", cheqA: "#facc15", cheqB: "#b91c1c" },
+    { id: "recovery", label: "Recovery",    accent: "#10b981", lightbar: "#10b981", cheqA: "#facc15", cheqB: "#065f46" },
+    { id: "tm",       label: "Contractor",  accent: "#a855f7", lightbar: "#f59e0b", cheqA: "#facc15", cheqB: "#581c87" },
+    { id: "command",  label: "Command",     accent: "#e2e8f0", lightbar: "#facc15", cheqA: "#e2e8f0", cheqB: "#0f172a" },
+  ];
+  const TYPE_BY_ID = Object.fromEntries(UNIT_TYPES.map((t) => [t.id, t]));
+
+  // Obviously fake demo preset call signs only (DEMO-01 to DEMO-08)
+  const SEED_CALL_SIGNS = [
+    { id: "cs-demo-1", callSign: "DEMO-01", group: "Demo Group A", type: "patrol" },
+    { id: "cs-demo-2", callSign: "DEMO-02", group: "Demo Group A", type: "patrol" },
+    { id: "cs-demo-3", callSign: "DEMO-03", group: "Demo Group A", type: "patrol" },
+    { id: "cs-demo-4", callSign: "DEMO-04", group: "Demo Group A", type: "police" },
+    { id: "cs-demo-5", callSign: "DEMO-05", group: "Demo Group B", type: "patrol" },
+    { id: "cs-demo-6", callSign: "DEMO-06", group: "Demo Group B", type: "recovery" },
+    { id: "cs-demo-7", callSign: "DEMO-07", group: "Demo Group B", type: "tm" },
+    { id: "cs-demo-8", callSign: "DEMO-08", group: "Demo Group B", type: "command" },
+  ];
+
+  // 4 clearly labelled DEMO counters on M25 J6–J8 and M23 J9
+  function makeSeedUnits() {
+    const now = Date.now();
+    return [
+      {
+        id: "demo-u1",
+        callSign: "DEMO-01",
+        type: "patrol",
+        lat: 51.26267,
+        lon: -0.12856,
+        road: "M25",
+        junction: "J7",
+        postRef: "CR3",
+        locationLabel: "M25 J7 northbound exit slip",
+        snapKind: "slip",
+        isDemo: true,
+        updatedBy: "Demo Desk",
+        updatedAt: now - 10 * 60 * 1000,
+      },
+      {
+        id: "demo-u2",
+        callSign: "DEMO-02",
+        type: "patrol",
+        lat: 51.25856,
+        lon: -0.06261,
+        road: "M25",
+        junction: "J6",
+        postRef: "P41/4A",
+        locationLabel: "M25 J6 clockwise exit slip (Eastbourne)",
+        snapKind: "slip",
+        isDemo: true,
+        updatedBy: "Demo Desk",
+        updatedAt: now - 18 * 60 * 1000,
+      },
+      {
+        id: "demo-u3",
+        callSign: "DEMO-03",
+        type: "patrol",
+        lat: 51.25844,
+        lon: -0.19684,
+        road: "M25",
+        junction: "J8",
+        postRef: "P51/3A",
+        locationLabel: "M25 J8 clockwise exit slip (Reigate)",
+        snapKind: "slip",
+        isDemo: true,
+        updatedBy: "Demo Desk",
+        updatedAt: now - 25 * 60 * 1000,
+      },
+      {
+        id: "demo-u4",
+        callSign: "DEMO-04",
+        type: "police",
+        lat: 51.15931,
+        lon: -0.15337,
+        road: "M23",
+        junction: "J9",
+        postRef: "P44/2L",
+        locationLabel: "M23 J9 westbound exit slip (South Terminal)",
+        snapKind: "slip",
+        isDemo: true,
+        updatedBy: "Demo Desk",
+        updatedAt: now - 32 * 60 * 1000,
+      },
+    ];
+  }
+
+  // Original custom SVG: side-on 4x4 patrol vehicle with hi-vis yellow & black Battenburg-style chequers
+  function vehicleSvg(typeId) {
+    const t = TYPE_BY_ID[typeId] || UNIT_TYPES[0];
+    return `<svg class="unit-svg" viewBox="0 0 56 28" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <!-- Lightbar -->
+      <rect x="20" y="1.5" width="13" height="3.2" rx="1.5" fill="${t.lightbar}" stroke="#0f172a" stroke-width="1"/>
+      <rect x="25" y="1.8" width="3" height="2.6" fill="#ffffff" opacity="0.85"/>
+      <!-- 4x4 Body silhouette -->
+      <path d="M5 19 L5 13.5 L12 12 L16.5 5.5 L39 5.5 L45 11.5 L51 12.5 L52 19 Z" fill="#1e293b" stroke="#0f172a" stroke-width="1.4" stroke-linejoin="round"/>
+      <!-- Hi-vis yellow roof & bonnet stripe -->
+      <path d="M17 6.5 L38.5 6.5 L38.5 7.7 L16.5 7.7 Z" fill="${t.cheqA}"/>
+      <path d="M6 13.4 L12.5 12.4 L12.5 14 L6 14.5 Z" fill="${t.cheqA}"/>
+      <!-- Windows -->
+      <path d="M17.5 7.8 L25 7.8 L25 12 L14.5 12 Z" fill="#93c5fd" opacity="0.88"/>
+      <rect x="26.5" y="7.8" width="8.5" height="4.2" rx="0.6" fill="#93c5fd" opacity="0.88"/>
+      <path d="M36.5 7.8 L39 7.8 L43.2 12 L36.5 12 Z" fill="#93c5fd" opacity="0.88"/>
+      <!-- Battenburg-style chequered flank (2 rows) -->
+      <rect x="11" y="13.2" width="5.5" height="2.6" fill="${t.cheqA}"/>
+      <rect x="16.5" y="13.2" width="5.5" height="2.6" fill="${t.cheqB}"/>
+      <rect x="22" y="13.2" width="5.5" height="2.6" fill="${t.cheqA}"/>
+      <rect x="27.5" y="13.2" width="5.5" height="2.6" fill="${t.cheqB}"/>
+      <rect x="33" y="13.2" width="5.5" height="2.6" fill="${t.cheqA}"/>
+      <rect x="38.5" y="13.2" width="5.5" height="2.6" fill="${t.cheqB}"/>
+      <rect x="44" y="13.2" width="5.5" height="2.6" fill="${t.cheqA}"/>
+
+      <rect x="11" y="15.8" width="5.5" height="2.6" fill="${t.cheqB}"/>
+      <rect x="16.5" y="15.8" width="5.5" height="2.6" fill="${t.cheqA}"/>
+      <rect x="22" y="15.8" width="5.5" height="2.6" fill="${t.cheqB}"/>
+      <rect x="27.5" y="15.8" width="5.5" height="2.6" fill="${t.cheqA}"/>
+      <rect x="33" y="15.8" width="5.5" height="2.6" fill="${t.cheqB}"/>
+      <rect x="38.5" y="15.8" width="5.5" height="2.6" fill="${t.cheqA}"/>
+      <rect x="44" y="15.8" width="5.5" height="2.6" fill="${t.cheqB}"/>
+      <!-- Headlight & taillight -->
+      <rect x="5.2" y="14.5" width="2.4" height="2.2" rx="0.5" fill="#fef08a"/>
+      <rect x="49.5" y="14" width="2.2" height="2.4" rx="0.5" fill="#ef4444"/>
+      <!-- Wheels -->
+      <circle cx="15" cy="21" r="4.8" fill="#0f172a" stroke="#e2e8f0" stroke-width="1.2"/>
+      <circle cx="15" cy="21" r="1.9" fill="#94a3b8"/>
+      <circle cx="42" cy="21" r="4.8" fill="#0f172a" stroke="#e2e8f0" stroke-width="1.2"/>
+      <circle cx="42" cy="21" r="1.9" fill="#94a3b8"/>
+    </svg>`;
+  }
+
+  // State
+  let map;
+  let store;
+  let units = [];
+  let callSigns = [];
+  let selectedUnitId = null;
+  let markersById = new Map();
+  let slipOverlayLayer;
+  let postOverlayLayer;
+  let searchHighlightLayer;
+
+  // Spatial datasets
+  let roads = [];
+  let tns = [];
+  let posts = [];       // [roadIdx, ref, tnIdx, lat, lon, lt]
+  let junctions = [];   // [road, junc, lat, lon]
+  let slips = [];       // [id, road, junc, label, postRef, midLat, midLon, coords]
+  let postGrid = new Map();
+  let slipGrid = new Map();
+
+  // Add/Edit state
+  let editingUnitId = null;
+  let selectedTypeId = "patrol";
+  let pendingPlace = null; // { callSign, type }
+  let chosenDirectLoc = null; // { lat, lon, road, junction, postRef, locationLabel, snapKind }
+
+  // Settings
+  function getDeskName() {
+    return localStorage.getItem("nh_se_desk_name") || (store && store.mode === "supabase" ? "Desk" : "Demo Desk");
+  }
+  function setDeskName(name) {
+    const clean = (name || "").trim();
+    if (clean) localStorage.setItem("nh_se_desk_name", clean);
+  }
+  function getAutoClearHours() {
+    const saved = localStorage.getItem("nh_se_autoclear_hours");
+    if (saved !== null) return Number(saved);
+    return Number((window.INCIDENT_MAP_CONFIG && window.INCIDENT_MAP_CONFIG.defaultAutoClearHours) ?? 12);
+  }
+  function setAutoClearHours(h) {
+    localStorage.setItem("nh_se_autoclear_hours", String(h));
+  }
+
+  // Formatting (Europe/London)
+  function formatLondonTime(ts) {
+    const d = new Date(ts);
+    const now = new Date();
+    const fmtTime = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Europe/London",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    }).format(d);
+    const sameDay =
+      new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", dateStyle: "short" }).format(d) ===
+      new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", dateStyle: "short" }).format(now);
+    if (sameDay) return fmtTime + " UK";
+    const fmtDate = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Europe/London",
+      day: "2-digit",
+      month: "short",
+    }).format(d);
+    return fmtDate + " " + fmtTime + " UK";
+  }
+
+  function uid(prefix) {
+    return prefix + "-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7);
+  }
+
+  function escapeHtml(s) {
+    return String(s ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.remove("hidden");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.add("hidden"), 2800);
+  }
+
+  // Fast equirectangular distance in metres
+  function distM(lat1, lon1, lat2, lon2) {
+    const dy = (lat2 - lat1) * 111320;
+    const dx = (lon2 - lon1) * 111320 * Math.cos(((lat1 + lat2) * Math.PI) / 360);
+    return Math.hypot(dx, dy);
+  }
+
+  function buildSpatialGrids() {
+    postGrid.clear();
+    for (let i = 0; i < posts.length; i++) {
+      const p = posts[i];
+      const key = Math.floor(p[3] * 100) + "," + Math.floor(p[4] * 100);
+      let arr = postGrid.get(key);
+      if (!arr) { arr = []; postGrid.set(key, arr); }
+      arr.push(i);
+    }
+    slipGrid.clear();
+    for (let i = 0; i < slips.length; i++) {
+      const s = slips[i];
+      const key = Math.floor(s[5] * 100) + "," + Math.floor(s[6] * 100);
+      let arr = slipGrid.get(key);
+      if (!arr) { arr = []; slipGrid.set(key, arr); }
+      arr.push(i);
+    }
+  }
+
+  // Snap lat/lon to nearest slip road (within 65 m) or nearest marker post (within 800 m)
+  function snapLocation(lat, lon) {
+    const gx = Math.floor(lat * 100);
+    const gy = Math.floor(lon * 100);
+
+    // 1. Check nearby slip roads first
+    let bestSlip = null;
+    let bestSlipDist = 65;
+    let bestSlipPt = null;
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dy = -1; dy <= 1; dy++) {
+        const arr = slipGrid.get((gx + dx) + "," + (gy + dy));
+        if (!arr) continue;
+        for (const idx of arr) {
+          const s = slips[idx];
+          const coords = s[7];
+          for (let k = 0; k < coords.length; k++) {
+            const d = distM(lat, lon, coords[k][0], coords[k][1]);
+            if (d < bestSlipDist) {
+              bestSlipDist = d;
+              bestSlip = s;
+              bestSlipPt = coords[k];
+            }
+          }
+        }
+      }
+    }
+    if (bestSlip) {
+      return {
+        lat: bestSlip[5],
+        lon: bestSlip[6],
+        road: bestSlip[1],
+        junction: bestSlip[2],
+        postRef: bestSlip[4],
+        locationLabel: bestSlip[3],
+        snapKind: "slip",
+      };
+    }
+
+    // 2. Otherwise snap to nearest marker post within 800 m
+    let bestPost = null;
+    let bestPostDist = 800;
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dy = -1; dy <= 1; dy++) {
+        const arr = postGrid.get((gx + dx) + "," + (gy + dy));
+        if (!arr) continue;
+        for (const idx of arr) {
+          const p = posts[idx];
+          const d = distM(lat, lon, p[3], p[4]);
+          if (d < bestPostDist) {
+            bestPostDist = d;
+            bestPost = p;
+          }
+        }
+      }
+    }
+    if (bestPost) {
+      const road = roads[bestPost[0]];
+      const tn = tns[bestPost[2]];
+      const jm = tn.match(/\bJ(\d+[A-Z]?)\b/i);
+      const junc = jm ? "J" + jm[1].toUpperCase() : "";
+      return {
+        lat: bestPost[3],
+        lon: bestPost[4],
+        road,
+        junction: junc,
+        postRef: bestPost[1],
+        locationLabel: road + " " + tn + " (" + bestPost[1] + ")",
+        snapKind: "post",
+      };
+    }
+
+    // 3. Fallback if dropped far from any NH South East road
+    return {
+      lat: Number(lat.toFixed(5)),
+      lon: Number(lon.toFixed(5)),
+      road: "",
+      junction: "",
+      postRef: "Off-network",
+      locationLabel: lat.toFixed(4) + ", " + lon.toFixed(4),
+      snapKind: "free",
+    };
+  }
+
+  // Search junctions, marker posts, and slips
+  function searchLocations(query, limit = 12) {
+    const q = (query || "").trim().toUpperCase();
+    if (!q) return [];
+    const tokens = q.split(/\s+/).filter(Boolean);
+    const out = [];
+
+    // 1. Junctions (exact/prefix matches like "M25 J7" or "J7")
+    for (let i = 0; i < junctions.length && out.length < limit; i++) {
+      const j = junctions[i];
+      const full = (j[0] + " " + j[1]).toUpperCase();
+      if (tokens.every((t) => full.includes(t))) {
+        out.push({
+          kind: "Junction",
+          title: j[0] + " " + j[1],
+          lat: j[2],
+          lon: j[3],
+          zoom: 15,
+          snap: () => snapLocation(j[2], j[3]),
+        });
+      }
+    }
+
+    // 2. Marker posts (like "M25 P45/6A" or "P45/6A" or "P150")
+    for (let i = 0; i < posts.length && out.length < limit; i++) {
+      const p = posts[i];
+      const road = roads[p[0]];
+      const ref = p[1];
+      const tn = tns[p[2]];
+      const hay = (road + " " + ref + " " + tn).toUpperCase();
+      if (tokens.every((t) => hay.includes(t))) {
+        out.push({
+          kind: "Post",
+          title: road + " " + ref + " · " + tn,
+          lat: p[3],
+          lon: p[4],
+          zoom: 16,
+          snap: () => {
+            const jm = tn.match(/\bJ(\d+[A-Z]?)\b/i);
+            return {
+              lat: p[3],
+              lon: p[4],
+              road,
+              junction: jm ? "J" + jm[1].toUpperCase() : "",
+              postRef: ref,
+              locationLabel: road + " " + tn + " (" + ref + ")",
+              snapKind: "post",
+            };
+          },
+        });
+      }
+    }
+
+    // 3. Slip roads
+    for (let i = 0; i < slips.length && out.length < limit; i++) {
+      const s = slips[i];
+      const hay = (s[3] + " " + s[4]).toUpperCase();
+      if (tokens.every((t) => hay.includes(t))) {
+        out.push({
+          kind: "Slip",
+          title: s[3],
+          lat: s[5],
+          lon: s[6],
+          zoom: 16,
+          snap: () => ({
+            lat: s[5],
+            lon: s[6],
+            road: s[1],
+            junction: s[2],
+            postRef: s[4],
+            locationLabel: s[3],
+            snapKind: "slip",
+          }),
+        });
+      }
+    }
+
+    return out;
+  }
+
+  // Render map overlays (slips at zoom >= 12, marker posts at zoom >= 14)
+  function updateOverlays() {
+    if (!map) return;
+    const z = map.getZoom();
+    const bounds = map.getBounds();
+    const showSlips = document.getElementById("toggle-slips").checked;
+    const showPosts = document.getElementById("toggle-posts").checked;
+
+    slipOverlayLayer.clearLayers();
+    if (showSlips && z >= 12) {
+      for (let i = 0; i < slips.length; i++) {
+        const s = slips[i];
+        if (!bounds.contains([s[5], s[6]])) continue;
+        L.polyline(s[7], {
+          color: "#0ea5e9",
+          weight: z >= 14 ? 4 : 2.5,
+          opacity: 0.72,
+          dashArray: "5 4",
+          interactive: false,
+        }).addTo(slipOverlayLayer);
+      }
+    }
+
+    postOverlayLayer.clearLayers();
+    if (showPosts && z >= 14) {
+      let count = 0;
+      for (let i = 0; i < posts.length; i++) {
+        const p = posts[i];
+        if (!bounds.contains([p[3], p[4]])) continue;
+        L.circleMarker([p[3], p[4]], {
+          radius: z >= 16 ? 4 : 2.5,
+          color: "#0f172a",
+          weight: 1,
+          fillColor: "#facc15",
+          fillOpacity: 0.85,
+          interactive: false,
+        }).addTo(postOverlayLayer);
+        if (++count > 450) break;
+      }
+    }
+  }
+
+  // Render counter markers on the map
+  function makeCounterIcon(unit, isSelected) {
+    const t = TYPE_BY_ID[unit.type] || UNIT_TYPES[0];
+    const html = `<div class="unit-counter${isSelected ? " selected" : ""}">
+      ${vehicleSvg(unit.type)}
+      <div class="unit-label" style="border-color:${t.accent}">${escapeHtml(unit.callSign)}</div>
+    </div>`;
+    return L.divIcon({
+      className: "unit-marker-wrap",
+      html,
+      iconSize: [0, 0],
+      iconAnchor: [0, 0],
+    });
+  }
+
+  function renderMarkers() {
+    const currentIds = new Set(units.map((u) => u.id));
+    for (const [id, marker] of markersById.entries()) {
+      if (!currentIds.has(id)) {
+        map.removeLayer(marker);
+        markersById.delete(id);
+      }
+    }
+
+    for (const u of units) {
+      const isSel = u.id === selectedUnitId;
+      let marker = markersById.get(u.id);
+      if (!marker) {
+        marker = L.marker([u.lat, u.lon], {
+          draggable: true,
+          icon: makeCounterIcon(u, isSel),
+          zIndexOffset: isSel ? 500 : 100,
+        }).addTo(map);
+
+        marker.on("click", (ev) => {
+          L.DomEvent.stopPropagation(ev);
+          selectUnit(u.id);
+        });
+
+        marker.on("dragend", async () => {
+          const ll = marker.getLatLng();
+          const snapped = snapLocation(ll.lat, ll.lng);
+          marker.setLatLng([snapped.lat, snapped.lon]);
+          await store.update(u.id, {
+            ...snapped,
+            updatedBy: getDeskName(),
+            updatedAt: Date.now(),
+          });
+          showToast(u.callSign + " snapped to " + snapped.locationLabel);
+        });
+
+        markersById.set(u.id, marker);
+      } else {
+        marker.setLatLng([u.lat, u.lon]);
+        marker.setIcon(makeCounterIcon(u, isSel));
+        marker.setZIndexOffset(isSel ? 500 : 100);
+      }
+    }
+
+    document.getElementById("unit-count").textContent = String(units.length);
+    document.getElementById("list-count").textContent = String(units.length);
+
+    if (selectedUnitId) {
+      const sel = units.find((u) => u.id === selectedUnitId);
+      if (sel) renderDetailSheet(sel);
+      else closeDetailSheet();
+    }
+    if (!document.getElementById("list-overlay").classList.contains("hidden")) {
+      renderUnitsList();
+    }
+  }
+
+  function selectUnit(id) {
+    selectedUnitId = id;
+    renderMarkers();
+    const u = units.find((x) => x.id === id);
+    if (u) renderDetailSheet(u);
+  }
+
+  function renderDetailSheet(u) {
+    const t = TYPE_BY_ID[u.type] || UNIT_TYPES[0];
+    document.getElementById("detail-icon").innerHTML = vehicleSvg(u.type);
+    document.getElementById("detail-callsign").textContent = u.callSign;
+    document.getElementById("detail-demo-badge").classList.toggle("hidden", !u.isDemo);
+    document.getElementById("detail-type").textContent = t.label;
+    document.getElementById("detail-location").textContent = u.locationLabel || "Unknown location";
+    document.getElementById("detail-post").textContent =
+      (u.road ? u.road + " " : "") + (u.postRef || "—") + (u.snapKind === "slip" ? " (slip)" : "");
+    document.getElementById("detail-moved").textContent =
+      "Moved by " + (u.updatedBy || "Desk") + " at " + formatLondonTime(u.updatedAt);
+    document.getElementById("unit-sheet").classList.remove("hidden");
+  }
+
+  function closeDetailSheet() {
+    selectedUnitId = null;
+    document.getElementById("unit-sheet").classList.add("hidden");
+    renderMarkers();
+  }
+
+  // Units list drawer (Call sign + location ONLY)
+  function renderUnitsList() {
+    const container = document.getElementById("units-list");
+    if (!units.length) {
+      container.innerHTML = '<p class="muted" style="text-align:center;padding:24px 0;">No counters on the map.</p>';
+      return;
+    }
+    container.innerHTML = units
+      .map((u) => {
+        const t = TYPE_BY_ID[u.type] || UNIT_TYPES[0];
+        return `<button class="unit-row" data-id="${escapeHtml(u.id)}">
+          <div class="unit-row-left">
+            <span class="type-swatch" style="background:${t.accent}"></span>
+            <div style="min-width:0">
+              <div class="unit-row-cs">${escapeHtml(u.callSign)}${u.isDemo ? ' <span class="demo-chip">DEMO</span>' : ""}</div>
+              <div class="unit-row-loc">${escapeHtml(u.locationLabel || u.postRef || "")}</div>
+            </div>
+          </div>
+          <span class="muted">›</span>
+        </button>`;
+      })
+      .join("");
+
+    container.querySelectorAll(".unit-row").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.id;
+        const u = units.find((x) => x.id === id);
+        document.getElementById("list-overlay").classList.add("hidden");
+        if (u) {
+          map.setView([u.lat, u.lon], Math.max(map.getZoom(), 15), { animate: true });
+          selectUnit(u.id);
+        }
+      });
+    });
+  }
+
+  // Add / Edit Counter Modal
+  function renderTypePicker() {
+    const el = document.getElementById("type-picker");
+    el.innerHTML = UNIT_TYPES.map(
+      (t) => `<button type="button" class="type-btn${t.id === selectedTypeId ? " active" : ""}" data-type="${t.id}">
+        <span class="type-swatch" style="background:${t.accent}"></span>
+        <span>${escapeHtml(t.label)}</span>
+      </button>`
+    ).join("");
+    el.querySelectorAll(".type-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        selectedTypeId = b.dataset.type;
+        renderTypePicker();
+      });
+    });
+  }
+
+  function renderCallSignPicker(filterText) {
+    const el = document.getElementById("cs-picker");
+    const q = (filterText || "").trim().toUpperCase();
+    const onMapSet = new Set(
+      units.filter((u) => u.id !== editingUnitId).map((u) => u.callSign.trim().toUpperCase())
+    );
+
+    const groups = new Map();
+    for (const c of callSigns) {
+      if (q && !c.callSign.toUpperCase().includes(q) && !(c.group || "").toUpperCase().includes(q)) continue;
+      const g = c.group || "General";
+      if (!groups.has(g)) groups.set(g, []);
+      groups.get(g).push(c);
+    }
+
+    if (groups.size === 0) {
+      el.innerHTML = q
+        ? '<div class="muted small" style="padding:12px;">No preset match — free-text call sign <strong>' +
+          escapeHtml(filterText.trim()) +
+          "</strong> will be used.</div>"
+        : '<div class="muted small" style="padding:12px;">No preset call signs yet. Add them in Call signs manager, or type any call sign above.</div>';
+      return;
+    }
+
+    let html = "";
+    const curVal = document.getElementById("add-cs-input").value.trim().toUpperCase();
+    for (const [grp, items] of groups.entries()) {
+      html += `<div class="cs-group-head">${escapeHtml(grp)}</div>`;
+      for (const item of items) {
+        const key = item.callSign.toUpperCase();
+        const onMap = onMapSet.has(key);
+        const isSel = curVal === key;
+        html += `<button type="button" class="cs-option${isSel ? " selected" : ""}" data-cs="${escapeHtml(item.callSign)}" data-type="${escapeHtml(item.type || "patrol")}" ${onMap ? "disabled" : ""}>
+          <span>${escapeHtml(item.callSign)}</span>
+          ${onMap ? '<span class="cs-onmap-tag">On map</span>' : ""}
+        </button>`;
+      }
+    }
+    el.innerHTML = html;
+
+    el.querySelectorAll(".cs-option:not(:disabled)").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.getElementById("add-cs-input").value = btn.dataset.cs;
+        selectedTypeId = btn.dataset.type || "patrol";
+        renderTypePicker();
+        renderCallSignPicker(document.getElementById("add-cs-input").value);
+      });
+    });
+  }
+
+  function openAddModal(editUnit) {
+    editingUnitId = editUnit ? editUnit.id : null;
+    chosenDirectLoc = null;
+    document.getElementById("add-title").textContent = editUnit ? "Edit counter" : "Add counter";
+    document.getElementById("add-cs-input").value = editUnit ? editUnit.callSign : "";
+    selectedTypeId = editUnit ? editUnit.type : "patrol";
+    document.getElementById("add-loc-input").value = "";
+    document.getElementById("add-loc-results").classList.add("hidden");
+    document.getElementById("add-error").classList.add("hidden");
+
+    document.getElementById("add-location-section").classList.toggle("hidden", Boolean(editUnit));
+    document.getElementById("btn-place-tap").classList.toggle("hidden", Boolean(editUnit));
+    document.getElementById("btn-place-loc").classList.add("hidden");
+    document.getElementById("btn-save-edit").classList.toggle("hidden", !editUnit);
+
+    renderTypePicker();
+    renderCallSignPicker(editUnit ? editUnit.callSign : "");
+    document.getElementById("add-overlay").classList.remove("hidden");
+    setTimeout(() => document.getElementById("add-cs-input").focus(), 60);
+  }
+
+  function enterPlaceMode(callSign, type) {
+    pendingPlace = { callSign, type };
+    document.getElementById("place-banner-text").textContent =
+      "Tap map to place " + callSign + " (snaps to nearest post or slip)";
+    document.getElementById("place-banner").classList.remove("hidden");
+    document.getElementById("add-overlay").classList.add("hidden");
+    closeDetailSheet();
+  }
+
+  function exitPlaceMode() {
+    pendingPlace = null;
+    document.getElementById("place-banner").classList.add("hidden");
+  }
+
+  // Call Signs Manager
+  function renderCallSignManager() {
+    const filter = (document.getElementById("cs-filter").value || "").trim().toUpperCase();
+    const el = document.getElementById("cs-manage-list");
+    const filtered = callSigns.filter(
+      (c) => !filter || c.callSign.toUpperCase().includes(filter) || (c.group || "").toUpperCase().includes(filter)
+    );
+    if (!filtered.length) {
+      el.innerHTML = '<p class="muted small" style="text-align:center;padding:16px;">No call signs match.</p>';
+      return;
+    }
+    el.innerHTML = filtered
+      .map(
+        (c) => `<div class="cs-manage-row">
+          <div class="cs-manage-meta">
+            <div class="cs-manage-sign">${escapeHtml(c.callSign)}</div>
+            <div class="cs-manage-group">${escapeHtml(c.group || "General")}</div>
+          </div>
+          <div class="cs-manage-btns">
+            <button type="button" class="btn btn-sm btn-surface cs-edit-btn" data-id="${escapeHtml(c.id)}">Edit</button>
+            <button type="button" class="btn btn-sm btn-danger cs-del-btn" data-id="${escapeHtml(c.id)}">✕</button>
+          </div>
+        </div>`
+      )
+      .join("");
+
+    el.querySelectorAll(".cs-del-btn").forEach((b) => {
+      b.addEventListener("click", async () => {
+        await store.removeCallSign(b.dataset.id);
+      });
+    });
+
+    el.querySelectorAll(".cs-edit-btn").forEach((b) => {
+      b.addEventListener("click", async () => {
+        const item = callSigns.find((x) => x.id === b.dataset.id);
+        if (!item) return;
+        const nextSign = prompt("Call sign:", item.callSign);
+        if (nextSign === null || !nextSign.trim()) return;
+        const nextGroup = prompt("Group / outstation:", item.group || "General");
+        if (nextGroup === null) return;
+        await store.updateCallSign(item.id, {
+          callSign: nextSign.trim(),
+          group: nextGroup.trim() || "General",
+        });
+      });
+    });
+  }
+
+  // Auto-clear expired units
+  async function runAutoClear() {
+    const hours = getAutoClearHours();
+    if (!hours || hours <= 0) return;
+    const cutoff = Date.now() - hours * 3600 * 1000;
+    const expired = units.filter((u) => (u.updatedAt || 0) < cutoff);
+    if (!expired.length) return;
+    for (const u of expired) {
+      await store.remove(u.id);
+    }
+    showToast(`Auto-cleared ${expired.length} counter${expired.length > 1 ? "s" : ""} older than ${hours}h`);
+  }
+
+  // Export & Import JSON
+  function exportJson() {
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      units,
+      callSigns,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "se-plotting-table-" + new Date().toISOString().slice(0, 10) + ".json";
+    a.click();
+    URL.revokeObjectURL(a.href);
+    showToast("Exported " + units.length + " counters");
+  }
+
+  async function importJsonFile(file) {
+    try {
+      const text = await file.text();
+      const data = JSON.parse(text);
+      const importedUnits = Array.isArray(data) ? data : Array.isArray(data.units) ? data.units : null;
+      if (!importedUnits) throw new Error("Invalid JSON format");
+      await store.clear();
+      for (const u of importedUnits) {
+        if (!u.callSign || typeof u.lat !== "number" || typeof u.lon !== "number") continue;
+        await store.add({
+          id: u.id || uid("u"),
+          callSign: String(u.callSign).slice(0, 20),
+          type: TYPE_BY_ID[u.type] ? u.type : "patrol",
+          lat: u.lat,
+          lon: u.lon,
+          road: u.road || "",
+          junction: u.junction || "",
+          postRef: u.postRef || "",
+          locationLabel: u.locationLabel || "",
+          snapKind: u.snapKind || "post",
+          isDemo: Boolean(u.isDemo),
+          updatedBy: u.updatedBy || getDeskName(),
+          updatedAt: u.updatedAt || Date.now(),
+        });
+      }
+      if (Array.isArray(data.callSigns) && data.callSigns.length) {
+        await store.bulkImportCallSigns(
+          data.callSigns.map((c) => ({
+            id: c.id || uid("cs"),
+            callSign: String(c.callSign || "").trim(),
+            group: String(c.group || "General").trim(),
+            type: TYPE_BY_ID[c.type] ? c.type : "patrol",
+          }))
+        );
+      }
+      showToast("Imported " + importedUnits.length + " counters");
+    } catch (e) {
+      showToast("Import failed: " + e.message);
+    }
+  }
+
+  // Bind all UI events
+  function bindEvents() {
+    // Generic close buttons
+    document.querySelectorAll(".close-overlay").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.getElementById(btn.dataset.close).classList.add("hidden");
+      });
+    });
+    document.querySelectorAll(".overlay").forEach((ov) => {
+      ov.addEventListener("click", (e) => {
+        if (e.target === ov && ov.id !== "login-overlay") ov.classList.add("hidden");
+      });
+    });
+
+    // Top search bar
+    const searchInput = document.getElementById("search-input");
+    const searchClear = document.getElementById("search-clear");
+    const searchResults = document.getElementById("search-results");
+
+    searchInput.addEventListener("input", () => {
+      const q = searchInput.value;
+      searchClear.classList.toggle("hidden", !q);
+      const matches = searchLocations(q, 10);
+      if (!matches.length) {
+        searchResults.classList.add("hidden");
+        return;
+      }
+      searchResults.innerHTML = matches
+        .map(
+          (m, idx) => `<button type="button" class="search-item" data-idx="${idx}">
+            <span>${escapeHtml(m.title)}</span>
+            <span class="search-tag">${escapeHtml(m.kind)}</span>
+          </button>`
+        )
+        .join("");
+      searchResults.classList.remove("hidden");
+      searchResults.querySelectorAll(".search-item").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const m = matches[Number(btn.dataset.idx)];
+          searchInput.value = m.title;
+          searchResults.classList.add("hidden");
+          map.setView([m.lat, m.lon], m.zoom, { animate: true });
+          searchHighlightLayer.clearLayers();
+          L.circleMarker([m.lat, m.lon], {
+            radius: 14,
+            color: "#facc15",
+            weight: 3,
+            fillColor: "#facc15",
+            fillOpacity: 0.2,
+          }).addTo(searchHighlightLayer);
+          setTimeout(() => searchHighlightLayer.clearLayers(), 4500);
+        });
+      });
+    });
+
+    searchClear.addEventListener("click", () => {
+      searchInput.value = "";
+      searchClear.classList.add("hidden");
+      searchResults.classList.add("hidden");
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".search-wrap")) searchResults.classList.add("hidden");
+    });
+
+    // Bottom action buttons
+    document.getElementById("btn-add").addEventListener("click", () => openAddModal(null));
+    document.getElementById("btn-list").addEventListener("click", () => {
+      renderUnitsList();
+      document.getElementById("list-overlay").classList.remove("hidden");
+    });
+    document.getElementById("btn-callsigns").addEventListener("click", () => {
+      renderCallSignManager();
+      document.getElementById("cs-overlay").classList.remove("hidden");
+    });
+    document.getElementById("btn-tools").addEventListener("click", () => {
+      document.getElementById("setting-desk").value = getDeskName();
+      document.getElementById("setting-autoclear").value = String(getAutoClearHours());
+      document.getElementById("tools-overlay").classList.remove("hidden");
+    });
+
+    // Placement mode cancel
+    document.getElementById("place-cancel").addEventListener("click", exitPlaceMode);
+
+    // Detail sheet actions
+    document.getElementById("detail-close").addEventListener("click", closeDetailSheet);
+    document.getElementById("detail-edit").addEventListener("click", () => {
+      const u = units.find((x) => x.id === selectedUnitId);
+      if (u) openAddModal(u);
+    });
+    document.getElementById("detail-remove").addEventListener("click", async () => {
+      if (!selectedUnitId) return;
+      const u = units.find((x) => x.id === selectedUnitId);
+      await store.remove(selectedUnitId);
+      closeDetailSheet();
+      if (u) showToast("Removed " + u.callSign);
+    });
+
+    // Add modal inputs
+    const addCsInput = document.getElementById("add-cs-input");
+    addCsInput.addEventListener("input", () => {
+      renderCallSignPicker(addCsInput.value);
+      document.getElementById("add-error").classList.add("hidden");
+    });
+
+    const addLocInput = document.getElementById("add-loc-input");
+    const addLocResults = document.getElementById("add-loc-results");
+    addLocInput.addEventListener("input", () => {
+      chosenDirectLoc = null;
+      document.getElementById("btn-place-loc").classList.add("hidden");
+      const matches = searchLocations(addLocInput.value, 6);
+      if (!matches.length) {
+        addLocResults.classList.add("hidden");
+        return;
+      }
+      addLocResults.innerHTML = matches
+        .map(
+          (m, idx) => `<button type="button" class="search-item" data-idx="${idx}">
+            <span>${escapeHtml(m.title)}</span>
+            <span class="search-tag">${escapeHtml(m.kind)}</span>
+          </button>`
+        )
+        .join("");
+      addLocResults.classList.remove("hidden");
+      addLocResults.querySelectorAll(".search-item").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const m = matches[Number(btn.dataset.idx)];
+          chosenDirectLoc = m.snap();
+          addLocInput.value = m.title;
+          addLocResults.classList.add("hidden");
+          document.getElementById("btn-place-loc").classList.remove("hidden");
+        });
+      });
+    });
+
+    function validateCallSign() {
+      const cs = addCsInput.value.trim();
+      const err = document.getElementById("add-error");
+      if (!cs) {
+        err.textContent = "Enter or pick a call sign.";
+        err.classList.remove("hidden");
+        return null;
+      }
+      err.classList.add("hidden");
+      return cs;
+    }
+
+    document.getElementById("btn-place-tap").addEventListener("click", () => {
+      const cs = validateCallSign();
+      if (!cs) return;
+      enterPlaceMode(cs, selectedTypeId);
+    });
+
+    document.getElementById("btn-place-loc").addEventListener("click", async () => {
+      const cs = validateCallSign();
+      if (!cs || !chosenDirectLoc) return;
+      const unit = {
+        id: uid("u"),
+        callSign: cs,
+        type: selectedTypeId,
+        ...chosenDirectLoc,
+        isDemo: false,
+        updatedBy: getDeskName(),
+        updatedAt: Date.now(),
+      };
+      await store.add(unit);
+      document.getElementById("add-overlay").classList.add("hidden");
+      map.setView([unit.lat, unit.lon], Math.max(map.getZoom(), 15), { animate: true });
+      selectUnit(unit.id);
+      showToast("Placed " + cs + " at " + unit.locationLabel);
+    });
+
+    document.getElementById("btn-save-edit").addEventListener("click", async () => {
+      const cs = validateCallSign();
+      if (!cs || !editingUnitId) return;
+      await store.update(editingUnitId, {
+        callSign: cs,
+        type: selectedTypeId,
+        updatedBy: getDeskName(),
+        updatedAt: Date.now(),
+      });
+      document.getElementById("add-overlay").classList.add("hidden");
+      showToast("Updated " + cs);
+    });
+
+    // Call signs manager tabs & actions
+    document.getElementById("tab-cs-list").addEventListener("click", () => {
+      document.getElementById("tab-cs-list").classList.add("active");
+      document.getElementById("tab-cs-bulk").classList.remove("active");
+      document.getElementById("panel-cs-list").classList.remove("hidden");
+      document.getElementById("panel-cs-bulk").classList.add("hidden");
+    });
+    document.getElementById("tab-cs-bulk").addEventListener("click", () => {
+      document.getElementById("tab-cs-bulk").classList.add("active");
+      document.getElementById("tab-cs-list").classList.remove("active");
+      document.getElementById("panel-cs-bulk").classList.remove("hidden");
+      document.getElementById("panel-cs-list").classList.add("hidden");
+    });
+
+    document.getElementById("cs-filter").addEventListener("input", renderCallSignManager);
+    document.getElementById("cs-add-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const sign = document.getElementById("cs-new-sign").value.trim();
+      const group = document.getElementById("cs-new-group").value.trim() || "General";
+      if (!sign) return;
+      await store.addCallSign({ id: uid("cs"), callSign: sign, group, type: "patrol" });
+      document.getElementById("cs-new-sign").value = "";
+      showToast("Added call sign " + sign);
+    });
+
+    document.getElementById("btn-cs-bulk-import").addEventListener("click", async () => {
+      const raw = document.getElementById("cs-bulk-text").value;
+      const lines = raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      const items = [];
+      for (const line of lines) {
+        const parts = line.split(/[,\t]/).map((p) => p.trim());
+        const callSign = parts[0];
+        if (!callSign) continue;
+        const group = parts[1] || "General";
+        items.push({ id: uid("cs"), callSign, group, type: "patrol" });
+      }
+      if (!items.length) return;
+      await store.bulkImportCallSigns(items);
+      document.getElementById("cs-bulk-text").value = "";
+      document.getElementById("tab-cs-list").click();
+      showToast("Imported " + items.length + " call signs");
+    });
+
+    // Tools & Settings
+    document.getElementById("setting-desk").addEventListener("change", (e) => {
+      setDeskName(e.target.value);
+      updateModeBadge();
+    });
+    document.getElementById("setting-autoclear").addEventListener("change", (e) => {
+      setAutoClearHours(Number(e.target.value));
+      runAutoClear();
+    });
+    document.getElementById("toggle-slips").addEventListener("change", updateOverlays);
+    document.getElementById("toggle-posts").addEventListener("change", updateOverlays);
+    document.getElementById("btn-export").addEventListener("click", exportJson);
+    document.getElementById("input-import").addEventListener("change", (e) => {
+      if (e.target.files && e.target.files[0]) {
+        importJsonFile(e.target.files[0]);
+        e.target.value = "";
+      }
+    });
+
+    // Clear all with confirm step
+    document.getElementById("btn-clear-all").addEventListener("click", () => {
+      document.getElementById("tools-overlay").classList.add("hidden");
+      document.getElementById("confirm-overlay").classList.remove("hidden");
+    });
+    document.getElementById("confirm-cancel").addEventListener("click", () => {
+      document.getElementById("confirm-overlay").classList.add("hidden");
+    });
+    document.getElementById("confirm-ok").addEventListener("click", async () => {
+      await store.clear();
+      closeDetailSheet();
+      document.getElementById("confirm-overlay").classList.add("hidden");
+      showToast("All counters cleared");
+    });
+
+    // Sign out (Supabase mode)
+    document.getElementById("btn-signout").addEventListener("click", async () => {
+      if (store && store.signOut) {
+        await store.signOut();
+        document.getElementById("login-overlay").classList.remove("hidden");
+      }
+    });
+  }
+
+  function updateModeBadge() {
+    const pill = document.getElementById("mode-banner");
+    const foot = document.getElementById("footer-privacy");
+    if (store && store.mode === "supabase") {
+      pill.textContent = "LIVE · " + getDeskName();
+      pill.className = "mode-pill mode-live";
+      foot.textContent = "Unofficial personal prototype using public data. Shared authenticated desks.";
+      document.getElementById("btn-signout").classList.remove("hidden");
+    } else {
+      pill.textContent = "DEMO – not shared";
+      pill.className = "mode-pill mode-demo";
+      foot.textContent = "Unofficial personal prototype using public data. Plots are stored only on this device.";
+      document.getElementById("btn-signout").classList.add("hidden");
+    }
+  }
+
+  async function startDataSync() {
+    updateModeBadge();
+    units = await store.load();
+    callSigns = await store.loadCallSigns();
+    renderMarkers();
+    renderCallSignManager();
+
+    store.subscribe((nextUnits) => {
+      units = nextUnits;
+      renderMarkers();
+    });
+    store.subscribeCallSigns((nextCS) => {
+      callSigns = nextCS;
+      renderCallSignManager();
+      if (!document.getElementById("add-overlay").classList.contains("hidden")) {
+        renderCallSignPicker(document.getElementById("add-cs-input").value);
+      }
+    });
+
+    await runAutoClear();
+    setInterval(runAutoClear, 60 * 1000);
+  }
+
+  async function init() {
+    // 1. Initialize Leaflet map centred on M25 J6–J8 / M23
+    map = L.map("map", {
+      center: [51.235, -0.125],
+      zoom: 11,
+      minZoom: 8,
+      maxZoom: 18,
+      zoomControl: true,
+    });
+
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: "&copy; OpenStreetMap contributors",
+    }).addTo(map);
+
+    slipOverlayLayer = L.layerGroup().addTo(map);
+    postOverlayLayer = L.layerGroup().addTo(map);
+    searchHighlightLayer = L.layerGroup().addTo(map);
+
+    map.on("moveend zoomend", updateOverlays);
+    map.on("click", async (ev) => {
+      if (pendingPlace) {
+        const snapped = snapLocation(ev.latlng.lat, ev.latlng.lng);
+        const unit = {
+          id: uid("u"),
+          callSign: pendingPlace.callSign,
+          type: pendingPlace.type,
+          ...snapped,
+          isDemo: false,
+          updatedBy: getDeskName(),
+          updatedAt: Date.now(),
+        };
+        exitPlaceMode();
+        await store.add(unit);
+        selectUnit(unit.id);
+        showToast("Placed " + unit.callSign + " at " + snapped.locationLabel);
+      } else {
+        closeDetailSheet();
+      }
+    });
+
+    bindEvents();
+
+    // 2. Load SE marker posts and slip roads
+    try {
+      const [pResp, sResp] = await Promise.all([
+        fetch("data/posts.json"),
+        fetch("data/slips.json"),
+      ]);
+      const pData = await pResp.json();
+      const sData = await sResp.json();
+      roads = pData.roads || [];
+      tns = pData.tns || [];
+      posts = pData.p || [];
+      junctions = pData.j || [];
+      slips = sData.s || [];
+      buildSpatialGrids();
+      updateOverlays();
+    } catch (e) {
+      console.error("Failed to load road datasets:", e);
+      showToast("Could not load marker posts / slips data");
+    }
+
+    // 3. Initialize storage adapter (localStorage+BroadcastChannel or Supabase)
+    store = window.createUnitStore(makeSeedUnits(), SEED_CALL_SIGNS);
+
+    if (store.mode === "supabase") {
+      try {
+        await store.init();
+        const session = await store.getSession();
+        const loginOverlay = document.getElementById("login-overlay");
+        const loginForm = document.getElementById("login-form");
+        const loginErr = document.getElementById("login-error");
+        document.getElementById("login-desk").value = localStorage.getItem("nh_se_desk_name") || "";
+
+        loginForm.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          loginErr.classList.add("hidden");
+          const desk = document.getElementById("login-desk").value.trim();
+          const email = document.getElementById("login-email").value.trim();
+          const password = document.getElementById("login-password").value;
+          try {
+            await store.signIn(email, password, desk);
+            setDeskName(desk);
+            loginOverlay.classList.add("hidden");
+            await startDataSync();
+          } catch (err) {
+            loginErr.textContent = err.message || "Sign-in failed";
+            loginErr.classList.remove("hidden");
+          }
+        });
+
+        if (session) {
+          await startDataSync();
+        } else {
+          loginOverlay.classList.remove("hidden");
+        }
+      } catch (err) {
+        console.error("Supabase init failed:", err);
+        showToast("Auth init failed — check config.js");
+      }
+    } else {
+      await startDataSync();
+    }
+
+    // 4. Register service worker for offline use once loaded
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+  }
+
+  window.addEventListener("DOMContentLoaded", init);
+})();
