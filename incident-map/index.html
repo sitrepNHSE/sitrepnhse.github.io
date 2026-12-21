@@ -221,6 +221,7 @@
         <form id="cs-add-form" class="cs-add-row">
           <input id="cs-new-sign" type="text" maxlength="20" placeholder="Call sign (e.g. DEMO-09)" required />
           <input id="cs-new-group" type="text" maxlength="32" placeholder="Group / outstation" />
+          <select id="cs-new-type" aria-label="Vehicle type"></select>
           <button type="submit" class="btn btn-primary btn-sm">Add</button>
         </form>
         <input id="cs-filter" type="search" class="cs-filter" placeholder="Filter preset call signs…" />
@@ -228,7 +229,7 @@
       </div>
 
       <div id="panel-cs-bulk" class="tab-panel hidden">
-        <p class="muted small">Paste one call sign per line. Optionally include a group or outstation separated by a comma or tab, e.g. <code>DEMO-09,Demo Group A</code>.</p>
+        <p class="muted small">Paste one call sign per line. Optionally include a group or outstation, and a vehicle type (Patrol 4×4, Police, Fire/Rescue, Ambulance, Recovery, Contractor, Command), separated by commas or tabs, e.g. <code>DEMO-09,Demo Group A,Ambulance</code>.</p>
         <textarea id="cs-bulk-text" rows="8" placeholder="DEMO-09,Demo Group A&#10;DEMO-10,Demo Group A&#10;DEMO-11,Demo Group B"></textarea>
         <div class="modal-actions">
           <button id="btn-cs-bulk-import" type="button" class="btn btn-primary">Import list</button>

@@ -6,6 +6,7 @@
     { id: "patrol",   label: "Patrol 4×4",  accent: "#facc15", lightbar: "#f59e0b", cheqA: "#facc15", cheqB: "#111827" },
     { id: "police",   label: "Police",      accent: "#3b82f6", lightbar: "#3b82f6", cheqA: "#facc15", cheqB: "#1d4ed8" },
     { id: "fire",     label: "Fire/Rescue", accent: "#ef4444", lightbar: "#ef4444", cheqA: "#facc15", cheqB: "#b91c1c" },
+    { id: "ambulance", label: "Ambulance",  accent: "#22c55e", lightbar: "#3b82f6", cheqA: "#facc15", cheqB: "#16a34a" },
     { id: "recovery", label: "Recovery",    accent: "#10b981", lightbar: "#10b981", cheqA: "#facc15", cheqB: "#065f46" },
     { id: "tm",       label: "Contractor",  accent: "#a855f7", lightbar: "#f59e0b", cheqA: "#facc15", cheqB: "#581c87" },
     { id: "command",  label: "Command",     accent: "#e2e8f0", lightbar: "#facc15", cheqA: "#e2e8f0", cheqB: "#0f172a" },
@@ -92,8 +93,25 @@
   }
 
   // Original custom SVG: side-on 4x4 patrol vehicle with hi-vis yellow & black Battenburg-style chequers
-  function vehicleSvg(typeId) {
-    const t = TYPE_BY_ID[typeId] || UNIT_TYPES[0];
+  const WHEEL = (cx) =>
+    '<circle cx="' + cx + '" cy="21.2" r="4.4" fill="#0f172a" stroke="#cbd5e1" stroke-width="1.1"/>' +
+    '<circle cx="' + cx + '" cy="21.2" r="1.7" fill="#94a3b8"/>';
+  const svgWrap = (inner) =>
+    '<svg class="unit-svg" viewBox="0 0 56 28" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' + inner + "</svg>";
+
+  // Battenburg band of alternating blocks (2 rows) between x0 and x1
+  function battenburg(x0, x1, y, h, a, b, n) {
+    const w = (x1 - x0) / n;
+    let s = "";
+    for (let i = 0; i < n; i++) {
+      const x = (x0 + i * w).toFixed(2);
+      s += '<rect x="' + x + '" y="' + y + '" width="' + (w + 0.05).toFixed(2) + '" height="' + h / 2 + '" fill="' + (i % 2 ? b : a) + '"/>';
+      s += '<rect x="' + x + '" y="' + (y + h / 2) + '" width="' + (w + 0.05).toFixed(2) + '" height="' + h / 2 + '" fill="' + (i % 2 ? a : b) + '"/>';
+    }
+    return s;
+  }
+
+  function patrolSvg(t) {
     return `<svg class="unit-svg" viewBox="0 0 56 28" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <!-- Lightbar -->
       <rect x="20" y="1.5" width="13" height="3.2" rx="1.5" fill="${t.lightbar}" stroke="#0f172a" stroke-width="1"/>
@@ -132,6 +150,115 @@
       <circle cx="42" cy="21" r="4.8" fill="#0f172a" stroke="#e2e8f0" stroke-width="1.2"/>
       <circle cx="42" cy="21" r="1.9" fill="#94a3b8"/>
     </svg>`;
+  }
+
+  // Contractor: UK traffic-management IPV-style panel van (front to the left),
+  // white cab, yellow box body, amber beacon bar, red/yellow chevrons on the rear.
+  let ipvClipSeq = 0;
+  function ipvSvg() {
+    const cid = "ipv-rear-" + (++ipvClipSeq);
+    let chev = '<clipPath id="' + cid + '"><rect x="46.2" y="8.6" width="6.6" height="10.8"/></clipPath>';
+    chev += '<g clip-path="url(#' + cid + ')">';
+    for (let i = -3; i < 7; i++) {
+      const y = 8.6 + i * 2.2;
+      chev += '<polygon points="46.2,' + y + ' 49.5,' + (y + 1.8) + ' 52.8,' + y + ' 52.8,' + (y + 1.1) + ' 49.5,' + (y + 2.9) + ' 46.2,' + (y + 1.1) + '" fill="' + (i % 2 ? "#facc15" : "#dc2626") + '"/>';
+    }
+    chev += "</g>";
+    return svgWrap(
+      // amber beacon bar
+      '<rect x="12" y="1.4" width="12" height="3" rx="1.3" fill="#f59e0b" stroke="#0f172a" stroke-width="0.9"/>' +
+      '<rect x="16.5" y="1.8" width="3" height="2.2" fill="#fde68a"/>' +
+      // body
+      '<path d="M3 19.4 L3 12.6 L5.5 11.4 L8.2 5 L24 5 L26 8 L52.8 8 L52.8 19.4 Z" fill="#facc15" stroke="#0f172a" stroke-width="1.3" stroke-linejoin="round"/>' +
+      // white cab
+      '<path d="M3.6 18.8 L3.6 12.9 L5.9 11.8 L8.6 5.6 L15.6 5.6 L15.6 18.8 Z" fill="#f8fafc"/>' +
+      // windscreen & cab window
+      '<path d="M9 6.4 L14.8 6.4 L14.8 11.2 L6.8 11.2 Z" fill="#7dd3fc" stroke="#0f172a" stroke-width="0.6"/>' +
+      '<line x1="15.6" y1="5.6" x2="15.6" y2="19" stroke="#0f172a" stroke-width="0.6"/>' +
+      // yellow reflective band along box
+      '<rect x="17" y="13.6" width="28.6" height="2" fill="#fef08a"/>' +
+      '<rect x="17" y="16.2" width="28.6" height="1" fill="#f97316"/>' +
+      chev +
+      '<rect x="46.2" y="8.6" width="6.6" height="10.8" fill="none" stroke="#0f172a" stroke-width="0.6"/>' +
+      // headlight, bumper
+      '<rect x="3.1" y="13.4" width="2" height="2.2" rx="0.4" fill="#fef9c3" stroke="#0f172a" stroke-width="0.4"/>' +
+      '<rect x="2.4" y="17.4" width="3" height="2" fill="#334155"/>' +
+      WHEEL(14) + WHEEL(42)
+    );
+  }
+
+  // Police: UK police car (front to the left), white body, blue/yellow Battenburg, blue light bar.
+  function policeSvg() {
+    return svgWrap(
+      '<rect x="21" y="1.4" width="12" height="3" rx="1.3" fill="#2563eb" stroke="#0f172a" stroke-width="0.9"/>' +
+      '<rect x="22" y="1.8" width="3" height="2.2" fill="#93c5fd"/>' +
+      '<rect x="29" y="1.8" width="3" height="2.2" fill="#93c5fd"/>' +
+      '<path d="M3.5 19.2 L3.5 15 L6 13.6 L14 12.6 L19.5 6.6 L35.5 6.4 L41.5 12.4 L50.5 13.4 L52.5 15.2 L52.5 19.2 Z" fill="#f8fafc" stroke="#0f172a" stroke-width="1.3" stroke-linejoin="round"/>' +
+      // windows
+      '<path d="M20.4 7.4 L26.8 7.3 L26.8 12.2 L16.4 12.2 Z" fill="#7dd3fc" stroke="#0f172a" stroke-width="0.5"/>' +
+      '<path d="M27.8 7.3 L34.8 7.2 L39.4 12.2 L27.8 12.2 Z" fill="#7dd3fc" stroke="#0f172a" stroke-width="0.5"/>' +
+      battenburg(6, 50.5, 13.6, 4.8, "#facc15", "#1d4ed8", 9) +
+      '<rect x="3.6" y="14.6" width="2.2" height="1.8" rx="0.4" fill="#fef9c3"/>' +
+      '<rect x="50.6" y="14.4" width="1.8" height="2.2" rx="0.4" fill="#ef4444"/>' +
+      WHEEL(14.5) + WHEEL(42)
+    );
+  }
+
+  // Fire: red fire engine (cab to the left) with ladder on top and blue lights.
+  function fireSvg() {
+    let rungs = "";
+    for (let x = 18; x <= 50; x += 3.2) rungs += '<line x1="' + x + '" y1="3.2" x2="' + x + '" y2="5.6" stroke="#cbd5e1" stroke-width="0.7"/>';
+    let lockers = "";
+    for (const x of [19, 27.5, 36]) lockers += '<rect x="' + x + '" y="11.4" width="7.4" height="7" rx="0.6" fill="#b91c1c" stroke="#7f1d1d" stroke-width="0.5"/><line x1="' + (x + 1.5) + '" y1="12.6" x2="' + (x + 5.9) + '" y2="12.6" stroke="#e2e8f0" stroke-width="0.6"/>';
+    return svgWrap(
+      // ladder
+      '<rect x="16" y="3" width="36.5" height="0.9" fill="#e2e8f0"/>' +
+      '<rect x="16" y="5.4" width="36.5" height="0.9" fill="#e2e8f0"/>' +
+      rungs +
+      // blue light bar on cab
+      '<rect x="6.5" y="3.2" width="8" height="2.8" rx="1.2" fill="#2563eb" stroke="#0f172a" stroke-width="0.8"/>' +
+      '<rect x="9.3" y="3.6" width="2.4" height="2" fill="#bfdbfe"/>' +
+      // body
+      '<path d="M3 19.4 L3 9.2 L4.6 6.4 L15.5 6.4 L16.5 8 L52.8 8 L52.8 19.4 Z" fill="#dc2626" stroke="#0f172a" stroke-width="1.3" stroke-linejoin="round"/>' +
+      // cab windscreen & door window
+      '<path d="M4.4 9.4 L5.4 7.2 L9.4 7.2 L9.4 11.4 L4.4 11.4 Z" fill="#7dd3fc" stroke="#0f172a" stroke-width="0.5"/>' +
+      '<rect x="10.2" y="7.2" width="4.6" height="4.2" rx="0.4" fill="#7dd3fc" stroke="#0f172a" stroke-width="0.5"/>' +
+      lockers +
+      // yellow reflective stripe
+      '<rect x="3.4" y="18" width="49" height="1.2" fill="#facc15"/>' +
+      '<rect x="3.1" y="12.6" width="1.6" height="2.2" rx="0.3" fill="#fef9c3"/>' +
+      WHEEL(12.5) + WHEEL(43.5)
+    );
+  }
+
+  // Ambulance: UK box ambulance (cab to the left), yellow body, green/yellow Battenburg, blue lights.
+  function ambulanceSvg() {
+    return svgWrap(
+      '<rect x="9" y="1.2" width="9" height="2.8" rx="1.2" fill="#2563eb" stroke="#0f172a" stroke-width="0.8"/>' +
+      '<rect x="12.2" y="1.6" width="2.6" height="2" fill="#bfdbfe"/>' +
+      '<rect x="30" y="1.2" width="7" height="2.6" rx="1.1" fill="#2563eb" stroke="#0f172a" stroke-width="0.8"/>' +
+      // body: cab + box
+      '<path d="M3 19.4 L3 12.4 L5 11.2 L8 4.6 L19 4.6 L20 7 L52.8 7 L52.8 19.4 Z" fill="#facc15" stroke="#0f172a" stroke-width="1.3" stroke-linejoin="round"/>' +
+      // windscreen & cab door window
+      '<path d="M8.6 5.4 L13.6 5.4 L13.6 10.8 L6.2 10.8 Z" fill="#7dd3fc" stroke="#0f172a" stroke-width="0.5"/>' +
+      '<rect x="14.4" y="5.4" width="4" height="5.4" rx="0.4" fill="#7dd3fc" stroke="#0f172a" stroke-width="0.5"/>' +
+      // box side window
+      '<rect x="24" y="8.4" width="9" height="3.4" rx="0.4" fill="#7dd3fc" stroke="#0f172a" stroke-width="0.5"/>' +
+      battenburg(20.5, 52.2, 12.8, 5.4, "#facc15", "#16a34a", 6) +
+      // green stripe on cab
+      '<rect x="3.4" y="14" width="16.6" height="1.6" fill="#16a34a"/>' +
+      '<rect x="3.1" y="12.8" width="1.8" height="2" rx="0.3" fill="#fef9c3"/>' +
+      WHEEL(13.5) + WHEEL(43)
+    );
+  }
+
+  function vehicleSvg(typeId) {
+    const t = TYPE_BY_ID[typeId] || UNIT_TYPES[0];
+    if (t.id === "tm") return ipvSvg();
+    if (t.id === "police") return policeSvg();
+    if (t.id === "fire") return fireSvg();
+    if (t.id === "ambulance") return ambulanceSvg();
+    return patrolSvg(t);
   }
 
   // State
@@ -1041,7 +1168,7 @@
         const t = TYPE_BY_ID[u.type] || UNIT_TYPES[0];
         return `<button class="unit-row" data-id="${escapeHtml(u.id)}">
           <div class="unit-row-left">
-            <span class="type-swatch" style="background:${t.accent}"></span>
+            <span class="type-thumb type-thumb-list">${vehicleSvg(t.id)}</span>
             <div style="min-width:0">
               <div class="unit-row-cs">${escapeHtml(u.callSign)}${u.isDemo ? ' <span class="demo-chip">DEMO</span>' : ""}</div>
               <div class="unit-row-loc">${escapeHtml(u.locationLabel || u.postRef || "")}</div>
@@ -1070,7 +1197,7 @@
     const el = document.getElementById("type-picker");
     el.innerHTML = UNIT_TYPES.map(
       (t) => `<button type="button" class="type-btn${t.id === selectedTypeId ? " active" : ""}" data-type="${t.id}">
-        <span class="type-swatch" style="background:${t.accent}"></span>
+        <span class="type-thumb">${vehicleSvg(t.id)}</span>
         <span>${escapeHtml(t.label)}</span>
       </button>`
     ).join("");
@@ -1167,6 +1294,19 @@
     document.getElementById("place-banner").classList.add("hidden");
   }
 
+  function newCsType() {
+    const sel = document.getElementById("cs-new-type");
+    return sel && TYPE_BY_ID[sel.value] ? sel.value : "patrol";
+  }
+
+  // Accept a type id ("tm") or label ("Contractor", "Ambulance", "Fire") from bulk paste
+  function parseTypeName(raw) {
+    if (!raw) return null;
+    const k = raw.trim().toLowerCase();
+    const hit = UNIT_TYPES.find((t) => t.id === k || t.label.toLowerCase() === k || t.label.toLowerCase().split("/")[0] === k);
+    return hit ? hit.id : null;
+  }
+
   // Call Signs Manager
   function renderCallSignManager() {
     const filter = (document.getElementById("cs-filter").value || "").trim().toUpperCase();
@@ -1183,8 +1323,11 @@
         (c) => `<div class="cs-manage-row">
           <div class="cs-manage-meta">
             <div class="cs-manage-sign">${escapeHtml(c.callSign)}</div>
-            <div class="cs-manage-group">${escapeHtml(c.group || "General")}</div>
+            <div class="cs-manage-group">${escapeHtml(c.group || "General")} · ${escapeHtml((TYPE_BY_ID[c.type] || UNIT_TYPES[0]).label)}</div>
           </div>
+          <select class="cs-type-select" data-id="${escapeHtml(c.id)}" aria-label="Vehicle type for ${escapeHtml(c.callSign)}">
+            ${UNIT_TYPES.map((t) => `<option value="${t.id}"${t.id === (TYPE_BY_ID[c.type] ? c.type : "patrol") ? " selected" : ""}>${escapeHtml(t.label)}</option>`).join("")}
+          </select>
           <div class="cs-manage-btns">
             <button type="button" class="btn btn-sm btn-surface cs-edit-btn" data-id="${escapeHtml(c.id)}">Edit</button>
             <button type="button" class="btn btn-sm btn-danger cs-del-btn" data-id="${escapeHtml(c.id)}">✕</button>
@@ -1196,6 +1339,14 @@
     el.querySelectorAll(".cs-del-btn").forEach((b) => {
       b.addEventListener("click", async () => {
         await tryStore("removing call sign", () => store.removeCallSign(b.dataset.id));
+      });
+    });
+
+    el.querySelectorAll(".cs-type-select").forEach((sel) => {
+      sel.addEventListener("change", async () => {
+        const item = callSigns.find((x) => x.id === sel.dataset.id);
+        const ok = await tryStore("changing vehicle type", () => store.updateCallSign(sel.dataset.id, { type: sel.value }));
+        if (ok && item) showToast(item.callSign + " set to " + (TYPE_BY_ID[sel.value] || UNIT_TYPES[0]).label);
       });
     });
 
@@ -1381,6 +1532,8 @@
       renderUnitsList();
       document.getElementById("list-overlay").classList.remove("hidden");
     });
+    const csNewType = document.getElementById("cs-new-type");
+    if (csNewType) csNewType.innerHTML = UNIT_TYPES.map((t) => `<option value="${t.id}">${escapeHtml(t.label)}</option>`).join("");
     document.getElementById("btn-callsigns").addEventListener("click", () => {
       renderCallSignManager();
       document.getElementById("cs-overlay").classList.remove("hidden");
@@ -1518,7 +1671,7 @@
       const sign = document.getElementById("cs-new-sign").value.trim();
       const group = document.getElementById("cs-new-group").value.trim() || "General";
       if (!sign) return;
-      const ok = await tryStore("adding call sign " + sign, () => store.addCallSign({ id: uid("cs"), callSign: sign, group, type: "patrol" }));
+      const ok = await tryStore("adding call sign " + sign, () => store.addCallSign({ id: uid("cs"), callSign: sign, group, type: newCsType() }));
       if (!ok) return;
       document.getElementById("cs-new-sign").value = "";
       showToast("Added call sign " + sign);
@@ -1533,7 +1686,7 @@
         const callSign = parts[0];
         if (!callSign) continue;
         const group = parts[1] || "General";
-        items.push({ id: uid("cs"), callSign, group, type: "patrol" });
+        items.push({ id: uid("cs"), callSign, group, type: parseTypeName(parts[2]) || "patrol" });
       }
       if (!items.length) return;
       const ok = await tryStore("importing call signs", () => store.bulkImportCallSigns(items));

@@ -689,7 +689,7 @@ textarea { min-height: 140px; resize: vertical; }
 
 .cs-add-row {
   display: grid;
-  grid-template-columns: 1fr 1fr auto;
+  grid-template-columns: 1fr 1fr 1fr auto;
   gap: 6px;
   margin-bottom: 8px;
 }
@@ -867,3 +867,31 @@ textarea { min-height: 140px; resize: vertical; }
   border: 1px solid rgba(250, 204, 21, 0.45);
 }
 .w3w-link:hover { background: rgba(250, 204, 21, 0.12); }
+
+/* Vehicle thumbnails in type picker and lists */
+.type-thumb { display: inline-flex; flex-shrink: 0; width: 34px; }
+.type-thumb .unit-svg { width: 34px; height: 18px; }
+.type-thumb-list { width: 40px; }
+.type-thumb-list .unit-svg { width: 40px; height: 21px; }
+select#cs-new-type, select.cs-type-select {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color-scheme: dark;
+}
+.cs-type-select {
+  min-height: 36px;
+  max-width: 118px;
+  padding: 4px 6px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+}
+#cs-new-type { min-height: 44px; }
+@media (max-width: 520px) {
+  .cs-add-row { grid-template-columns: 1fr 1fr; }
+  .cs-add-row #cs-new-type { grid-column: 1 / 2; }
+}
