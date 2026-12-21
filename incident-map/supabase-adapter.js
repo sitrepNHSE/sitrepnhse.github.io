@@ -5,7 +5,7 @@
 //   Auth: init(), getSession(), signIn(email, password, deskName), signOut(), onAuthStateChange(cb)
 
 (function () {
-  const SUPABASE_CDN = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js";
+  const SUPABASE_CDN = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.min.js";
 
   function loadScript(src) {
     return new Promise((resolve, reject) => {
