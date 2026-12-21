@@ -506,17 +506,190 @@
       for (let i = 0; i < posts.length; i++) {
         const p = posts[i];
         if (!bounds.contains([p[3], p[4]])) continue;
-        L.circleMarker([p[3], p[4]], {
-          radius: z >= 16 ? 4 : 2.5,
+        const pm = L.circleMarker([p[3], p[4]], {
+          radius: z >= 16 ? 5 : 4,
           color: "#0f172a",
           weight: 1,
           fillColor: "#facc15",
-          fillOpacity: 0.85,
-          interactive: false,
+          fillOpacity: 0.9,
+          interactive: true,
+          bubblingMouseEvents: false,
+          className: "post-dot",
         }).addTo(postOverlayLayer);
+        bindPostInfo(pm, i);
         if (++count > 450) break;
       }
     }
+  }
+
+
+  // ---------- Marker post info: hover tooltip (mouse) / tap popup (touch), plus what3words link ----------
+  const LT_WORDS = { B: "Between junctions", W: "Within junction", S: "Slip / link road", T: "Tunnel" };
+  const POST_REF_RE = /^P\d+\/\d[A-Z]$/;
+
+  function w3wUrl(lat, lon) {
+    // No-key link: what3words resolves map?lat=&lng= to the 3 word address for that point.
+    return "https://what3words.com/map?lat=" + Number(lat).toFixed(5) + "&lng=" + Number(lon).toFixed(5);
+  }
+
+  // WGS84 lat/lon -> OSGB36 National Grid reference (e.g. "TQ 31268 53122").
+  function osGridRef(lat, lon) {
+    const rad = Math.PI / 180;
+    // WGS84 -> cartesian
+    const a1 = 6378137.0, b1 = 6356752.3142;
+    const e1 = 1 - (b1 * b1) / (a1 * a1);
+    let phi = lat * rad, lam = lon * rad;
+    let sf = Math.sin(phi), cf = Math.cos(phi);
+    let nu = a1 / Math.sqrt(1 - e1 * sf * sf);
+    let x = nu * cf * Math.cos(lam), y = nu * cf * Math.sin(lam), z = (1 - e1) * nu * sf;
+    // Helmert WGS84 -> OSGB36
+    const tx = -446.448, ty = 125.157, tz = -542.06, s = 20.4894e-6;
+    const rx = (-0.1502 / 3600) * rad, ry = (-0.247 / 3600) * rad, rz = (-0.8421 / 3600) * rad;
+    const x2 = tx + (1 + s) * x - rz * y + ry * z;
+    const y2 = ty + rz * x + (1 + s) * y - rx * z;
+    const z2 = tz - ry * x + rx * y + (1 + s) * z;
+    // cartesian -> OSGB36 lat/lon
+    const a = 6377563.396, b = 6356256.909;
+    const e2 = 1 - (b * b) / (a * a);
+    const p = Math.sqrt(x2 * x2 + y2 * y2);
+    phi = Math.atan2(z2, p * (1 - e2));
+    let prev = 1e9;
+    for (let i = 0; i < 12 && Math.abs(phi - prev) > 1e-12; i++) {
+      prev = phi;
+      sf = Math.sin(phi);
+      nu = a / Math.sqrt(1 - e2 * sf * sf);
+      phi = Math.atan2(z2 + e2 * nu * sf, p);
+    }
+    lam = Math.atan2(y2, x2);
+    // lat/lon -> easting/northing (Transverse Mercator)
+    const F0 = 0.9996012717, lat0 = 49 * rad, lon0 = -2 * rad, N0 = -100000, E0 = 400000;
+    const n = (a - b) / (a + b), n2 = n * n, n3 = n * n * n;
+    sf = Math.sin(phi); cf = Math.cos(phi); const tf = Math.tan(phi);
+    nu = a * F0 / Math.sqrt(1 - e2 * sf * sf);
+    const rho = a * F0 * (1 - e2) / Math.pow(1 - e2 * sf * sf, 1.5);
+    const eta2 = nu / rho - 1;
+    const M =
+      b * F0 *
+      ((1 + n + 1.25 * n2 + 1.25 * n3) * (phi - lat0) -
+        (3 * n + 3 * n2 + 2.625 * n3) * Math.sin(phi - lat0) * Math.cos(phi + lat0) +
+        (1.875 * n2 + 1.875 * n3) * Math.sin(2 * (phi - lat0)) * Math.cos(2 * (phi + lat0)) -
+        (35 / 24) * n3 * Math.sin(3 * (phi - lat0)) * Math.cos(3 * (phi + lat0)));
+    const t2 = tf * tf, t4 = t2 * t2;
+    const I = M + N0;
+    const II = (nu / 2) * sf * cf;
+    const III = (nu / 24) * sf * cf * cf * cf * (5 - t2 + 9 * eta2);
+    const IIIA = (nu / 720) * sf * Math.pow(cf, 5) * (61 - 58 * t2 + t4);
+    const IV = nu * cf;
+    const V = (nu / 6) * cf * cf * cf * (nu / rho - t2);
+    const VI = (nu / 120) * Math.pow(cf, 5) * (5 - 18 * t2 + t4 + 14 * eta2 - 58 * t2 * eta2);
+    const dl = lam - lon0;
+    const N = I + II * dl * dl + III * Math.pow(dl, 4) + IIIA * Math.pow(dl, 6);
+    const E = E0 + IV * dl + V * Math.pow(dl, 3) + VI * Math.pow(dl, 5);
+    if (E < 0 || N < 0 || E >= 700000 || N >= 1300000) return null;
+    const e100 = Math.floor(E / 100000), n100 = Math.floor(N / 100000);
+    const l1 = (19 - n100) - ((19 - n100) % 5) + Math.floor((e100 + 10) / 5);
+    const l2 = (((19 - n100) * 5) % 25) + (e100 % 5);
+    let L1 = String.fromCharCode(l1 + "A".charCodeAt(0)); if (l1 >= 8) L1 = String.fromCharCode(l1 + 1 + "A".charCodeAt(0));
+    let L2 = String.fromCharCode(l2 + "A".charCodeAt(0)); if (l2 >= 8) L2 = String.fromCharCode(l2 + 1 + "A".charCodeAt(0));
+    const es = String(Math.round(E) % 100000).padStart(5, "0");
+    const ns = String(Math.round(N) % 100000).padStart(5, "0");
+    return L1 + L2 + " " + es + " " + ns;
+  }
+
+  function carriagewayText(road, ref, tn) {
+    if (!POST_REF_RE.test(ref)) return "Slip / link road marker";
+    const suf = ref.slice(-1);
+    let txt = "Carriageway " + suf;
+    if (road === "M25") {
+      if (suf === "A") txt += " (clockwise)";
+      if (suf === "B") txt += " (anticlockwise)";
+    }
+    const side = (tn || "").match(/\b([A-Z])SIDE\b/);
+    if (side && side[1] !== suf) txt += " · " + side[1] + " side";
+    return txt;
+  }
+
+  function junctionText(tn) {
+    const t = (tn || "").trim();
+    if (!t) return "";
+    const m = t.match(/^J(\d+[A-Z]?)\/(\d+[A-Z]?)$/);
+    if (m) return "Between J" + m[1] + " and J" + m[2];
+    const s = t.match(/^J(\d+[A-Z]?)\s+([A-Z])SIDE$/);
+    if (s) return "J" + s[1] + " (" + s[2] + " side)";
+    return t;
+  }
+
+  function w3wLinkHtml(lat, lon) {
+    return '<a class="w3w-link" href="' + w3wUrl(lat, lon) + '" target="_blank" rel="noopener noreferrer">what3words ↗</a>';
+  }
+
+  function postInfoHtml(idx) {
+    const p = posts[idx];
+    const road = roads[p[0]], ref = p[1], tn = tns[p[2]], lat = p[3], lon = p[4], lt = p[5];
+    const slip = lt === "S" || !POST_REF_RE.test(ref);
+    const grid = osGridRef(lat, lon);
+    const rows = [
+      ["Road", road],
+      ["Carriageway", carriagewayText(road, ref, tn)],
+      ["Location", junctionText(tn)],
+      ["Type", LT_WORDS[lt] || lt],
+      ["Lat / long", lat.toFixed(5) + ", " + lon.toFixed(5)],
+    ];
+    if (grid) rows.push(["OS grid", grid]);
+    return '<div class="post-info">' +
+      '<div class="post-info-title">' + escapeHtml(road + " " + ref) + (slip ? ' <span class="post-info-slip">(slip)</span>' : "") + "</div>" +
+      rows.map((r) => '<div class="post-info-row"><span>' + escapeHtml(r[0]) + '</span><span>' + escapeHtml(r[1]) + "</span></div>").join("") +
+      '<div class="post-info-links">' + w3wLinkHtml(lat, lon) + "</div></div>";
+  }
+
+  const isTouchLike = () => window.matchMedia && window.matchMedia("(hover: none), (pointer: coarse)").matches;
+
+  function bindPostInfo(marker, idx) {
+    const html = postInfoHtml(idx);
+    marker.bindTooltip(html, { className: "post-tooltip", direction: "top", offset: [0, -4], opacity: 1 });
+    marker.bindPopup(html, { className: "post-popup", offset: [0, -2], closeButton: true, autoPan: true });
+    marker.off("click", marker._openPopup, marker); // we open the popup ourselves so placement taps don't open it
+    marker.on("mouseover", () => {
+      if (isTouchLike() || pendingPlace) return;
+      marker.closePopup();
+      marker.openTooltip();
+    });
+    marker.on("mouseout", () => marker.closeTooltip());
+    // invisible larger hit area so posts are easy to tap on a phone
+    const hit = L.circleMarker(marker.getLatLng(), { radius: 11, stroke: false, fill: true, fillOpacity: 0, interactive: true, bubblingMouseEvents: false, className: "post-hit" });
+    hit.on("mouseover", () => marker.fire("mouseover"));
+    hit.on("mouseout", () => marker.fire("mouseout"));
+    hit.on("click", (ev) => marker.fire("click", ev));
+    hit.addTo(postOverlayLayer);
+    marker.on("click", (ev) => {
+      L.DomEvent.stopPropagation(ev);
+      marker.closeTooltip();
+      if (pendingPlace) {
+        // In placement mode a tap on a post places the counter there (snapped), as a map tap would.
+        placePendingAt(posts[idx][3], posts[idx][4]);
+        return;
+      }
+      marker.openPopup();
+    });
+  }
+
+  async function placePendingAt(lat, lng) {
+    if (!pendingPlace) return;
+    const snapped = snapLocation(lat, lng);
+    const unit = {
+      id: uid("u"),
+      callSign: pendingPlace.callSign,
+      type: pendingPlace.type,
+      ...snapped,
+      isDemo: false,
+      updatedBy: getDeskName(),
+      updatedAt: Date.now(),
+    };
+    exitPlaceMode();
+    const ok = await tryStore("adding " + unit.callSign, () => store.add(unit));
+    if (!ok) return;
+    selectUnit(unit.id);
+    showToast("Placed " + unit.callSign + " at " + snapped.locationLabel);
   }
 
   // Render counter markers on the map
@@ -843,6 +1016,8 @@
     } else {
       cwRow.classList.add("hidden");
     }
+    const w3wA = document.getElementById("detail-w3w");
+    if (w3wA) w3wA.href = w3wUrl(u.lat, u.lon);
     document.getElementById("detail-moved").textContent =
       "Moved by " + (u.updatedBy || "Desk") + " at " + formatLondonTime(u.updatedAt);
     document.getElementById("unit-sheet").classList.remove("hidden");
@@ -1482,21 +1657,7 @@
     map.on("moveend zoomend viewreset", () => layoutCounters());
     map.on("click", async (ev) => {
       if (pendingPlace) {
-        const snapped = snapLocation(ev.latlng.lat, ev.latlng.lng);
-        const unit = {
-          id: uid("u"),
-          callSign: pendingPlace.callSign,
-          type: pendingPlace.type,
-          ...snapped,
-          isDemo: false,
-          updatedBy: getDeskName(),
-          updatedAt: Date.now(),
-        };
-        exitPlaceMode();
-        const ok = await tryStore("adding " + unit.callSign, () => store.add(unit));
-        if (!ok) return;
-        selectUnit(unit.id);
-        showToast("Placed " + unit.callSign + " at " + snapped.locationLabel);
+        await placePendingAt(ev.latlng.lat, ev.latlng.lng);
       } else {
         closeDetailSheet();
       }

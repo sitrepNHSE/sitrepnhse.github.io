@@ -834,3 +834,36 @@ textarea { min-height: 140px; resize: vertical; }
 .password-toggle[aria-pressed="true"] { color: #facc15; }
 .password-toggle svg { display: block; }
 .password-toggle svg.hidden { display: none; }
+
+/* Marker post tooltip / popup */
+.post-dot { cursor: pointer; }
+.leaflet-tooltip.post-tooltip, .leaflet-popup.post-popup .leaflet-popup-content-wrapper {
+  background: rgba(15, 23, 42, 0.97);
+  color: #f8fafc;
+  border: 1px solid rgba(250, 204, 21, 0.55);
+  border-radius: 12px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
+}
+.leaflet-tooltip.post-tooltip::before { border-top-color: rgba(250, 204, 21, 0.55); }
+.leaflet-popup.post-popup .leaflet-popup-tip { background: rgba(15, 23, 42, 0.97); }
+.leaflet-popup.post-popup .leaflet-popup-content { margin: 12px 14px; }
+.leaflet-popup.post-popup a.leaflet-popup-close-button { color: #cbd5e1; width: 32px; height: 32px; font-size: 20px; line-height: 30px; }
+.post-info { min-width: 210px; font-size: 12.5px; }
+.post-info-title { font-size: 14.5px; font-weight: 800; margin-bottom: 6px; letter-spacing: 0.02em; }
+.post-info-slip { color: #fde047; font-weight: 700; font-size: 12px; }
+.post-info-row { display: flex; justify-content: space-between; gap: 14px; padding: 2px 0; }
+.post-info-row span:first-child { color: #94a3b8; flex-shrink: 0; }
+.post-info-row span:last-child { text-align: right; font-weight: 600; }
+.post-info-links { margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(148, 163, 184, 0.25); text-align: right; }
+.w3w-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 2px 8px;
+  border-radius: 8px;
+  color: #fde047;
+  font-weight: 700;
+  text-decoration: none;
+  border: 1px solid rgba(250, 204, 21, 0.45);
+}
+.w3w-link:hover { background: rgba(250, 204, 21, 0.12); }
