@@ -212,13 +212,38 @@
       .replace(/"/g, "&quot;");
   }
 
+
+  // ---------- Visible errors for shared (Supabase) storage ----------
+  function errMsg(err) {
+    if (!err) return "unknown error";
+    if (typeof err === "string") return err;
+    return err.message || err.error_description || err.details || err.hint || String(err);
+  }
+  function reportStoreError(action, err) {
+    console.warn(action, err);
+    const shared = store && store.mode === "supabase";
+    showToast((shared ? "Couldn't save to shared table" : "Couldn't save") + " (" + action + "): " + errMsg(err), true);
+  }
+  function showLoadBanner(msg) {
+    const b = document.getElementById("load-banner");
+    if (!b) return;
+    if (msg) { b.textContent = msg; b.classList.remove("hidden"); }
+    else b.classList.add("hidden");
+  }
+  // Runs a storage write; on failure shows a toast and returns false.
+  async function tryStore(action, fn) {
+    try { await fn(); return true; }
+    catch (err) { reportStoreError(action, err); return false; }
+  }
+
   let toastTimer = null;
-  function showToast(msg) {
+  function showToast(msg, isError) {
     const el = document.getElementById("toast");
     el.textContent = msg;
+    el.classList.toggle("toast-error", Boolean(isError));
     el.classList.remove("hidden");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.add("hidden"), 2800);
+    toastTimer = setTimeout(() => el.classList.add("hidden"), isError ? 7000 : 2800);
   }
 
   // Fast equirectangular distance in metres
@@ -509,6 +534,225 @@
     });
   }
 
+
+  // ---------- Fan-out of overlapping counters (display only; stored positions never change) ----------
+  let leaderLayer = null;
+  let draggingId = null;
+  const expandedClusters = new Set();
+  const FAN_COLLAPSE_ABOVE = 6;
+
+  function counterBox(u) {
+    // Approximate on-screen box of a counter (vehicle + call-sign label), relative to its anchor point.
+    const labelW = Math.ceil((u.callSign || "").length * 7.6) + 20;
+    const w = Math.max(48, labelW) + 6;
+    const h = 48;
+    return { w, h, top: -0.62 * h, bottom: 0.38 * h };
+  }
+
+  function boxesOverlap(a, b, pa, pb) {
+    const gap = 3;
+    const ax1 = pa.x - a.w / 2 - gap, ax2 = pa.x + a.w / 2 + gap;
+    const bx1 = pb.x - b.w / 2 - gap, bx2 = pb.x + b.w / 2 + gap;
+    const ay1 = pa.y + a.top - gap, ay2 = pa.y + a.bottom + gap;
+    const by1 = pb.y + b.top - gap, by2 = pb.y + b.bottom + gap;
+    return ax1 < bx2 && bx1 < ax2 && ay1 < by2 && by1 < ay2;
+  }
+
+  function clusterUnits(items) {
+    // items: [{u, pt, box}] ; union-find on overlapping boxes (transitive: chains group together)
+    const parent = items.map((_, i) => i);
+    const find = (i) => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+    for (let i = 0; i < items.length; i++) {
+      for (let j = i + 1; j < items.length; j++) {
+        if (boxesOverlap(items[i].box, items[j].box, items[i].pt, items[j].pt)) {
+          parent[find(i)] = find(j);
+        }
+      }
+    }
+    const groups = new Map();
+    items.forEach((it, i) => {
+      const r = find(i);
+      if (!groups.has(r)) groups.set(r, []);
+      groups.get(r).push(it);
+    });
+    return Array.from(groups.values());
+  }
+
+  function fanPositions(group, centre) {
+    // Returns display points (layer pixels) for each member, arranged so boxes don't overlap.
+    const n = group.length;
+    const maxW = Math.max(...group.map((g) => g.box.w));
+    const maxH = Math.max(...group.map((g) => g.box.h));
+    if (n === 2) {
+      const dx = maxW / 2 + 5;
+      return [L.point(centre.x - dx, centre.y), L.point(centre.x + dx, centre.y)];
+    }
+    // Ring(s): radius large enough that neighbours on the ring are at least maxW+8 apart,
+    // and at least enough to clear the anchor dot.
+    const out = [];
+    let placed = 0;
+    let ring = 0;
+    while (placed < n) {
+      const remaining = n - placed;
+      const cap = ring === 0 ? Math.min(remaining, 8) : Math.min(remaining, 8 + ring * 4);
+      const count = cap;
+      const spacing = maxW + 8;
+      let radius = count > 1 ? spacing / (2 * Math.sin(Math.PI / count)) : 0;
+      radius = Math.max(radius, maxH * 0.9 + 14) + ring * (maxH + 10);
+      const start = -Math.PI / 2 + (ring % 2 ? Math.PI / count : 0);
+      for (let k = 0; k < count; k++) {
+        const ang = start + (2 * Math.PI * k) / count;
+        out.push(L.point(centre.x + radius * Math.cos(ang), centre.y + radius * Math.sin(ang) * 0.92));
+      }
+      placed += count;
+      ring++;
+    }
+    return out;
+  }
+
+  function isCollapsed(group) {
+    if (group.length <= FAN_COLLAPSE_ABOVE) return false;
+    const key = group.map((g) => g.u.id).sort().join("|");
+    return !expandedClusters.has(key);
+  }
+
+  function groupCentre(group) {
+    const cx = group.reduce((s, g) => s + g.pt.x, 0) / group.length;
+    const cy = group.reduce((s, g) => s + g.pt.y, 0) / group.length;
+    return L.point(cx, cy);
+  }
+
+  // Display placements for a group: [{box, pt}] in layer pixels (badge box if collapsed).
+  function groupPlacements(group) {
+    if (group.length === 1) return [{ box: group[0].box, pt: group[0].pt }];
+    const centre = groupCentre(group);
+    if (isCollapsed(group)) return [{ box: { w: 120, h: 42, top: -21, bottom: 21 }, pt: centre }];
+    const disp = fanPositions(group, centre);
+    const out = group.map((g, i) => ({ box: g.box, pt: disp[i] }));
+    if (group.length > FAN_COLLAPSE_ABOVE) {
+      const topY = Math.min(...disp.map((p) => p.y)) - 44;
+      out.push({ box: { w: 120, h: 36, top: -18, bottom: 18 }, pt: L.point(centre.x, topY) });
+    }
+    return out;
+  }
+
+  function layoutCounters() {
+    if (!map || draggingId) return;
+    if (!leaderLayer) leaderLayer = L.layerGroup().addTo(map);
+    leaderLayer.clearLayers();
+    for (const b of badgeMarkers) map.removeLayer(b);
+    badgeMarkers = [];
+
+    const items = units
+      .filter((u) => markersById.has(u.id))
+      .map((u) => ({ u, pt: map.latLngToLayerPoint([u.lat, u.lon]), box: counterBox(u) }));
+    let groups = clusterUnits(items);
+
+    // Fanned counters can land on neighbouring counters: merge any groups whose display
+    // placements overlap and lay out again, until nothing overlaps.
+    for (let iter = 0; iter < 25 && groups.length > 1; iter++) {
+      const placements = groups.map(groupPlacements);
+      const parent = groups.map((_, i) => i);
+      const find = (i) => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+      let merged = false;
+      for (let i = 0; i < groups.length; i++) {
+        for (let j = i + 1; j < groups.length; j++) {
+          if (find(i) === find(j)) continue;
+          let hit = false;
+          for (const a of placements[i]) {
+            for (const b of placements[j]) {
+              if (boxesOverlap(a.box, b.box, a.pt, b.pt)) { hit = true; break; }
+            }
+            if (hit) break;
+          }
+          if (hit) { parent[find(i)] = find(j); merged = true; }
+        }
+      }
+      if (!merged) break;
+      const byRoot = new Map();
+      groups.forEach((g, i) => {
+        const r = find(i);
+        if (!byRoot.has(r)) byRoot.set(r, []);
+        byRoot.get(r).push(...g);
+      });
+      groups = Array.from(byRoot.values());
+    }
+
+    for (const group of groups) {
+      if (group.length === 1) {
+        const m = markersById.get(group[0].u.id);
+        if (!map.hasLayer(m)) m.addTo(map);
+        m.setLatLng([group[0].u.lat, group[0].u.lon]);
+        continue;
+      }
+      // stable order: by call sign, then id
+      group.sort((x, y) => String(x.u.callSign).localeCompare(String(y.u.callSign)) || String(x.u.id).localeCompare(String(y.u.id)));
+      const centre = groupCentre(group);
+      const key = group.map((g) => g.u.id).sort().join("|");
+      const centreLL = map.layerPointToLatLng(centre);
+
+      // anchor dots at each true position
+      const seen = new Set();
+      for (const g of group) {
+        const k = g.u.lat.toFixed(5) + "," + g.u.lon.toFixed(5);
+        if (seen.has(k)) continue;
+        seen.add(k);
+        L.circleMarker([g.u.lat, g.u.lon], { radius: 4, color: "#0f172a", weight: 1.5, fillColor: "#facc15", fillOpacity: 1, interactive: false }).addTo(leaderLayer);
+      }
+
+      if (isCollapsed(group)) {
+        for (const g of group) {
+          const m = markersById.get(g.u.id);
+          if (map.hasLayer(m)) map.removeLayer(m);
+        }
+        const badge = L.marker(centreLL, {
+          icon: L.divIcon({
+            className: "unit-marker-wrap",
+            html: '<div class="cluster-badge" role="button" aria-label="' + group.length + ' counters here, tap to expand"><span class="cluster-badge-car"></span>' + group.length + ' counters</div>',
+            iconSize: [0, 0],
+            iconAnchor: [0, 0],
+          }),
+          keyboard: true,
+          zIndexOffset: 300,
+        }).addTo(map);
+        badge.on("click", (ev) => {
+          L.DomEvent.stopPropagation(ev);
+          expandedClusters.add(key);
+          layoutCounters();
+        });
+        badgeMarkers.push(badge);
+        continue;
+      }
+
+      const disp = fanPositions(group, centre);
+      group.forEach((g, i) => {
+        const m = markersById.get(g.u.id);
+        if (!map.hasLayer(m)) m.addTo(map);
+        const dll = map.layerPointToLatLng(disp[i]);
+        m.setLatLng(dll);
+        L.polyline([[g.u.lat, g.u.lon], dll], { color: "#0f172a", weight: 1.5, opacity: 0.75, interactive: false, className: "leader-line" }).addTo(leaderLayer);
+      });
+
+      if (group.length > FAN_COLLAPSE_ABOVE) {
+        const topY = Math.min(...disp.map((p) => p.y)) - 44;
+        const chip = L.marker(map.layerPointToLatLng(L.point(centre.x, topY)), {
+          icon: L.divIcon({ className: "unit-marker-wrap", html: '<div class="cluster-badge cluster-collapse">' + group.length + ' counters ✕</div>', iconSize: [0, 0], iconAnchor: [0, 0] }),
+          keyboard: true,
+          zIndexOffset: 300,
+        }).addTo(map);
+        chip.on("click", (ev) => {
+          L.DomEvent.stopPropagation(ev);
+          expandedClusters.delete(key);
+          layoutCounters();
+        });
+        badgeMarkers.push(chip);
+      }
+    }
+  }
+
+  function setBadgeOnMarker(marker, n) { /* reserved */ }
+  let badgeMarkers = [];
+
   function renderMarkers() {
     const currentIds = new Set(units.map((u) => u.id));
     for (const [id, marker] of markersById.entries()) {
@@ -533,16 +777,23 @@
           selectUnit(u.id);
         });
 
+        marker.on("dragstart", () => {
+          draggingId = u.id;
+          if (leaderLayer) leaderLayer.clearLayers();
+        });
+
         marker.on("dragend", async () => {
+          draggingId = null;
           const ll = marker.getLatLng();
           const snapped = snapLocation(ll.lat, ll.lng);
           marker.setLatLng([snapped.lat, snapped.lon]);
-          await store.update(u.id, {
+          const ok = await tryStore("moving " + u.callSign, () => store.update(u.id, {
             ...snapped,
             updatedBy: getDeskName(),
             updatedAt: Date.now(),
-          });
-          showToast(u.callSign + " snapped to " + snapped.locationLabel);
+          }));
+          if (ok) showToast(u.callSign + " snapped to " + snapped.locationLabel);
+          layoutCounters();
         });
 
         markersById.set(u.id, marker);
@@ -552,6 +803,8 @@
         marker.setZIndexOffset(isSel ? 500 : 100);
       }
     }
+
+    layoutCounters();
 
     document.getElementById("unit-count").textContent = String(units.length);
     document.getElementById("list-count").textContent = String(units.length);
@@ -767,7 +1020,7 @@
 
     el.querySelectorAll(".cs-del-btn").forEach((b) => {
       b.addEventListener("click", async () => {
-        await store.removeCallSign(b.dataset.id);
+        await tryStore("removing call sign", () => store.removeCallSign(b.dataset.id));
       });
     });
 
@@ -779,10 +1032,10 @@
         if (nextSign === null || !nextSign.trim()) return;
         const nextGroup = prompt("Group / outstation:", item.group || "General");
         if (nextGroup === null) return;
-        await store.updateCallSign(item.id, {
+        await tryStore("editing call sign", () => store.updateCallSign(item.id, {
           callSign: nextSign.trim(),
           group: nextGroup.trim() || "General",
-        });
+        }));
       });
     });
   }
@@ -795,7 +1048,8 @@
     const expired = units.filter((u) => (u.updatedAt || 0) < cutoff);
     if (!expired.length) return;
     for (const u of expired) {
-      await store.remove(u.id);
+      try { await store.remove(u.id); }
+      catch (err) { console.warn("auto-clear failed", err); return; }
     }
     showToast(`Auto-cleared ${expired.length} counter${expired.length > 1 ? "s" : ""} older than ${hours}h`);
   }
@@ -853,7 +1107,7 @@
       }
       showToast("Imported " + importedUnits.length + " counters");
     } catch (e) {
-      showToast("Import failed: " + e.message);
+      showToast("Import failed: " + errMsg(e), true);
     }
   }
 
@@ -950,7 +1204,8 @@
     document.getElementById("detail-remove").addEventListener("click", async () => {
       if (!selectedUnitId) return;
       const u = units.find((x) => x.id === selectedUnitId);
-      await store.remove(selectedUnitId);
+      const ok = await tryStore("removing " + (u ? u.callSign : "counter"), () => store.remove(selectedUnitId));
+      if (!ok) return;
       closeDetailSheet();
       if (u) showToast("Removed " + u.callSign);
     });
@@ -1022,7 +1277,8 @@
         updatedBy: getDeskName(),
         updatedAt: Date.now(),
       };
-      await store.add(unit);
+      const ok = await tryStore("adding " + cs, () => store.add(unit));
+      if (!ok) return;
       document.getElementById("add-overlay").classList.add("hidden");
       map.setView([unit.lat, unit.lon], Math.max(map.getZoom(), 15), { animate: true });
       selectUnit(unit.id);
@@ -1032,12 +1288,13 @@
     document.getElementById("btn-save-edit").addEventListener("click", async () => {
       const cs = validateCallSign();
       if (!cs || !editingUnitId) return;
-      await store.update(editingUnitId, {
+      const ok = await tryStore("editing " + cs, () => store.update(editingUnitId, {
         callSign: cs,
         type: selectedTypeId,
         updatedBy: getDeskName(),
         updatedAt: Date.now(),
-      });
+      }));
+      if (!ok) return;
       document.getElementById("add-overlay").classList.add("hidden");
       showToast("Updated " + cs);
     });
@@ -1062,7 +1319,8 @@
       const sign = document.getElementById("cs-new-sign").value.trim();
       const group = document.getElementById("cs-new-group").value.trim() || "General";
       if (!sign) return;
-      await store.addCallSign({ id: uid("cs"), callSign: sign, group, type: "patrol" });
+      const ok = await tryStore("adding call sign " + sign, () => store.addCallSign({ id: uid("cs"), callSign: sign, group, type: "patrol" }));
+      if (!ok) return;
       document.getElementById("cs-new-sign").value = "";
       showToast("Added call sign " + sign);
     });
@@ -1079,7 +1337,8 @@
         items.push({ id: uid("cs"), callSign, group, type: "patrol" });
       }
       if (!items.length) return;
-      await store.bulkImportCallSigns(items);
+      const ok = await tryStore("importing call signs", () => store.bulkImportCallSigns(items));
+      if (!ok) return;
       document.getElementById("cs-bulk-text").value = "";
       document.getElementById("tab-cs-list").click();
       showToast("Imported " + items.length + " call signs");
@@ -1113,9 +1372,10 @@
       document.getElementById("confirm-overlay").classList.add("hidden");
     });
     document.getElementById("confirm-ok").addEventListener("click", async () => {
-      await store.clear();
-      closeDetailSheet();
+      const ok = await tryStore("clearing counters", () => store.clear());
       document.getElementById("confirm-overlay").classList.add("hidden");
+      if (!ok) return;
+      closeDetailSheet();
       showToast("All counters cleared");
     });
 
@@ -1146,8 +1406,16 @@
 
   async function startDataSync() {
     updateModeBadge();
-    units = await store.load();
-    callSigns = await store.loadCallSigns();
+    try {
+      units = await store.load();
+      callSigns = await store.loadCallSigns();
+      showLoadBanner(null);
+    } catch (err) {
+      console.warn("initial load failed", err);
+      units = [];
+      callSigns = [];
+      showLoadBanner((store.mode === "supabase" ? "Couldn't load the shared table: " : "Couldn't load saved counters: ") + errMsg(err));
+    }
     renderMarkers();
     renderCallSignManager();
 
@@ -1187,6 +1455,7 @@
     searchHighlightLayer = L.layerGroup().addTo(map);
 
     map.on("moveend zoomend", updateOverlays);
+    map.on("moveend zoomend viewreset", () => layoutCounters());
     map.on("click", async (ev) => {
       if (pendingPlace) {
         const snapped = snapLocation(ev.latlng.lat, ev.latlng.lng);
@@ -1200,7 +1469,8 @@
           updatedAt: Date.now(),
         };
         exitPlaceMode();
-        await store.add(unit);
+        const ok = await tryStore("adding " + unit.callSign, () => store.add(unit));
+        if (!ok) return;
         selectUnit(unit.id);
         showToast("Placed " + unit.callSign + " at " + snapped.locationLabel);
       } else {
@@ -1252,7 +1522,7 @@
             await store.signIn(email, password, desk);
             setDeskName(desk);
             loginOverlay.classList.add("hidden");
-            await startDataSync();
+            try { await startDataSync(); } catch (e) { showLoadBanner("Couldn't load the shared table: " + errMsg(e)); }
           } catch (err) {
             loginErr.textContent = err.message || "Sign-in failed";
             loginErr.classList.remove("hidden");
@@ -1260,7 +1530,7 @@
         });
 
         if (session) {
-          await startDataSync();
+          try { await startDataSync(); } catch (e) { showLoadBanner("Couldn't load the shared table: " + errMsg(e)); }
         } else {
           loginOverlay.classList.remove("hidden");
         }
