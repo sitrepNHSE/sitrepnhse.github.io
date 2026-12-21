@@ -147,7 +147,7 @@ button.locate{position:relative;background:#fff;color:#333;border:2px solid rgba
   <table class="dl" id="dl"></table>
   </div>
   <h2 class="about">About this map</h2>
-  <p class="note aboutp">City of London Police: the National Highways network has no roads inside the City of London, so it has no coloured roads; its boundary is shown. Roads are split where they cross a force boundary, so a road that runs through several forces changes colour at the boundary. Where a force boundary follows the road itself, short stretches may be shown in the neighbouring force. Estuary and river crossings that fall outside the coastline-clipped boundaries (for example the Dartford Crossing) are shown in the nearest force.</p>
+  <p class="note aboutp">Roads are split where they cross a force boundary, so a road that runs through several forces changes colour at the boundary. Where a force boundary follows the road itself, short stretches may be shown in the neighbouring force. Estuary and river crossings that fall outside the coastline-clipped boundaries (for example the Dartford Crossing) are shown in the nearest force.</p>
   <p class="note">Unofficial personal project, not a National Highways or police service. Created using publicly available data. Informational only.</p>
   <p class="note printonly printsrc">Sources: National Highways Network Model (Public), &copy; National Highways, Open Government Licence v3.0, contains OS data &copy; Crown copyright and database right. Police force areas: Office for National Statistics Open Geography Portal, Police Force Areas (December 2024) Boundaries EW, Open Government Licence v3.0; source: Office for National Statistics licensed under the Open Government Licence v.3.0, contains OS data &copy; Crown copyright and database right 2024. Basemap: &copy; OpenStreetMap contributors (ODbL).</p>
  </aside>
@@ -169,8 +169,7 @@ var FORCES = [
  {k:'sussex', ons:'Sussex', name:'Sussex Police', colour:'#159a3a', slug:'sussex'},
  {k:'hampshire-isle-of-wight', ons:'Hampshire', name:'Hampshire & Isle of Wight Constabulary', short:'Hampshire & IoW Constabulary', colour:'#8e24aa', slug:'hampshire-isle-of-wight'},
  {k:'dorset', ons:'Dorset', name:'Dorset Police', colour:'#d7191c', slug:'dorset'},
- {k:'metropolitan', ons:'Metropolitan Police', name:'Metropolitan Police', colour:'#e5007e', slug:'metropolitan'},
- {k:'city-of-london', ons:'London, City of', name:'City of London Police', colour:'#111111', slug:'city-of-london'}
+ {k:'metropolitan', ons:'Metropolitan Police', name:'Metropolitan Police', colour:'#e5007e', slug:'metropolitan'}
 ];
 var BY = {}; FORCES.forEach(function(f){ BY[f.k] = f; });
 var OTHER = '#8a939c';
@@ -224,7 +223,7 @@ function reset(layer){ layer.setStyle(roadStyle(layer.feature.properties, layer.
 
 function getJSON(u){ return fetch(u).then(function(r){ if(!r.ok) throw new Error(u + ' ' + r.status); return r.json(); }); }
 
-Promise.all([getJSON('data/police_force_areas.geojson'), getJSON('data/srn_by_force.geojson')]).then(function(res){
+Promise.all([getJSON('data/police_force_areas.geojson?v=2'), getJSON('data/srn_by_force.geojson?v=2')]).then(function(res){
   var pfa = res[0], srn = res[1]; pfaData = pfa;
   // boundaries
   map.createPane('forces'); map.getPane('forces').style.zIndex = 350;
@@ -236,8 +235,8 @@ Promise.all([getJSON('data/police_force_areas.geojson'), getJSON('data/srn_by_fo
       if (!f.properties.focus) { layer.options.interactive = false; return; }
       var fo = FORCES.filter(function(x){ return x.ons === f.properties.ons_force; })[0];
       forcePolys[fo.k] = layer;
-      layer.bindTooltip(function(){ return esc(fo.name) + (fo.k === 'city-of-london' ? '' : (hidden[fo.k] ? ': tap to show its roads' : ': tap to hide its roads')); }, {sticky:true, direction:'top', className:'forcetip'});
-      layer.on('mouseover', function(){ if (fo.k !== 'city-of-london') layer.setStyle({fillOpacity: hidden[fo.k] ? 0.05 : 0.16}); });
+      layer.bindTooltip(function(){ return esc(fo.name) + (hidden[fo.k] ? ': tap to show its roads' : ': tap to hide its roads'); }, {sticky:true, direction:'top', className:'forcetip'});
+      layer.on('mouseover', function(){ layer.setStyle({fillOpacity: hidden[fo.k] ? 0.05 : 0.16}); });
       layer.on('mouseout', function(){ layer.setStyle(forceStyle(layer.feature)); });
     }
   }).addTo(boundsLayer);
@@ -247,7 +246,6 @@ Promise.all([getJSON('data/police_force_areas.geojson'), getJSON('data/srn_by_fo
     var b = L.geoJSON(f).getBounds();
     forceBounds[fo.k] = b;
     var c = b.getCenter();
-    if (fo.k === 'city-of-london') return;
     L.marker(c, {interactive:false, keyboard:false, icon:L.divIcon({className:'lbl', html: esc(labelFor(fo)), iconSize:null})}).addTo(labelsLayer);
   });
   // roads: grey first, coloured on top
@@ -284,7 +282,7 @@ function buildLegend(){
     var roads = s ? Object.keys(s.roads).filter(function(r){ return r !== 'Unclassified link'; }).sort(cmpRoad).join(', ') : '';
     var cb = s ? '<input type="checkbox" class="fchk" data-k="' + f.k + '" checked aria-label="Show ' + esc(f.name) + ' roads">' : '<span class="fchk-sp"></span>';
     li.innerHTML = cb + '<span class="sw" style="background:' + f.colour + '"></span><span class="nm">' + esc(f.name) +
-      (s ? '<br><span class="km">' + esc(roads) + '</span>' : '<br><span class="km">No National Highways roads in the City of London</span>') +
+      '<br><span class="km">' + esc(roads) + '</span>' +
       '</span><span class="km">' + (s ? Math.round(s.km).toLocaleString('en-GB') + ' km' : '') + '</span>' +
       '<button type="button" class="zoomto" data-k="' + f.k + '" title="Zoom to ' + esc(f.name) + '" aria-label="Zoom to ' + esc(f.name) + '">Zoom</button>';
     li.title = s ? s.seg + ' segments' : '';
@@ -301,12 +299,12 @@ function buildLegend(){
   ul.addEventListener('click', function(e){
     var b = e.target.closest('.zoomto'); if (!b) return;
     var k = b.dataset.k;
-    if (forceBounds[k]) map.fitBounds(forceBounds[k].pad(k === 'city-of-london' ? 3 : 0.05));
+    if (forceBounds[k]) map.fitBounds(forceBounds[k].pad(0.05));
     closeSheet();
   });
 }
 function setForceVisible(k, vis){
-  if (!focusLayers[k] || k === 'city-of-london') return;
+  if (!focusLayers[k]) return;
   hidden[k] = !vis;
   if (vis) focusLayers[k].addTo(map); else map.removeLayer(focusLayers[k]);
   var cb = document.querySelector('#legend input.fchk[data-k="' + k + '"]'); if (cb) cb.checked = vis;
@@ -335,7 +333,7 @@ function buildDownloads(){
     t.appendChild(tr);
   });
   var tr = document.createElement('tr');
-  tr.innerHTML = '<td class="f">All of the above</td><td class="l"><a href="data/downloads/srn_six_forces_and_city.geojson" download>GeoJSON</a><a href="data/downloads/srn_six_forces_and_city.kml" download>KML</a><a href="data/downloads/srn_six_forces_and_city.kmz" download>KMZ</a></td>';
+  tr.innerHTML = '<td class="f">All of the above</td><td class="l"><a href="data/downloads/srn_six_forces.geojson" download>GeoJSON</a><a href="data/downloads/srn_six_forces.kml" download>KML</a><a href="data/downloads/srn_six_forces.kmz" download>KMZ</a></td>';
   t.appendChild(tr);
 }
 
@@ -488,7 +486,7 @@ map.on('click', function(e){
   }
   if (!hit) return;
   var fo = FORCES.filter(function(x){ return x.ons === hit.properties.ons_force; })[0];
-  if (!fo || fo.k === 'city-of-london') return;
+  if (!fo) return;
   setForceVisible(fo.k, !!hidden[fo.k]);
 });
 function pointInRing(x, y, ring){

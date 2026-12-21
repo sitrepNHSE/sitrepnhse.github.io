@@ -5,14 +5,14 @@ Page: https://sitrepnhse.github.io/police/
 Interactive map of the roads National Highways is responsible for (the Strategic Road Network in England),
 with each stretch coloured by the police force area it lies in. Kent, Surrey, Sussex, Hampshire & Isle of Wight,
 Dorset and the Metropolitan Police each have their own colour; roads in other forces are grey. City of London
-Police is listed, but the National Highways network has no roads inside the City of London.
+Police is not shown: the National Highways network has no roads inside the City of London, and its area is drawn as part of the Metropolitan Police area.
 
 * `index.html` - the map (Leaflet 1.9.4, OpenStreetMap basemap).
 * `data/srn_by_force.geojson` - all SRN segments, split at police force boundaries (compact properties:
   `r` road, `f` force key or `other`, `n` force name when `other`, `t` type c/s/l/r/v, `km`, `b`=1 if a crossing outside the coastline boundary).
 * `data/police_force_areas.geojson` - police force area outlines (ultra generalised).
 * `data/downloads/` - per-force GeoJSON, KML and KMZ for Kent, Surrey, Sussex, Hampshire & Isle of Wight, Dorset,
-  Metropolitan and City of London, plus a combined file.
+  and Metropolitan, plus a combined file for all six.
 * `build_police_map.py`, `fetch_layer.py` - how the data was produced (see below).
 
 ## Data sources and licences

@@ -40,7 +40,6 @@ FOCUS = {  # ONS name -> (display name, slug)
     'Hampshire': ('Hampshire & Isle of Wight Constabulary', 'hampshire-isle-of-wight'),
     'Dorset': ('Dorset Police', 'dorset'),
     'Metropolitan Police': ('Metropolitan Police', 'metropolitan'),
-    'London, City of': ('City of London Police', 'city-of-london'),
 }
 TYPE = {'DC': 'Carriageway', 'SC': 'Carriageway', 'DL': 'Carriageway', 'EA': 'Carriageway',
         'SL': 'Slip road', 'L': 'Link road', 'R': 'Roundabout', 'SR': 'Service road'}
@@ -125,6 +124,13 @@ b = b.set_crs(27700, allow_override=True) if b.total_bounds[2] > 1000 else b.to_
 b['force'] = b.PFA24NM.map(lambda f: FOCUS[f][0] if f in FOCUS else f + ' Police')
 b.loc[b.PFA24NM == 'Hampshire', 'force'] = FOCUS['Hampshire'][0]
 b['focus'] = b.PFA24NM.isin(FOCUS)
+# City of London Police is not shown (no National Highways roads there): draw its area as part of the Met
+_city = b.PFA24NM == 'London, City of'
+_met = b.PFA24NM == 'Metropolitan Police'
+if _city.any() and _met.any():
+    from shapely.ops import unary_union
+    b.loc[_met, 'geometry'] = [unary_union([b.loc[_met, 'geometry'].iloc[0], b.loc[_city, 'geometry'].iloc[0]])]
+    b = b[~_city]
 b['geometry'] = b.geometry.simplify(BOUNDARY_SIMPLIFY_M, preserve_topology=True)
 b = b.to_crs(4326)[['force', 'PFA24NM', 'focus', 'geometry']].rename(columns={'PFA24NM': 'ons_force'})
 bf = []
@@ -169,10 +175,10 @@ for ons, (disp, slug) in FOCUS.items():
     summary.append(dict(force=disp, slug=slug, segments=len(sub), roads=sorted(sub.road.unique(), key=road_key)))
 
 allf = wgs[wgs.focus].drop(columns=['focus'])
-allf.to_file(os.path.join(dl, 'srn_six_forces_and_city.geojson'), driver='GeoJSON', COORDINATE_PRECISION=5)
-write_kml(allf, 'National Highways roads by police force (Kent, Surrey, Sussex, Hampshire & IoW, Dorset, Metropolitan, City of London)',
-          os.path.join(dl, 'srn_six_forces_and_city.kml'))
-for base in [f'srn_{s}' for _, s in FOCUS.values()] + ['srn_six_forces_and_city']:
+allf.to_file(os.path.join(dl, 'srn_six_forces.geojson'), driver='GeoJSON', COORDINATE_PRECISION=5)
+write_kml(allf, 'National Highways roads by police force (Kent, Surrey, Sussex, Hampshire & IoW, Dorset, Metropolitan)',
+          os.path.join(dl, 'srn_six_forces.kml'))
+for base in [f'srn_{s}' for _, s in FOCUS.values()] + ['srn_six_forces']:
     with zipfile.ZipFile(os.path.join(dl, base + '.kmz'), 'w', zipfile.ZIP_DEFLATED) as z:
         z.write(os.path.join(dl, base + '.kml'), base + '.kml')
 
