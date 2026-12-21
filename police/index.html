@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>National Highways roads by police force - South East &amp; South</title>
+<meta name="description" content="Map of the roads National Highways is responsible for, coloured by police force area: Kent, Surrey, Sussex, Hampshire &amp; Isle of Wight, Dorset and the Metropolitan Police.">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<style>
+:root{--bg:#0b0f14;--panel:#111923;--line:#223040;--txt:#e6edf3;--muted:#9fb0c0;--link:#7fb3ff}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--txt);font:15px/1.45 -apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;display:flex;flex-direction:column;height:100dvh}
+a{color:var(--link)}
+header{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line);flex:0 0 auto}
+header h1{font-size:17px;margin:0;flex:1 1 auto;line-height:1.25}
+header h1 small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+header .back{font-size:13px;white-space:nowrap}
+button.btn,a.btn{background:#1b2735;color:var(--txt);border:1px solid #31445a;border-radius:8px;padding:7px 10px;font:inherit;font-size:14px;cursor:pointer;text-decoration:none;white-space:nowrap}
+button.btn:hover,a.btn:hover{background:#243447}
+main{flex:1 1 auto;display:flex;min-height:0;position:relative}
+#map{flex:1 1 auto;min-width:0;background:#aad3df}
+aside{width:330px;flex:0 0 330px;overflow:auto;background:var(--panel);border-left:1px solid var(--line);padding:10px 12px 20px}
+aside h2{font-size:15px;margin:14px 0 6px;border-bottom:1px solid var(--line);padding-bottom:3px}
+aside h2:first-child{margin-top:0}
+.legend{list-style:none;margin:0;padding:0}
+.legend li{display:flex;align-items:center;gap:8px;padding:5px 4px;border-radius:6px;cursor:pointer}
+.legend li:hover{background:#1b2735}
+.legend li.off{opacity:.45}
+.leghead{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:0 0 6px}
+#btnShowAll{font-size:13px;padding:5px 10px}
+#btnShowAll.active{background:#ffb000;color:#111;border-color:#ffb000;font-weight:600}
+#btnShowAll:disabled{opacity:.45;cursor:default}
+input.fchk{width:18px;height:18px;margin:3px 0 0;flex:0 0 18px;accent-color:#ffb000;cursor:pointer}
+.fchk-sp{width:18px;flex:0 0 18px}
+button.zoomto{background:transparent;border:1px solid #31445a;color:var(--txt);border-radius:6px;height:24px;font-size:12px;line-height:1;cursor:pointer;flex:0 0 auto;padding:0 6px;margin-top:1px}
+button.zoomto:hover{background:#243447}
+.legend li{cursor:default}
+.leaflet-pane.leaflet-forces-pane path{cursor:pointer}
+@media print{.leghead,button.zoomto,#btnShowAll,.leghead .note,button.mapshowall,input.fchk,.fchk-sp{display:none!important}}
+.sw{display:inline-block;width:26px;height:6px;border-radius:3px;flex:0 0 26px;border:1px solid rgba(255,255,255,.35)}
+.legend .nm{flex:1 1 auto}
+.legend .km{color:var(--muted);font-size:12px;white-space:nowrap}
+.legend li > span.km{margin-left:auto}
+.legend .nm .km{white-space:normal;display:block}
+.legend li{align-items:flex-start}.legend .sw{margin-top:7px}
+.note{color:var(--muted);font-size:12.5px;margin:6px 0}
+label.chk{display:flex;gap:8px;align-items:center;margin:6px 0;font-size:14px}
+.views{display:flex;flex-wrap:wrap;gap:6px}
+.views button{font-size:13px;padding:5px 8px}
+table.dl{width:100%;border-collapse:collapse;font-size:13px}
+table.dl td{padding:4px 2px;border-bottom:1px solid var(--line);vertical-align:middle}
+table.dl td.f{white-space:nowrap}
+table.dl td.l{text-align:right;white-space:nowrap}
+table.dl a{margin-left:6px}
+footer{flex:0 0 auto;border-top:1px solid var(--line);padding:6px 12px;color:var(--muted);font-size:11.5px;line-height:1.4}
+footer details summary{cursor:pointer;color:var(--muted)}
+.leaflet-popup-content{margin:10px 12px;font-size:14px;line-height:1.35}
+.leaflet-popup-content b.rd{font-size:17px}
+.lbl{background:rgba(255,255,255,.85);border:1px solid #666;border-radius:4px;padding:0 4px;font-weight:700;font-size:11px;color:#111;box-shadow:none;white-space:nowrap;width:auto!important;height:auto!important;margin:0!important;transform:translate(-50%,-50%)}
+.lbl::before{display:none}
+#loading{position:absolute;z-index:1000;left:50%;top:14px;transform:translateX(-50%);background:#111923ee;border:1px solid #31445a;border-radius:8px;padding:6px 12px;font-size:14px}
+.printonly{display:none}
+button.mapshowall{background:#ffb000;color:#111;border:2px solid rgba(0,0,0,.25);border-radius:6px;padding:7px 12px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+button.mapshowall[hidden]{display:none}
+button.locate{position:relative;background:#fff;color:#333;border:2px solid rgba(0,0,0,.2);border-radius:4px;width:34px;height:34px;padding:0;font-size:20px;line-height:30px;margin-top:8px}
+.roadlabels{z-index:450}
+.sheet-handle{display:none}
+
+@media (min-width:801px){#btnPanel{display:none}}
+@media (max-width:800px){
+ header{padding:6px 10px;gap:6px}
+ header h1{font-size:15px}
+ header .back{display:none}
+ aside{position:absolute;left:0;right:0;bottom:0;width:auto;z-index:1100;border-left:0;border-top:1px solid #31445a;border-radius:14px 14px 0 0;
+   max-height:72%;transform:translateY(calc(100% - 46px));transition:transform .22s ease;box-shadow:0 -4px 18px rgba(0,0,0,.45);padding-top:0}
+ aside.open{transform:translateY(0)}
+ .sheet-handle{display:flex;position:sticky;top:0;background:var(--panel);align-items:center;justify-content:space-between;width:100%;border:0;color:var(--txt);font:inherit;font-weight:600;padding:12px 4px 10px;cursor:pointer;border-bottom:1px solid var(--line);margin-bottom:8px}
+ .sheet-handle .dots{display:inline-flex;gap:4px}
+ .sheet-handle .dots i{width:18px;height:5px;border-radius:3px;display:inline-block;border:1px solid rgba(255,255,255,.35)}
+ footer{font-size:10.5px;padding:4px 10px}
+ footer .long{display:none}
+}
+
+@media print{
+ @page{size:A4 landscape;margin:8mm}
+ html,body{height:auto!important;min-height:0!important;display:block!important} main{display:block!important}
+ body{display:block;height:auto;background:#fff;color:#000}
+ header{border:0;padding:0 0 4px}
+ header h1{font-size:16pt;color:#000}
+ header h1 small{color:#333}
+ header .back,header .btn,#btnPanel,aside .views,aside .dl-sec,aside label.chk,.leaflet-control-zoom,.sheet-handle,#loading,button.locate{display:none!important}
+ main{display:block}
+ #map{height:150mm;width:100%;border:1px solid #999;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ aside{width:auto;border:0;background:#fff;color:#000;padding:4px 0;overflow:visible;position:static;transform:none;max-height:none}
+ aside h2{color:#000;border-color:#bbb;margin:6px 0 3px}
+ aside h2:nth-of-type(n+2), aside h2 ~ p.note:not(.aboutp):not(.printsrc){display:none}
+ aside .about, aside .about p{display:block!important}
+ .legend li .km br{display:none}
+ .legend li .nm .km{display:none}
+ #map{height:128mm!important}
+ footer{font-size:8pt}
+ .legend{display:flex;flex-wrap:wrap;gap:2px 18px}
+ .legend li{padding:1px 0}
+ .legend li.off{opacity:1}
+ .legend .km,.note{color:#333}
+ .sw{-webkit-print-color-adjust:exact;print-color-adjust:exact;border-color:#555}
+ footer{color:#333;border-color:#bbb;font-size:8.5pt}
+ footer details>*{display:inline} footer details summary{display:none!important} footer .srcbody a{white-space:nowrap}
+ footer, footer details, footer .srcbody{break-inside:avoid;page-break-inside:avoid}
+ #map{height:104mm!important} body > footer{display:none!important}
+ footer .long{display:inline}
+ a{color:#000;text-decoration:none}
+ .printonly{display:block}
+ .legend{display:grid!important;grid-template-columns:repeat(4,1fr)}
+}
+</style>
+</head>
+<body>
+<header>
+ <a class="back" href="../">&larr; Sitrep</a>
+ <h1>National Highways roads by police force<small>Strategic Road Network in England, coloured by police force area</small></h1>
+ <button class="btn" id="btnPanel" type="button" aria-controls="panel">Legend &amp; downloads</button>
+ <button class="btn" id="btnPrint" type="button">Print</button>
+</header>
+<main>
+ <div id="map" role="application" aria-label="Map of National Highways roads coloured by police force"></div>
+ <div id="loading">Loading roads&hellip;</div>
+ <aside id="panel" aria-label="Legend, views and downloads">
+  <button class="sheet-handle" id="sheetHandle" type="button" aria-expanded="false"><span>Legend, views &amp; downloads</span><span class="dots" id="dots"></span></button>
+  <h2>Police forces</h2>
+  <div class="leghead"><span class="note" style="margin:0">Tick to show or hide a force's roads. You can also tap the force's area on the map.</span><button type="button" class="btn" id="btnShowAll" disabled>Show all</button></div>
+  <ul class="legend" id="legend"></ul>
+  <p class="note">Tap or click a road to see its road number and police force. Lengths are carriageway-km: each carriageway of a dual carriageway is counted separately, and slip roads are included.</p>
+  <h2>Views</h2>
+  <div class="views" id="views">
+   <button class="btn" type="button" data-view="se">South East &amp; south coast</button>
+   <button class="btn" type="button" data-view="all">All England</button>
+  </div>
+  <label class="chk"><input type="checkbox" id="chkOther" checked> Show National Highways roads in other forces (grey)</label>
+  <label class="chk"><input type="checkbox" id="chkBounds" checked> Show police force boundaries</label>
+  <label class="chk"><input type="checkbox" id="chkLabels" checked> Show force names</label>
+  <label class="chk"><input type="checkbox" id="chkRoads" checked> Show road numbers on the roads (from zoom 10)</label>
+  <div class="dl-sec">
+  <h2>Downloads for police forces</h2>
+  <p class="note">GeoJSON and KML/KMZ files of the National Highways roads in each force, for use in GIS or force mapping systems (WGS84).</p>
+  <table class="dl" id="dl"></table>
+  </div>
+  <h2 class="about">About this map</h2>
+  <p class="note aboutp">City of London Police: the National Highways network has no roads inside the City of London, so it has no coloured roads; its boundary is shown. Roads are split where they cross a force boundary, so a road that runs through several forces changes colour at the boundary. Where a force boundary follows the road itself, short stretches may be shown in the neighbouring force. Estuary and river crossings that fall outside the coastline-clipped boundaries (for example the Dartford Crossing) are shown in the nearest force.</p>
+  <p class="note">Unofficial personal project, not a National Highways or police service. Created using publicly available data. Informational only.</p>
+  <p class="note printonly printsrc">Sources: National Highways Network Model (Public), &copy; National Highways, Open Government Licence v3.0, contains OS data &copy; Crown copyright and database right. Police force areas: Office for National Statistics Open Geography Portal, Police Force Areas (December 2024) Boundaries EW, Open Government Licence v3.0; source: Office for National Statistics licensed under the Open Government Licence v.3.0, contains OS data &copy; Crown copyright and database right 2024. Basemap: &copy; OpenStreetMap contributors (ODbL).</p>
+ </aside>
+</main>
+<footer>
+ <details id="srcDetails"><summary>Sources &amp; licences</summary>
+  <span class="srcbody">Roads: <a href="https://www.data.gov.uk/dataset/a15ee547-8503-4388-a670-ab352ab86f2a/network-model-public" target="_blank" rel="noopener">National Highways Network Model (Public)</a>, &copy; National Highways, licensed under the <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/" target="_blank" rel="noopener">Open Government Licence v3.0</a>. Contains OS data &copy; Crown copyright and database right.
+  <span class="long"><br></span>Police force areas: <a href="https://geoportal.statistics.gov.uk/" target="_blank" rel="noopener">Office for National Statistics Open Geography Portal</a>, Police Force Areas (December 2024) Boundaries EW, licensed under the Open Government Licence v3.0. Source: Office for National Statistics licensed under the Open Government Licence v.3.0. Contains OS data &copy; Crown copyright and database right 2024.
+  <span class="long"><br></span>Basemap: &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors (ODbL).</span>
+ </details>
+</footer>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+(function(){
+'use strict';
+var FORCES = [
+ {k:'kent', ons:'Kent', name:'Kent Police', colour:'#0057d9', slug:'kent'},
+ {k:'surrey', ons:'Surrey', name:'Surrey Police', colour:'#f28c00', slug:'surrey'},
+ {k:'sussex', ons:'Sussex', name:'Sussex Police', colour:'#159a3a', slug:'sussex'},
+ {k:'hampshire-isle-of-wight', ons:'Hampshire', name:'Hampshire & Isle of Wight Constabulary', short:'Hampshire & IoW Constabulary', colour:'#8e24aa', slug:'hampshire-isle-of-wight'},
+ {k:'dorset', ons:'Dorset', name:'Dorset Police', colour:'#d7191c', slug:'dorset'},
+ {k:'metropolitan', ons:'Metropolitan Police', name:'Metropolitan Police', colour:'#e5007e', slug:'metropolitan'},
+ {k:'city-of-london', ons:'London, City of', name:'City of London Police', colour:'#111111', slug:'city-of-london'}
+];
+var BY = {}; FORCES.forEach(function(f){ BY[f.k] = f; });
+var OTHER = '#8a939c';
+var TYPES = {c:'Carriageway', s:'Slip road', l:'Link road', r:'Roundabout', v:'Service road'};
+var canvas = L.canvas({padding:0.5, tolerance:8});
+var map = L.map('map', {preferCanvas:true, zoomControl:true, minZoom:6, maxZoom:19, touchZoom:true});
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
+var SE_BOUNDS = L.latLngBounds([[50.50, -3.15],[51.78, 1.80]]);
+map.fitBounds(SE_BOUNDS);
+
+var boundsLayer = L.layerGroup().addTo(map);
+var labelsLayer = L.layerGroup().addTo(map);
+var otherLayer = L.layerGroup().addTo(map);
+var focusLayers = {}; FORCES.forEach(function(f){ focusLayers[f.k] = L.layerGroup().addTo(map); });
+var pfaData = null;
+var roadFeatures = [], roadLabelLayer = null, roadLabelsOn = true;
+var forcePolys = {};
+function forceStyle(f){
+  if (!f.properties.focus) return {color:'#4a5560', weight:1, opacity:0.55, dashArray:'4 4', fill:false};
+  var fo = FORCES.filter(function(x){ return x.ons === f.properties.ons_force; })[0];
+  var off = fo && hidden[fo.k];
+  return {color:'#1d2733', weight:2, opacity:0.8, fill:true, fillColor: colourForOns(f.properties.ons_force), fillOpacity: off ? 0.02 : 0.07};
+}
+var selected = null, forceBounds = {}, stats = {}, hidden = {}, lastZoom = null;
+
+function roadStyle(p, focus){
+  var slip = p.t !== 'c';
+  if (!focus) return {color:OTHER, weight: slip ? 1.5 : 2.5, opacity:0.85};
+  var c = BY[p.f].colour;
+  return {color:c, weight: slip ? 2.5 : 5, opacity: slip ? 0.85 : 0.95};
+}
+function fname(p){ return p.f === 'other' ? p.n : BY[p.f].name; }
+function popupHtml(p){
+  var h = '<b class="rd">' + esc(p.r) + '</b><br>Police force: <b>' + esc(fname(p)) + '</b>';
+  if (p.t !== 'c') h += '<br>' + TYPES[p.t];
+  if (p.b) h += '<br><span style="color:#555">Crossing outside the coastline boundary; shown in nearest force</span>';
+  return h;
+}
+function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+
+function onEach(feature, layer){
+  var p = feature.properties;
+  layer.bindPopup(function(){ return popupHtml(p); });
+  layer.bindTooltip(p.r + ' &middot; ' + esc(fname(p)), {sticky:true, direction:'top'});
+  layer.on('mouseover', function(){ if (layer !== selected) layer.setStyle({weight: layer.options.weight + 3}); });
+  layer.on('mouseout', function(){ if (layer !== selected) reset(layer); });
+  layer.on('click', function(){ if (selected && selected !== layer) reset(selected); selected = layer; layer.setStyle({color:'#ffee00', weight: layer.options.weight + 4, opacity:1}); layer.bringToFront(); });
+  layer.on('popupclose', function(){ if (selected === layer) { reset(layer); selected = null; } });
+}
+function reset(layer){ layer.setStyle(roadStyle(layer.feature.properties, layer.feature.properties.f !== 'other')); }
+
+function getJSON(u){ return fetch(u).then(function(r){ if(!r.ok) throw new Error(u + ' ' + r.status); return r.json(); }); }
+
+Promise.all([getJSON('data/police_force_areas.geojson'), getJSON('data/srn_by_force.geojson')]).then(function(res){
+  var pfa = res[0], srn = res[1]; pfaData = pfa;
+  // boundaries
+  map.createPane('forces'); map.getPane('forces').style.zIndex = 350;
+  forcePolys = {};
+  L.geoJSON(pfa, {
+    pane: 'forces',
+    style: forceStyle,
+    onEachFeature: function(f, layer){
+      if (!f.properties.focus) { layer.options.interactive = false; return; }
+      var fo = FORCES.filter(function(x){ return x.ons === f.properties.ons_force; })[0];
+      forcePolys[fo.k] = layer;
+      layer.bindTooltip(function(){ return esc(fo.name) + (fo.k === 'city-of-london' ? '' : (hidden[fo.k] ? ': tap to show its roads' : ': tap to hide its roads')); }, {sticky:true, direction:'top', className:'forcetip'});
+      layer.on('mouseover', function(){ if (fo.k !== 'city-of-london') layer.setStyle({fillOpacity: hidden[fo.k] ? 0.05 : 0.16}); });
+      layer.on('mouseout', function(){ layer.setStyle(forceStyle(layer.feature)); });
+    }
+  }).addTo(boundsLayer);
+  pfa.features.forEach(function(f){
+    if (!f.properties.focus) return;
+    var fo = FORCES.filter(function(x){ return x.ons === f.properties.ons_force; })[0];
+    var b = L.geoJSON(f).getBounds();
+    forceBounds[fo.k] = b;
+    var c = b.getCenter();
+    if (fo.k === 'city-of-london') return;
+    L.marker(c, {interactive:false, keyboard:false, icon:L.divIcon({className:'lbl', html: esc(labelFor(fo)), iconSize:null})}).addTo(labelsLayer);
+  });
+  // roads: grey first, coloured on top
+  var others = srn.features.filter(function(f){ return f.properties.f === 'other'; });
+  var focus = srn.features.filter(function(f){ return f.properties.f !== 'other'; });
+  // slip roads drawn before carriageways so carriageways sit on top
+  function order(a,b){ return (a.properties.t === 'c') - (b.properties.t === 'c'); }
+  others.sort(order); focus.sort(order);
+  L.geoJSON({type:'FeatureCollection', features:others}, {renderer:canvas, bubblingMouseEvents:false, style:function(f){ return roadStyle(f.properties, false); }, onEachFeature:onEach}).addTo(otherLayer);
+  focus.forEach(function(f){
+    var p = f.properties;
+    L.geoJSON(f, {renderer:canvas, bubblingMouseEvents:false, style:function(){ return roadStyle(p, true); }, onEachFeature:onEach}).addTo(focusLayers[p.f]);
+    var s = stats[p.f] || (stats[p.f] = {seg:0, km:0, roads:{}});
+    s.seg++; s.km += p.km; s.roads[p.r] = 1;
+  });
+  roadFeatures = srn.features;
+  buildLegend(); buildDownloads(); updateLabels(); drawRoadLabels();
+  document.getElementById('loading').hidden = true;
+  window.__mapReady = true;
+}).catch(function(e){ document.getElementById('loading').textContent = 'Could not load map data: ' + e.message; });
+
+function labelFor(fo){ return window.innerWidth <= 800 ? fo.name.replace(' Police','').replace(' Constabulary','').replace(' & Isle of Wight',' & IoW') : (fo.short || fo.name); }
+function updateLabels(){ if (window.innerWidth <= 800 && map.getZoom() < 8) map.removeLayer(labelsLayer); else if (document.getElementById('chkLabels').checked) labelsLayer.addTo(map); }
+map.on('zoomend', updateLabels);
+function colourForOns(ons){ var f = FORCES.filter(function(x){ return x.ons === ons; })[0]; return f ? f.colour : '#000'; }
+function roadKey(r){ var m = /^([MA])(\d+)/.exec(r); return [m && m[1] === 'M' ? 0 : 1, m ? +m[2] : 999, r]; }
+function cmpRoad(a,b){ var x = roadKey(a), y = roadKey(b); return x[0]-y[0] || x[1]-y[1] || (a < b ? -1 : a > b ? 1 : 0); }
+
+function buildLegend(){
+  var ul = document.getElementById('legend'); ul.innerHTML = '';
+  FORCES.forEach(function(f){
+    var s = stats[f.k];
+    var li = document.createElement('li'); li.dataset.k = f.k;
+    var roads = s ? Object.keys(s.roads).filter(function(r){ return r !== 'Unclassified link'; }).sort(cmpRoad).join(', ') : '';
+    var cb = s ? '<input type="checkbox" class="fchk" data-k="' + f.k + '" checked aria-label="Show ' + esc(f.name) + ' roads">' : '<span class="fchk-sp"></span>';
+    li.innerHTML = cb + '<span class="sw" style="background:' + f.colour + '"></span><span class="nm">' + esc(f.name) +
+      (s ? '<br><span class="km">' + esc(roads) + '</span>' : '<br><span class="km">No National Highways roads in the City of London</span>') +
+      '</span><span class="km">' + (s ? Math.round(s.km).toLocaleString('en-GB') + ' km' : '') + '</span>' +
+      '<button type="button" class="zoomto" data-k="' + f.k + '" title="Zoom to ' + esc(f.name) + '" aria-label="Zoom to ' + esc(f.name) + '">Zoom</button>';
+    li.title = s ? s.seg + ' segments' : '';
+    ul.appendChild(li);
+  });
+  var li = document.createElement('li');
+  li.innerHTML = '<input type="checkbox" class="fchk" id="legOther" checked aria-label="Show National Highways roads in other police forces"><span class="sw" style="background:' + OTHER + '"></span><span class="nm">National Highways roads in other police forces</span>';
+  ul.appendChild(li);
+  ul.addEventListener('change', function(e){
+    var t = e.target;
+    if (t.id === 'legOther') { var c = document.getElementById('chkOther'); c.checked = t.checked; c.dispatchEvent(new Event('change')); return; }
+    if (t.classList.contains('fchk')) setForceVisible(t.dataset.k, t.checked);
+  });
+  ul.addEventListener('click', function(e){
+    var b = e.target.closest('.zoomto'); if (!b) return;
+    var k = b.dataset.k;
+    if (forceBounds[k]) map.fitBounds(forceBounds[k].pad(k === 'city-of-london' ? 3 : 0.05));
+    closeSheet();
+  });
+}
+function setForceVisible(k, vis){
+  if (!focusLayers[k] || k === 'city-of-london') return;
+  hidden[k] = !vis;
+  if (vis) focusLayers[k].addTo(map); else map.removeLayer(focusLayers[k]);
+  var cb = document.querySelector('#legend input.fchk[data-k="' + k + '"]'); if (cb) cb.checked = vis;
+  var li = document.querySelector('#legend li[data-k="' + k + '"]'); if (li) li.classList.toggle('off', !vis);
+  if (forcePolys[k]) forcePolys[k].setStyle(forceStyle(forcePolys[k].feature));
+  drawRoadLabels();
+  updateShowAll();
+}
+function showAll(){
+  FORCES.forEach(function(f){ if (stats[f.k]) setForceVisible(f.k, true); });
+  var c = document.getElementById('chkOther'); if (!c.checked) { c.checked = true; c.dispatchEvent(new Event('change')); }
+  var lo = document.getElementById('legOther'); if (lo) lo.checked = true;
+  updateShowAll();
+}
+function updateShowAll(){
+  var anyOff = FORCES.some(function(f){ return hidden[f.k]; }) || !document.getElementById('chkOther').checked;
+  var b = document.getElementById('btnShowAll'); if (b) { b.disabled = !anyOff; b.classList.toggle('active', anyOff); }
+  var fb = document.getElementById('mapShowAll'); if (fb) fb.hidden = !anyOff;
+}
+function buildDownloads(){
+  var t = document.getElementById('dl'); t.innerHTML = '';
+  FORCES.forEach(function(f){
+    var tr = document.createElement('tr');
+    tr.innerHTML = '<td class="f"><span class="sw" style="background:' + f.colour + ';width:16px"></span> ' + esc(f.short || f.name) + '</td>' +
+      '<td class="l"><a href="data/downloads/srn_' + f.slug + '.geojson" download>GeoJSON</a><a href="data/downloads/srn_' + f.slug + '.kml" download>KML</a><a href="data/downloads/srn_' + f.slug + '.kmz" download>KMZ</a></td>';
+    t.appendChild(tr);
+  });
+  var tr = document.createElement('tr');
+  tr.innerHTML = '<td class="f">All of the above</td><td class="l"><a href="data/downloads/srn_six_forces_and_city.geojson" download>GeoJSON</a><a href="data/downloads/srn_six_forces_and_city.kml" download>KML</a><a href="data/downloads/srn_six_forces_and_city.kmz" download>KMZ</a></td>';
+  t.appendChild(tr);
+}
+
+document.getElementById('chkOther').addEventListener('change', function(e){ if (e.target.checked) otherLayer.addTo(map); else map.removeLayer(otherLayer); var lo = document.getElementById('legOther'); if (lo) lo.checked = e.target.checked; updateShowAll(); });
+document.getElementById('btnShowAll').addEventListener('click', showAll);
+document.getElementById('chkBounds').addEventListener('change', function(e){ if (e.target.checked) boundsLayer.addTo(map); else map.removeLayer(boundsLayer); });
+document.getElementById('chkLabels').addEventListener('change', function(e){ if (e.target.checked) labelsLayer.addTo(map); else map.removeLayer(labelsLayer); });
+document.getElementById('views').addEventListener('click', function(e){
+  var v = e.target.dataset && e.target.dataset.view; if (!v) return;
+  if (v === 'se') map.fitBounds(SE_BOUNDS); else map.fitBounds([[49.9, -5.8],[55.85, 1.8]]);
+  lastZoom = null; closeSheet();
+});
+document.getElementById('btnPrint').addEventListener('click', function(){ window.print(); });
+
+
+// ---- road number labels along the SRN lines (zoom 10 and above) ----
+var RoadLabels = L.Layer.extend({
+  onAdd: function(m){
+    this._c = L.DomUtil.create('canvas', 'roadlabels');
+    this._c.style.position = 'absolute'; this._c.style.pointerEvents = 'none';
+    m.getPanes().overlayPane.appendChild(this._c);
+    m.on('moveend zoomend resize viewreset', this._reset, this);
+    m.on('zoomanim', this._hide, this);
+    this._reset();
+  },
+  onRemove: function(m){
+    L.DomUtil.remove(this._c);
+    m.off('moveend zoomend resize viewreset', this._reset, this);
+    m.off('zoomanim', this._hide, this);
+  },
+  _hide: function(){ this._c.style.visibility = 'hidden'; },
+  _reset: function(){
+    var m = this._map; if (!m) return;
+    var size = m.getSize(), topLeft = m.containerPointToLayerPoint([0, 0]);
+    L.DomUtil.setPosition(this._c, topLeft);
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this._c.width = size.x * dpr; this._c.height = size.y * dpr;
+    this._c.style.width = size.x + 'px'; this._c.style.height = size.y + 'px';
+    this._c.style.visibility = 'visible';
+    var ctx = this._c.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, size.x, size.y);
+    var z = m.getZoom();
+    if (z < 10 || !roadLabelsOn || !roadFeatures.length) return;
+    var spacing = z <= 11 ? 230 : z <= 13 ? 190 : z <= 16 ? 170 : 240;
+    var fontPx = z <= 11 ? 11 : z <= 13 ? 12 : 13;
+    ctx.font = '700 ' + fontPx + 'px -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    var bounds = m.getBounds().pad(0.1);
+    var placed = [], placedRoad = {};
+    var showOther = map.hasLayer(otherLayer);
+    // coloured (focus) roads first so they get label priority
+    var feats = roadFeatures.filter(function(f){ return f.properties.f !== 'other'; }).concat(roadFeatures.filter(function(f){ return f.properties.f === 'other'; }));
+    for (var i = 0; i < feats.length; i++) {
+      var f = feats[i], pr = f.properties;
+      if (pr.t !== 'c' || pr.r === 'Unclassified link') continue;
+      var focus = pr.f !== 'other';
+      if (focus ? hidden[pr.f] : !showOther) continue;
+      if (!focus && z < 11) continue; // grey roads labelled from zoom 11
+      var cs = f.geometry.coordinates;
+      var minx=180, miny=90, maxx=-180, maxy=-90;
+      for (var k = 0; k < cs.length; k++) { var x = cs[k][0], y = cs[k][1]; if (x<minx) minx=x; if (x>maxx) maxx=x; if (y<miny) miny=y; if (y>maxy) maxy=y; }
+      if (maxx < bounds.getWest() || minx > bounds.getEast() || maxy < bounds.getSouth() || miny > bounds.getNorth()) continue;
+      var pts = cs.map(function(c){ return m.latLngToContainerPoint([c[1], c[0]]); });
+      var total = 0, cum = [0];
+      for (var k = 1; k < pts.length; k++) { total += pts[k].distanceTo(pts[k-1]); cum.push(total); }
+      if (total < 40) continue;
+      var n = Math.max(1, Math.floor(total / spacing));
+      for (var j = 0; j < n; j++) {
+        var d = n === 1 ? total / 2 : (j + 0.5) * total / n;
+        var seg = 1; while (seg < cum.length - 1 && cum[seg] < d) seg++;
+        var a = pts[seg-1], b = pts[seg];
+        var L0 = cum[seg] - cum[seg-1] || 1, t = (d - cum[seg-1]) / L0;
+        var px = a.x + (b.x - a.x) * t, py = a.y + (b.y - a.y) * t;
+        if (px < -20 || py < -20 || px > size.x + 20 || py > size.y + 20) continue;
+        // direction from a short stretch around the point, kept upright
+        var ang = Math.atan2(b.y - a.y, b.x - a.x);
+        if (ang > Math.PI/2) ang -= Math.PI; if (ang < -Math.PI/2) ang += Math.PI;
+        var w = ctx.measureText(pr.r).width + 8, h = fontPx + 5;
+        var hw = (Math.abs(Math.cos(ang)) * w + Math.abs(Math.sin(ang)) * h) / 2, hh = (Math.abs(Math.sin(ang)) * w + Math.abs(Math.cos(ang)) * h) / 2;
+        var box = [px - hw, py - hh, px + hw, py + hh];
+        var clash = placed.some(function(q){ return !(box[2] < q[0] || box[0] > q[2] || box[3] < q[1] || box[1] > q[3]); });
+        if (clash) continue;
+        // don't repeat the same road too densely
+        var key = pr.r + '|' + Math.round(px / (spacing * 0.6)) + '|' + Math.round(py / (spacing * 0.6));
+        if (placedRoad[key]) continue;
+        placedRoad[key] = 1;
+        placed.push(box);
+        ctx.save(); ctx.translate(px, py); ctx.rotate(ang);
+        var col = focus ? BY[pr.f].colour : '#4b5563';
+        roundRect(ctx, -w/2, -h/2, w, h, 3);
+        ctx.fillStyle = 'rgba(255,255,255,0.92)'; ctx.fill();
+        ctx.lineWidth = 1.5; ctx.strokeStyle = col; ctx.stroke();
+        ctx.fillStyle = focus ? col : '#374151'; ctx.fillText(pr.r, 0, 0.5);
+        ctx.restore();
+      }
+    }
+  }
+});
+function roundRect(ctx, x, y, w, h, r){ ctx.beginPath(); ctx.moveTo(x+r, y); ctx.arcTo(x+w, y, x+w, y+h, r); ctx.arcTo(x+w, y+h, x, y+h, r); ctx.arcTo(x, y+h, x, y, r); ctx.arcTo(x, y, x+w, y, r); ctx.closePath(); }
+function drawRoadLabels(){ if (roadLabelLayer) roadLabelLayer._reset(); }
+roadLabelLayer = new RoadLabels();
+roadLabelLayer.addTo(map);
+map.on('layeradd layerremove', function(){ drawRoadLabels(); });
+
+document.getElementById('chkRoads').addEventListener('change', function(e){ roadLabelsOn = e.target.checked; drawRoadLabels(); });
+
+// locate me
+var locMarker = null, locCircle = null;
+var LocateCtl = L.Control.extend({options:{position:'topleft'}, onAdd:function(){
+  var b = L.DomUtil.create('button', 'btn locate'); b.type='button'; b.title='Show my location'; b.setAttribute('aria-label','Show my location'); b.innerHTML='&#9678;';
+  L.DomEvent.disableClickPropagation(b);
+  L.DomEvent.on(b, 'click', function(){
+    if (!navigator.geolocation) { alert('Location is not available in this browser.'); return; }
+    b.disabled = true;
+    navigator.geolocation.getCurrentPosition(function(pos){
+      b.disabled = false; var ll = [pos.coords.latitude, pos.coords.longitude];
+      if (locMarker) { map.removeLayer(locMarker); map.removeLayer(locCircle); }
+      locCircle = L.circle(ll, {radius: pos.coords.accuracy || 30, color:'#1a73e8', weight:1, fillOpacity:0.12, interactive:false}).addTo(map);
+      locMarker = L.circleMarker(ll, {radius:7, color:'#fff', weight:2, fillColor:'#1a73e8', fillOpacity:1, interactive:false}).addTo(map);
+      map.setView(ll, Math.max(map.getZoom(), 15));
+    }, function(err){ b.disabled = false; alert('Could not get your location: ' + err.message); }, {enableHighAccuracy:true, timeout:15000});
+  });
+  return b;
+}});
+if (navigator.geolocation) map.addControl(new LocateCtl());
+// floating "Show all" reset on the map, shown only while some roads are hidden
+var ShowAllCtl = L.Control.extend({options:{position:'topright'}, onAdd:function(){
+  var b = L.DomUtil.create('button', 'btn mapshowall'); b.type='button'; b.id='mapShowAll'; b.hidden = true;
+  b.innerHTML = 'Show all roads'; b.title = 'Show the roads for every police force again';
+  L.DomEvent.disableClickPropagation(b); L.DomEvent.disableScrollPropagation(b);
+  L.DomEvent.on(b, 'click', function(e){ L.DomEvent.stop(e); showAll(); });
+  return b;
+}});
+map.addControl(new ShowAllCtl());
+
+// mobile bottom sheet
+var panel = document.getElementById('panel');
+function closeSheet(){ panel.classList.remove('open'); document.getElementById('sheetHandle').setAttribute('aria-expanded','false'); }
+function toggleSheet(){ var o = panel.classList.toggle('open'); document.getElementById('sheetHandle').setAttribute('aria-expanded', o ? 'true' : 'false'); setTimeout(function(){ map.invalidateSize(); }, 250); }
+document.getElementById('sheetHandle').addEventListener('click', toggleSheet);
+document.getElementById('btnPanel').addEventListener('click', toggleSheet);
+(function(){ var d = document.getElementById('dots'); FORCES.forEach(function(f){ var i = document.createElement('i'); i.style.background = f.colour; d.appendChild(i); }); })();
+map.on('click', function(e){
+  if (window.innerWidth <= 800) closeSheet();
+  // tap on a force area (not on a road: road clicks do not bubble) toggles that force's roads
+  if (!map.hasLayer(boundsLayer) || !pfaData) return;
+  var ll = e.latlng, hit = null;
+  for (var i = 0; i < pfaData.features.length && !hit; i++) {
+    var f = pfaData.features[i]; if (!f.properties.focus) continue;
+    if (pointInGeom(ll.lng, ll.lat, f.geometry)) hit = f;
+  }
+  if (!hit) return;
+  var fo = FORCES.filter(function(x){ return x.ons === hit.properties.ons_force; })[0];
+  if (!fo || fo.k === 'city-of-london') return;
+  setForceVisible(fo.k, !!hidden[fo.k]);
+});
+function pointInRing(x, y, ring){
+  var inside = false;
+  for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    var xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
+    if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) inside = !inside;
+  }
+  return inside;
+}
+function pointInPoly(x, y, poly){ if (!pointInRing(x, y, poly[0])) return false; for (var h = 1; h < poly.length; h++) if (pointInRing(x, y, poly[h])) return false; return true; }
+function pointInGeom(x, y, g){ if (g.type === 'Polygon') return pointInPoly(x, y, g.coordinates); if (g.type === 'MultiPolygon') return g.coordinates.some(function(pp){ return pointInPoly(x, y, pp); }); return false; }
+
+// keep the map sized correctly and use a print-friendly tile set
+window.addEventListener('resize', function(){ map.invalidateSize(); });
+window.addEventListener('beforeprint', function(){
+  document.getElementById('srcDetails').open = true;
+  map.invalidateSize();
+  if (lastZoom && forceBounds[lastZoom]) map.fitBounds(forceBounds[lastZoom].pad(0.05)); else map.fitBounds(SE_BOUNDS);
+});
+window.addEventListener('afterprint', function(){ map.invalidateSize(); });
+window.__policeMap = map;
+})();
+</script>
+</body>
+</html>
