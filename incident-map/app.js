@@ -1112,7 +1112,31 @@
   }
 
   // Bind all UI events
+
+  // Show/hide password on the login screen
+  function setPasswordVisible(show) {
+    const input = document.getElementById("login-password");
+    const btn = document.getElementById("login-password-toggle");
+    if (!input || !btn) return;
+    input.type = show ? "text" : "password";
+    btn.setAttribute("aria-pressed", show ? "true" : "false");
+    btn.setAttribute("aria-label", show ? "Hide password" : "Show password");
+    btn.querySelector(".eye-open").classList.toggle("hidden", show);
+    btn.querySelector(".eye-off").classList.toggle("hidden", !show);
+  }
+
   function bindEvents() {
+
+    const pwToggle = document.getElementById("login-password-toggle");
+    if (pwToggle) {
+      pwToggle.addEventListener("click", (e) => {
+        e.preventDefault();
+        const input = document.getElementById("login-password");
+        setPasswordVisible(input.type === "password");
+        input.focus({ preventScroll: true });
+      });
+    }
+
     // Generic close buttons
     document.querySelectorAll(".close-overlay").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -1515,6 +1539,7 @@
         loginForm.addEventListener("submit", async (e) => {
           e.preventDefault();
           loginErr.classList.add("hidden");
+          setPasswordVisible(false); // reset to hidden on every sign-in attempt
           const desk = document.getElementById("login-desk").value.trim();
           const email = document.getElementById("login-email").value.trim();
           const password = document.getElementById("login-password").value;
