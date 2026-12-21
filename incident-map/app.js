@@ -529,7 +529,7 @@
 
   function w3wUrl(lat, lon) {
     // No-key link: what3words resolves map?lat=&lng= to the 3 word address for that point.
-    return "https://what3words.com/map?lat=" + Number(lat).toFixed(5) + "&lng=" + Number(lon).toFixed(5);
+    return "https://what3words.com/" + Number(lat).toFixed(5) + "," + Number(lon).toFixed(5);
   }
 
   // WGS84 lat/lon -> OSGB36 National Grid reference (e.g. "TQ 31268 53122").
