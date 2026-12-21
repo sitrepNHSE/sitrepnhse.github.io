@@ -152,6 +152,7 @@
   let junctions = [];   // [road, junc, lat, lon]
   let slips = [];       // [id, road, junc, label, postRef, midLat, midLon, coords]
   let postGrid = new Map();
+  let mainGrid = new Map(); // main-carriageway P posts (standard P ref, not slip/link records)
   let slipGrid = new Map();
 
   // Add/Edit state
@@ -234,6 +235,17 @@
       const key = Math.floor(p[3] * 100) + "," + Math.floor(p[4] * 100);
       let arr = postGrid.get(key);
       if (!arr) { arr = []; postGrid.set(key, arr); }
+      arr.push(i);
+    }
+    // Main-carriageway posts: standard P<km>/<tenth><letter> refs that are not slip/link records.
+    // Slip/link markers (e.g. CR3, or P posts recorded as SLIP) stay valid and are never replaced.
+    mainGrid.clear();
+    for (let i = 0; i < posts.length; i++) {
+      const p = posts[i];
+      if (p[5] === "S" || !/^P\d+\/\d[A-Z]$/.test(p[1])) continue;
+      const key = Math.floor(p[3] * 100) + "," + Math.floor(p[4] * 100);
+      let arr = mainGrid.get(key);
+      if (!arr) { arr = []; mainGrid.set(key, arr); }
       arr.push(i);
     }
     slipGrid.clear();
@@ -328,6 +340,36 @@
       locationLabel: lat.toFixed(4) + ", " + lon.toFixed(4),
       snapKind: "free",
     };
+  }
+
+
+  // Nearest main-carriageway P post to a point (same road preferred). Secondary info only.
+  function nearestCarriagewayPost(lat, lon, road) {
+    let bestSame = null, bestSameD = 3000, bestAny = null, bestAnyD = 3000;
+    const gx = Math.floor(lat * 100), gy = Math.floor(lon * 100);
+    for (let dx = -3; dx <= 3; dx++) {
+      for (let dy = -3; dy <= 3; dy++) {
+        const arr = mainGrid.get((gx + dx) + "," + (gy + dy));
+        if (!arr) continue;
+        for (const idx of arr) {
+          const p = posts[idx];
+          const d = distM(lat, lon, p[3], p[4]);
+          if (d < bestAnyD) { bestAnyD = d; bestAny = p; }
+          if (road && roads[p[0]] === road && d < bestSameD) { bestSameD = d; bestSame = p; }
+        }
+      }
+    }
+    const b = bestSame || bestAny;
+    return b ? { road: roads[b[0]], ref: b[1] } : null;
+  }
+
+  // True when a unit's primary marker is a slip/link marker rather than a main-carriageway post.
+  function isSlipOrLinkMarker(u) {
+    if (u.snapKind === "slip") return true;
+    const ref = u.postRef || "";
+    if (!ref || ref === "Off-network") return false;
+    if (!/^P\d+\/\d[A-Z]$/.test(ref)) return true;
+    return posts.some((p) => p[1] === ref && roads[p[0]] === u.road && p[5] === "S");
   }
 
   // Search junctions, marker posts, and slips
@@ -540,6 +582,14 @@
     document.getElementById("detail-location").textContent = u.locationLabel || "Unknown location";
     document.getElementById("detail-post").textContent =
       (u.road ? u.road + " " : "") + (u.postRef || "—") + (u.snapKind === "slip" ? " (slip)" : "");
+    const cwRow = document.getElementById("detail-carriageway-row");
+    const cw = isSlipOrLinkMarker(u) ? nearestCarriagewayPost(u.lat, u.lon, u.road) : null;
+    if (cw) {
+      document.getElementById("detail-carriageway").textContent = cw.road + " " + cw.ref;
+      cwRow.classList.remove("hidden");
+    } else {
+      cwRow.classList.add("hidden");
+    }
     document.getElementById("detail-moved").textContent =
       "Moved by " + (u.updatedBy || "Desk") + " at " + formatLondonTime(u.updatedAt);
     document.getElementById("unit-sheet").classList.remove("hidden");
