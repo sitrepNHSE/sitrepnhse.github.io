@@ -308,13 +308,13 @@ function renderPre(D){
   else if(!pl.items.length)c.appendChild(el('p','none','No planned closures start in the next 12 hours.'));
   else{const rows=pl.items.map(x=>{const lab=x.full?'FULL CLOSURE':x.kind=='shoulder'?'Hard shoulder':x.kind=='slip'?'Slip road':'Lanes';
    const m=[x.location+(x.more?' (+'+x.more+' more)':''),(!x.full&&x.lanes.length)?'closed: '+x.lanes.join(', '):'','starts '+setTime(x.start),'ends '+setTime(x.end)].filter(Boolean).join(' \u00b7 ');
-   const li=pli(x.full?'closure':'minor',lab,'',x.road+(x.direction?' '+x.direction:''),m);mapLink(li,x);camLink(li,x);addIcon(li,x);infoBtn(li,x,'planned');return li});
+   const li=pli(x.full?'closure':'minor',lab,'',x.road+(x.direction?' '+x.direction:''),m);mapLink(li,x);camLink(li,x);addIcon(li,x);if(x.lat!=null&&x.lon!=null){const a=el('a','cambtn','one.network ↗');a.href='https://one.network/?tm=GB&lat='+(+x.lat).toFixed(5)+'&lon='+(+x.lon).toFixed(5)+'&zoom=15';a.target='_blank';a.rel='noopener noreferrer';a.setAttribute('aria-label','Open this closure location on one.network');li.appendChild(a)}infoBtn(li,x,'planned');return li});
    c.appendChild(ulOf(rows.slice(0,8)));
    if(rows.length>8){const d=el('details');d.appendChild(el('summary',null,'Show the other '+(rows.length-8)+(pl.total>rows.length?' (of '+pl.total+')':'')));d.appendChild(ulOf(rows.slice(8)));c.appendChild(d)}}
   c.appendChild(el('div','src2','National Highways planned closures, in start-time order. Anything already in force is under Lane closures above.'))}
  // 2. weather and flood warnings
  {const c=pcard('Weather and flood warnings');const mo=okS(D,'weather_met'),fl=okS(D,'weather_floods');const rows=[];
-  if(mo)(P.met||[]).forEach(w=>rows.push(pli(w.level=='red'?'closure':w.level=='amber'?'major':'','Met Office '+w.level,w.level=='red'?'red':w.level=='amber'?'amb':'yel',w.title.replace(/^(Yellow|Amber|Red) warning of /i,''),w.text)));
+  if(mo)(P.met||[]).forEach(w=>rows.push((()=>{const li=pli(w.level=='red'?'closure':w.level=='amber'?'major':'','Met Office '+w.level,w.level=='red'?'red':w.level=='amber'?'amb':'yel',w.title.replace(/^(Yellow|Amber|Red) warning of /i,''),w.text);const a=el('a','cambtn','Met Office warning \u2197');a.href=/^https:\/\/(weather\.|www\.)?metoffice\.gov\.uk\//.test(w.link||'')?w.link:'https://weather.metoffice.gov.uk/warnings-and-advice/uk-warnings';a.target='_blank';a.rel='noopener noreferrer';li.appendChild(a);return li})()));
   if(fl)(P.floods.warnings||[]).forEach(w=>{const li=pli(w.level==1?'closure':'major',w.severity,w.level==1?'red':'amb',w.name,[w.county,w.water].filter(Boolean).join(' \u00b7 '));const a=el('a',null,'Details \u2197');a.href=w.link;a.target='_blank';a.rel='noopener noreferrer';li.appendChild(a);rows.push(li)});
   if(rows.length)c.appendChild(ulOf(rows));
   else if(mo&&fl)c.appendChild(el('p','none','No warnings in force'));
