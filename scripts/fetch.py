@@ -245,6 +245,7 @@ def preshift_block(now, status, old_ps, nh, data):
     run("floods", "weather_floods", preshift.floods)
     run("weather_obs", "weather_obs", lambda: preshift.weather_obs(now, old_ps.get("weather_obs")))
     run("ports", "ports", lambda: dict(preshift.ports_part(now, old_ps, nh, data["signs"], data["speed"], data["tomtom"]), partial=partial))
+    run("airports", "airports", lambda: preshift.airports_part(now, old_ps))
     run("dartford", "dartford", lambda: dict(preshift.dartford_part(nh, data["signs"], data["speed"], data["tomtom"]), partial=partial))
     run("events", "events", lambda: preshift.events_part(now, old_ps))
     return ps

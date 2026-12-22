@@ -532,6 +532,115 @@ def ports_part(now, old, nh, signs, speed, tomtom):
     return out
 
 
+# ---------------------------------------------------------------- 3b. Airports (Gatwick & Heathrow)
+AIRPORTS = [
+    ("LGW", "Gatwick", "https://www.gatwickairport.com/flights/"),
+    ("LHR", "Heathrow", "https://www.heathrow.com/departures"),
+]
+FR24_AIRPORT_URL = "https://api.flightradar24.com/common/v1/airport.json?code=%s&plugin[]=details"
+AIRPORTS_CACHE_MIN = 15
+AIRPORTS_STALE_MAX_MIN = 180
+
+
+def _classify_airport(stats):
+    """Classify Flightradar24 airport stats into open / delays / closed and a brief plain-words summary."""
+    dep = (stats or {}).get("departures") or {}
+    arr = (stats or {}).get("arrivals") or {}
+    dep_r = dep.get("recent") or {}
+    arr_r = arr.get("recent") or {}
+    dep_q = dep_r.get("quantity") or {}
+    arr_q = arr_r.get("quantity") or {}
+    dep_t = (dep.get("today") or {}).get("quantity") or {}
+    arr_t = (arr.get("today") or {}).get("quantity") or {}
+
+    dep_idx = dep_r.get("delayIndex") if dep_r.get("delayIndex") is not None else dep.get("delayIndex")
+    arr_idx = arr_r.get("delayIndex") if arr_r.get("delayIndex") is not None else arr.get("delayIndex")
+    dep_avg = dep_r.get("delayAvg") if dep_r.get("delayAvg") is not None else dep.get("delayAvg")
+    arr_avg = arr_r.get("delayAvg") if arr_r.get("delayAvg") is not None else arr.get("delayAvg")
+
+    rec_canc = int(dep_q.get("canceled") or 0) + int(arr_q.get("canceled") or 0)
+    rec_tot = (
+        int(dep_q.get("onTime") or 0) + int(dep_q.get("delayed") or 0) + int(dep_q.get("canceled") or 0) +
+        int(arr_q.get("onTime") or 0) + int(arr_q.get("delayed") or 0) + int(arr_q.get("canceled") or 0)
+    )
+    today_canc = int(dep_t.get("canceled") or 0) + int(arr_t.get("canceled") or 0)
+
+    max_idx = max([x for x in (dep_idx, arr_idx) if isinstance(x, (int, float))], default=0.0)
+    dep_avg_n = int(round(dep_avg)) if isinstance(dep_avg, (int, float)) else None
+    arr_avg_n = int(round(arr_avg)) if isinstance(arr_avg, (int, float)) else None
+
+    if rec_tot >= 5 and (rec_canc / rec_tot) >= 0.60:
+        state = "closed"
+        summary = "Closed / major disruption, %d recent cancellation%s" % (rec_canc, "" if rec_canc == 1 else "s")
+    elif max_idx >= 2.0 or (dep_avg_n is not None and dep_avg_n >= 30) or (arr_avg_n is not None and arr_avg_n >= 30) or rec_canc >= 5:
+        state = "delays"
+        bits = []
+        if rec_canc > 0:
+            bits.append("%d recent cancellation%s" % (rec_canc, "" if rec_canc == 1 else "s"))
+        elif today_canc >= 5:
+            bits.append("%d cancellations today" % today_canc)
+        if dep_avg_n is not None and dep_avg_n >= 15 and (arr_avg_n is None or dep_avg_n >= arr_avg_n):
+            bits.append("departures avg %d min late" % dep_avg_n)
+        elif arr_avg_n is not None and arr_avg_n >= 15:
+            bits.append("arrivals avg %d min late" % arr_avg_n)
+        summary = "Delays" + (", " + ", ".join(bits) if bits else "")
+    else:
+        state = "open"
+        summary = "Open, normal"
+
+    return {
+        "state": state,
+        "summary": summary,
+        "dep_index": round(dep_idx, 2) if isinstance(dep_idx, (int, float)) else None,
+        "arr_index": round(arr_idx, 2) if isinstance(arr_idx, (int, float)) else None,
+        "dep_avg_min": dep_avg_n,
+        "arr_avg_min": arr_avg_n,
+        "recent_canceled": rec_canc,
+        "today_canceled": today_canc,
+    }
+
+
+def _fetch_airport_fr24(code):
+    raw = http_get(FR24_AIRPORT_URL % code.lower(), timeout=15, limit=500_000)
+    j = json.loads(raw)
+    details = ((j.get("result") or {}).get("response") or {}).get("airport", {}).get("pluginData", {}).get("details") or {}
+    stats = details.get("stats")
+    if not isinstance(stats, dict) or not (stats.get("departures") or stats.get("arrivals")):
+        raise RuntimeError("no stats in FR24 response for " + code)
+    return _classify_airport(stats)
+
+
+def airports_part(now, old):
+    """Gatwick (LGW) and Heathrow (LHR) live status from Flightradar24 public airport details (cached 15 min)."""
+    oa = (old or {}).get("airports") if isinstance(old, dict) else None
+    old_items = {x.get("code"): x for x in (oa.get("items") or []) if isinstance(x, dict)} if isinstance(oa, dict) else {}
+    if isinstance(oa, dict) and oa.get("checked") and not oa.get("stale") and age_min(oa["checked"], now) < AIRPORTS_CACHE_MIN:
+        if all(old_items.get(c, {}).get("state") in ("open", "delays", "closed") for c, _, _ in AIRPORTS):
+            return oa
+
+    items, ok, errs = [], 0, []
+    for code, name, url in AIRPORTS:
+        try:
+            info = _fetch_airport_fr24(code)
+            items.append({"code": code, "name": name, "url": url, "checked": iso(now), **info})
+            ok += 1
+        except BaseException as ex:
+            err = str(ex)[:60] or type(ex).__name__
+            errs.append("%s: %s" % (code, err))
+            prev = old_items.get(code)
+            if prev and prev.get("state") in ("open", "delays", "closed") and age_min(prev.get("checked", oa.get("checked", "") if isinstance(oa, dict) else ""), now) < AIRPORTS_STALE_MAX_MIN:
+                items.append(dict(prev, stale=True))
+            else:
+                items.append({"code": code, "name": name, "url": url, "state": "unavailable", "summary": "Status unavailable", "error": err})
+
+    if not ok:
+        if isinstance(oa, dict) and oa.get("checked") and age_min(oa["checked"], now) < AIRPORTS_STALE_MAX_MIN and any(x.get("state") in ("open", "delays", "closed") for x in items):
+            return {"checked": oa["checked"], "stale": True, "source": "flightradar24", "items": items, "error": "; ".join(errs)[:120]}
+        return {"checked": iso(now), "stale": False, "source": "flightradar24", "items": items, "error": "; ".join(errs)[:120]}
+
+    return {"checked": iso(now), "stale": ok < len(AIRPORTS), "source": "flightradar24", "items": items}
+
+
 # ---------------------------------------------------------------- 4. Dartford Crossing
 def dartford_part(nh, signs, speed, tomtom):
     near = re.compile(r"DARTFORD|A282|\bJ\s*(1[AB]|2)\b|JUNCTION\s*(1[AB]|2)\b", re.I)
