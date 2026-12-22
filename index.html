@@ -379,6 +379,7 @@ function renderPre(D){
    if(b.status){r.appendChild(el('span','tag '+(b.active?'amb':'ok'),b.active?'CHECK BROCK':'Brock not active'));r.appendChild(el('b',null,'Operation Brock: '+b.status));
     r.appendChild(el('div','src2','As published on the National Highways Operation Brock page'+(b.checked?', checked '+fmt(b.checked,{hour:'2-digit',minute:'2-digit'})+' UK time':'')+(b.stale?' (could not refresh, showing the last reading)':'')+'.'))}
    else r.appendChild(el('p','none','National Highways\u2019 Operation Brock page could not be read right now, so only the road data below is shown.'));
+   {const a=el('a','cambtn','National Highways Operation Brock page ↗');a.href='https://nationalhighways.co.uk/travel-updates/operation-brock/';a.target='_blank';a.rel='noopener noreferrer';r.appendChild(a)}
    c.appendChild(r);
    const inf=po.inferred||{m20:[],signs:[]},rows=[];
    inf.m20.forEach(x=>rows.push(pli(x.full?'closure':'major',x.full?'FULL CLOSURE':'Restriction','',x.location||'M20',(x.planned?'planned':'unplanned')+(x.lanes&&x.lanes.length?' \u00b7 closed: '+x.lanes.join(', '):''))));
