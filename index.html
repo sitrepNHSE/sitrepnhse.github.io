@@ -326,7 +326,7 @@ function renderPre(D){
   else if(!pl.items.length)c.appendChild(el('p','none','No planned closures start in the next 12 hours.'));
   else{const rows=pl.items.map(x=>{const lab=x.full?'FULL CLOSURE':x.kind=='shoulder'?'Hard shoulder':x.kind=='slip'?'Slip road':'Lanes';
    const m=[x.location+(x.more?' (+'+x.more+' more)':''),(!x.full&&x.lanes.length)?'closed: '+x.lanes.join(', '):'','starts '+setTime(x.start),'ends '+setTime(x.end)].filter(Boolean).join(' \u00b7 ');
-   const li=pli(x.full?'closure':'minor',lab,'',x.road+(x.direction?' '+x.direction:''),m);mapLink(li,x);camLink(li,x);addIcon(li,x);if(x.lat!=null&&x.lon!=null){const a=el('a','cambtn','one.network ↗');a.href='https://one.network/?tm=GB&lat='+(+x.lat).toFixed(5)+'&lon='+(+x.lon).toFixed(5)+'&zoom=15';a.target='_blank';a.rel='noopener noreferrer';a.setAttribute('aria-label','Open this closure location on one.network');li.appendChild(a)}infoBtn(li,x,'planned');return li});
+   const li=pli(x.full?'closure':'minor',lab,'',x.road+(x.direction?' '+x.direction:''),m);mapLink(li,x);camLink(li,x);addIcon(li,x);if(x.lat!=null&&x.lon!=null){const a=el('a','cambtn','one.network ↗');a.href='https://one.network/?tm=GB&lat='+(+x.lat).toFixed(5)+'&lon='+(+x.lon).toFixed(5)+'&zoom=15';a.target='_blank';a.rel='noopener noreferrer';a.setAttribute('aria-label','Open this closure location on one.network');a.addEventListener('click',e=>e.stopPropagation());let bar=li.querySelector('.cambar');if(!bar){bar=el('div','cambar');li.classList.add('camh');li.appendChild(bar)}bar.appendChild(a)}infoBtn(li,x,'planned');return li});
    c.appendChild(ulOf(rows.slice(0,8)));
    if(rows.length>8){const d=el('details');d.appendChild(el('summary',null,'Show the other '+(rows.length-8)+(pl.total>rows.length?' (of '+pl.total+')':'')));d.appendChild(ulOf(rows.slice(8)));c.appendChild(d)}}
   c.appendChild(el('div','src2','National Highways planned closures, in start-time order. Anything already in force is under Lane closures above.'))}
@@ -400,6 +400,35 @@ function renderPre(D){
    else r.appendChild(el('p','none','National Highways\u2019 Operation Brock page could not be read right now, so only the road data below is shown.'));
    {const a=el('a','cambtn','National Highways Operation Brock page ↗');a.href='https://nationalhighways.co.uk/travel-updates/operation-brock/';a.target='_blank';a.rel='noopener noreferrer';r.appendChild(a)}
    c.appendChild(r);
+   {const prows=[];
+    const et=po.eurotunnel||{};const est=et.state||'unavailable';
+    {const cls=est==='closed'?'closure':est==='delays'?'major':est==='normal'?'ap-ok':'ap-na';
+     const tcls=est==='closed'?'red':est==='delays'?'amb':est==='normal'?'ok':'';
+     const tlbl=est==='closed'?'CLOSED':est==='delays'?'DELAYS':est==='normal'?'NORMAL':'UNAVAILABLE';
+     const li=el('li',cls);
+     const a=el('a','tt aprow');a.href=et.url||'https://www.leshuttle.com/uk-en/travel-updates/live-departures';a.target='_blank';a.rel='noopener noreferrer';
+     const left=el('div');
+     left.appendChild(el('span','tag'+(tcls?' '+tcls:''),tlbl));
+     left.appendChild(el('b',null,'Eurotunnel (LeShuttle)'));
+     left.appendChild(document.createTextNode(': '+(et.summary||'Status unavailable')));
+     if(et.stale)left.appendChild(el('div','meta','Could not refresh, showing last reading'));
+     a.appendChild(left);
+     a.appendChild(el('span','aparr','Live departures ↗'));
+     li.appendChild(a);prows.push(li)}
+    const dv=po.dover||{};const dst=dv.state||'link';
+    {const cls=dst==='closed'?'closure':dst==='delays'?'major':dst==='normal'?'ap-ok':'ap-na';
+     const tcls=dst==='closed'?'red':dst==='delays'?'amb':dst==='normal'?'ok':'';
+     const tlbl=dst==='closed'?'CLOSED':dst==='delays'?'DELAYS':dst==='normal'?'NORMAL':'';
+     const li=el('li',cls);
+     const a=el('a','tt aprow');a.href=dv.x_url||'https://x.com/PoD_travelnews';a.target='_blank';a.rel='noopener noreferrer';
+     const left=el('div');
+     if(tlbl)left.appendChild(el('span','tag'+(tcls?' '+tcls:''),tlbl));
+     left.appendChild(el('b',null,'Port of Dover'));
+     left.appendChild(document.createTextNode(': '+(dv.summary||'Status: see @PoD_travelnews ↗')));
+     a.appendChild(left);
+     if(tlbl)a.appendChild(el('span','aparr','@PoD_travelnews ↗'));
+     li.appendChild(a);prows.push(li)}
+    c.appendChild(ulOf(prows))}
    const inf=po.inferred||{m20:[],signs:[]},rows=[];
    inf.m20.forEach(x=>rows.push(pli(x.full?'closure':'major',x.full?'FULL CLOSURE':'Restriction','',x.location||'M20',(x.planned?'planned':'unplanned')+(x.lanes&&x.lanes.length?' \u00b7 closed: '+x.lanes.join(', '):''))));
    inf.signs.forEach(x=>rows.push(pli(x.strong?'major':'minor','Sign','',x.road+(x.direction?' '+x.direction:'')+' \u00b7 '+x.location,x.lines.join(' / '))));
@@ -407,7 +436,9 @@ function renderPre(D){
    else c.appendChild(el('div','src2','National Highways data: no M20 closures and no signs mentioning Brock, Stack or Dover right now.'));
    if((inf.m20_speed||[]).length)c.appendChild(el('div','src2','M20 speed restrictions: '+inf.m20_speed.map(s=>s.mph+' mph '+s.location).join('; ')));
    if((po.kent_roads||[]).length){c.appendChild(el('div','src2','Biggest delays on the M20, A20, M2 and A2 (TomTom)'));c.appendChild(ulOf(po.kent_roads.map(i=>{const li=pli('', i.type,'',i.roads.join(', '),[(i.from&&i.to&&i.from!=i.to?i.from+' \u2192 '+i.to:(i.from||i.to)),'delay '+mins(i.delay_s)+' min'].filter(Boolean).join(' \u00b7 '));mapLink(li,i);camLink(li,i);addIcon(li,i);return li})))}
-   const l=el('div','row');l.appendChild(el('span','src2','Port of Dover and Eurotunnel: no public live-status feed this page may read, so check them directly: '));l.appendChild(ext(0,'Port of Dover',po.dover.url));l.appendChild(ext(0,'LeShuttle live updates',po.eurotunnel.url));c.appendChild(l)}}
+   const etChk=po.eurotunnel&&po.eurotunnel.checked?(', checked '+fmt(po.eurotunnel.checked,{hour:'2-digit',minute:'2-digit'})+' UK time'):'';
+   const etStl=po.eurotunnel&&po.eurotunnel.stale?' (stale)':'';
+   const l=el('div','row');l.appendChild(el('span','src2','Sources: LeShuttle live departures (Folkestone'+etChk+etStl+'); Port of Dover updates via @PoD_travelnews on X. Direct links: '));l.appendChild(ext(0,'Port of Dover',po.dover.url));l.appendChild(ext(0,'LeShuttle live updates',po.eurotunnel.url));c.appendChild(l)}}
  // 3b. Airports (Gatwick, Heathrow and Southampton)
  {const c=pcard('Airports','Gatwick, Heathrow and Southampton');const ap=P.airports;
   const fallbacks=[{code:'LGW',name:'Gatwick',url:'https://www.gatwickairport.com/flights/',state:'unavailable',summary:'Status unavailable'},{code:'LHR',name:'Heathrow',url:'https://www.heathrow.com/departures',state:'unavailable',summary:'Status unavailable'},{code:'SOU',name:'Southampton',url:'https://www.southamptonairport.com/departures-arrivals/',state:'unavailable',summary:'Status unavailable'}];

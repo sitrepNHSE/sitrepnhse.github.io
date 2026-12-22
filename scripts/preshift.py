@@ -481,6 +481,12 @@ def weather_obs(now, old=None):
 # ---------------------------------------------------------------- 3. Kent ports and Operation Brock
 BROCK_URL = "https://nationalhighways.co.uk/roads-and-travel/live-travel-updates/operation-brock/"
 BROCK_RX = re.compile(r"BROCK|STACK|CONTRAFLOW|CONTRA-FLOW|EU FREIGHT|PORT TRAFFIC|EUROTUNNEL|CHANNEL TUNNEL|DOVER", re.I)
+ESHUTTLE_URL = "https://www.leshuttle.com/uk-en/travel-updates/live-departures"
+ESHUTTLE_API = "https://www.leshuttle.com/api2/travelinfo"
+DOVER_URL = "https://www.portofdover.com/"
+DOVER_X_URL = "https://x.com/PoD_travelnews"
+PORTS_CACHE_MIN = 15
+PORTS_STALE_MAX_MIN = 180
 
 
 def brock_page():
@@ -494,9 +500,108 @@ def brock_page():
     return status
 
 
+def _parse_eurotunnel(raw):
+    """Parse LeShuttle /api2/travelinfo JSON (Folkestone UK terminal) into state + short summary."""
+    data = json.loads(raw)
+    settings = data.get("settings") or {}
+    alerts = settings.get("statusAlerts") or {}
+    folk_alert = (alerts.get("folkestone") or {}) if alerts.get("isVisible") else {}
+    folk = ((data.get("terminals") or {}).get("folkestone")) or {}
+    tinfo_top = folk.get("titleInfo") or {}
+    title = clean(((tinfo_top.get("title") or {}).get("en")) or "", 100)
+    delay_info = tinfo_top.get("delayInfo") or {}
+    delay_msg = clean(((delay_info.get("message") or {}).get("en")) or "", 90) if delay_info.get("isVisible") else ""
+    service_info = tinfo_top.get("serviceInfo") or {}
+    service_msg = clean(((service_info.get("message") or {}).get("en")) or "", 90) if service_info.get("isVisible") else ""
+
+    term = folk.get("terminalInfo") or {}
+    colours = []
+    if folk_alert.get("colour"):
+        colours.append(str(folk_alert["colour"]).lower())
+    parts = []
+    if title:
+        short_title = "Running normally" if re.fullmatch(r"service running normally\.?", title, re.I) else title
+        parts.append(short_title)
+
+    for key, label in (("checkin", "check-in"), ("borderControls", "border"), ("departures", "departures")):
+        box = term.get(key) or {}
+        if not box.get("isVisible"):
+            continue
+        col = str(box.get("statusColour") or "").lower()
+        if col:
+            colours.append(col)
+        st = clean(((box.get("status") or {}).get("en")) or "", 60)
+        if st:
+            stl = st.lower()
+            if key == "departures" and stl in ("on time", "running on time"):
+                parts.append(stl)
+            else:
+                parts.append(f"{label} {stl}")
+
+    if delay_msg:
+        parts.append(delay_msg)
+    elif service_msg:
+        parts.append(service_msg)
+
+    vis_notices = [x for x in (folk.get("travelInfo") or []) if x.get("isVisible")]
+    crit_notice = any(str(x.get("criticality") or "").lower() == "critical" for x in vis_notices)
+    imp_notice = any(str(x.get("criticality") or "").lower() in ("critical", "important") for x in vis_notices)
+    blob = " ".join([title, delay_msg, service_msg] + parts)
+
+    if "red" in colours or re.search(r"\b(suspend\w*|closed|no service|halted|stopped)\b", blob, re.I):
+        state = "closed"
+    elif "amber" in colours or "yellow" in colours or "orange" in colours or delay_msg or service_msg or crit_notice or imp_notice or re.search(r"\b(delay\w*|queue\w*|disrupt\w*|wait|busy|congest\w*)\b", blob, re.I):
+        state = "delays"
+    elif title or parts:
+        state = "normal"
+    else:
+        state = "unavailable"
+
+    summary = " \u00b7 ".join(parts) if parts else "Status unavailable"
+    return {"state": state, "status": title or None, "summary": summary}
+
+
+def _eurotunnel_status(now, old_et):
+    if isinstance(old_et, dict) and old_et.get("state") in ("normal", "delays", "closed") and age_min(old_et.get("checked", ""), now) < PORTS_CACHE_MIN:
+        return old_et
+    try:
+        parsed = _parse_eurotunnel(http_get(ESHUTTLE_API, timeout=15, limit=500_000))
+        return {
+            "state": parsed["state"],
+            "status": parsed["status"],
+            "summary": parsed["summary"],
+            "checked": iso(now),
+            "url": ESHUTTLE_URL,
+            "source": "leshuttle",
+        }
+    except BaseException as ex:
+        err = (str(ex)[:60] or type(ex).__name__)
+        if isinstance(old_et, dict) and old_et.get("state") in ("normal", "delays", "closed") and age_min(old_et.get("checked", ""), now) < PORTS_STALE_MAX_MIN:
+            return dict(old_et, stale=True, error=err)
+        return {
+            "state": "unavailable",
+            "status": None,
+            "summary": "Status unavailable",
+            "checked": iso(now),
+            "url": ESHUTTLE_URL,
+            "source": "leshuttle",
+            "error": err,
+        }
+
+
 def ports_part(now, old, nh, signs, speed, tomtom):
-    out = {"dover": {"status": None, "url": "https://www.portofdover.com/"},
-           "eurotunnel": {"status": None, "url": "https://www.leshuttle.com/uk-en/travel-updates/live-departures"}}
+    old_ports = (old or {}).get("ports") if isinstance(old, dict) else None
+    old_et = (old_ports or {}).get("eurotunnel") if isinstance(old_ports, dict) else None
+    out = {
+        "dover": {
+            "state": "link",
+            "status": None,
+            "summary": "Status: see @PoD_travelnews \u2197",
+            "url": DOVER_URL,
+            "x_url": DOVER_X_URL,
+        },
+        "eurotunnel": _eurotunnel_status(now, old_et),
+    }
     # Operation Brock status as published by National Highways (cached 15 minutes in data.json)
     ob = (old or {}).get("ports", {}).get("brock") if isinstance(old, dict) else None
     if ob and ob.get("status") and age_min(ob.get("checked", ""), now) < 15:
