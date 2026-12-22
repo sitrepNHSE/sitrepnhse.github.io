@@ -149,7 +149,10 @@ input[type=range]{
   z-index:1;
 }
 @media(max-width:620px){#map{height:360px}}
-.leaflet-tile-pane{filter:invert(100%) hue-rotate(180deg) brightness(92%) contrast(92%) saturate(85%)}
+.leaflet-control-layers-toggle{width:44px!important;height:44px!important}
+.leaflet-control-layers{font-size:15px}
+.leaflet-control-layers label{min-height:42px;display:flex;align-items:center;color:#111}
+.leaflet-control-layers-base input{width:20px;height:20px;margin-right:8px}
 .leaflet-control-attribution{background:rgba(11,15,20,.82)!important;color:#9fb0c0!important;font-size:11px!important}
 .leaflet-control-attribution a{color:#7fb3ff!important}
 
@@ -382,10 +385,19 @@ function showLanding(pushHash) {
 function ensureMap() {
   if (MAP) return;
   MAP = L.map('map', { zoomControl: true, preferCanvas: true });
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 18,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors'
-  }).addTo(MAP);
+  const OSMA = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors';
+  const CARTOA = OSMA + ' &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener noreferrer">CARTO</a>';
+  const BASES = {
+    'Standard map': L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: OSMA }),
+    'Light': L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', { maxZoom: 19, subdomains: 'abcd', attribution: CARTOA }),
+    'Dark': L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 19, subdomains: 'abcd', attribution: CARTOA }),
+    'Satellite': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, attribution: 'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community' })
+  };
+  let baseName = 'Standard map';
+  try { const v = localStorage.getItem('typicalBaseLayer'); if (v && BASES[v]) baseName = v; } catch (e) {}
+  BASES[baseName].addTo(MAP);
+  L.control.layers(BASES, null, { position: 'topright', collapsed: true }).addTo(MAP);
+  MAP.on('baselayerchange', e => { try { localStorage.setItem('typicalBaseLayer', e.name); } catch (err) {} });
   MARKER_LAYER = L.layerGroup().addTo(MAP);
 }
 
@@ -491,7 +503,7 @@ function renderMarkers(fitBounds) {
     const m = L.circleMarker([lat, lon], {
       radius: isSel ? 10 : 7,
       color: isSel ? '#ffffff' : '#0b0f14',
-      weight: isSel ? 3 : 1.5,
+      weight: isSel ? 3 : 2,
       fillColor: col,
       fillOpacity: 0.92,
     });
