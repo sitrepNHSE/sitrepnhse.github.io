@@ -536,6 +536,7 @@ def ports_part(now, old, nh, signs, speed, tomtom):
 AIRPORTS = [
     ("LGW", "Gatwick", "https://www.gatwickairport.com/flights/"),
     ("LHR", "Heathrow", "https://www.heathrow.com/departures"),
+    ("SOU", "Southampton", "https://www.southamptonairport.com/departures-arrivals/"),
 ]
 FR24_AIRPORT_URL = "https://api.flightradar24.com/common/v1/airport.json?code=%s&plugin[]=details"
 AIRPORTS_CACHE_MIN = 15
@@ -606,12 +607,42 @@ def _fetch_airport_fr24(code):
     details = ((j.get("result") or {}).get("response") or {}).get("airport", {}).get("pluginData", {}).get("details") or {}
     stats = details.get("stats")
     if not isinstance(stats, dict) or not (stats.get("departures") or stats.get("arrivals")):
+        stats = _fr24_schedule_stats(code)  # small airports (e.g. SOU): FR24 publishes no stats, derive from schedule
+    if not stats:
         raise RuntimeError("no stats in FR24 response for " + code)
     return _classify_airport(stats)
 
+def _fr24_schedule_stats(code, window_s=2 * 3600):
+    """Build FR24-style recent stats from the schedule plugin (flights scheduled in the last 2 h)."""
+    import time as _t
+    nowt = _t.time()
+    out = {}
+    for kind, tk in (("departures", "departure"), ("arrivals", "arrival")):
+        q = {"onTime": 0, "delayed": 0, "canceled": 0}
+        delays = []
+        for page in (-1, 1):
+            raw = http_get(FR24_AIRPORT_URL % code.lower() + "&plugin[]=schedule&plugin-setting[schedule][mode]=%s&page=%d&limit=100" % (kind, page), timeout=15, limit=900_000)
+            data = ((((json.loads(raw).get("result") or {}).get("response") or {}).get("airport") or {}).get("pluginData") or {}).get("schedule", {}).get(kind, {}).get("data") or []
+            for f in data:
+                fl = f.get("flight") or {}
+                tm = fl.get("time") or {}
+                sch = (tm.get("scheduled") or {}).get(tk)
+                if not sch or not (nowt - window_s <= sch <= nowt):
+                    continue
+                st = (((fl.get("status") or {}).get("generic") or {}).get("status") or {}).get("text") or ""
+                if st.lower().startswith("cancel"):
+                    q["canceled"] += 1
+                    continue
+                act = (tm.get("real") or {}).get(tk) or (tm.get("estimated") or {}).get(tk)
+                d = max(0, (act - sch) / 60) if act else 0
+                delays.append(d)
+                q["delayed" if d >= 15 else "onTime"] += 1
+        out[kind] = {"recent": {"quantity": q, "delayAvg": (sum(delays) / len(delays)) if delays else None}}
+    return out
+
 
 def airports_part(now, old):
-    """Gatwick (LGW) and Heathrow (LHR) live status from Flightradar24 public airport details (cached 15 min)."""
+    """Gatwick (LGW), Heathrow (LHR) and Southampton (SOU) live status from Flightradar24 public airport details (cached 15 min)."""
     oa = (old or {}).get("airports") if isinstance(old, dict) else None
     old_items = {x.get("code"): x for x in (oa.get("items") or []) if isinstance(x, dict)} if isinstance(oa, dict) else {}
     if isinstance(oa, dict) and oa.get("checked") and not oa.get("stale") and age_min(oa["checked"], now) < AIRPORTS_CACHE_MIN:

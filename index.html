@@ -408,9 +408,9 @@ function renderPre(D){
    if((inf.m20_speed||[]).length)c.appendChild(el('div','src2','M20 speed restrictions: '+inf.m20_speed.map(s=>s.mph+' mph '+s.location).join('; ')));
    if((po.kent_roads||[]).length){c.appendChild(el('div','src2','Biggest delays on the M20, A20, M2 and A2 (TomTom)'));c.appendChild(ulOf(po.kent_roads.map(i=>{const li=pli('', i.type,'',i.roads.join(', '),[(i.from&&i.to&&i.from!=i.to?i.from+' \u2192 '+i.to:(i.from||i.to)),'delay '+mins(i.delay_s)+' min'].filter(Boolean).join(' \u00b7 '));mapLink(li,i);camLink(li,i);addIcon(li,i);return li})))}
    const l=el('div','row');l.appendChild(el('span','src2','Port of Dover and Eurotunnel: no public live-status feed this page may read, so check them directly: '));l.appendChild(ext(0,'Port of Dover',po.dover.url));l.appendChild(ext(0,'LeShuttle live updates',po.eurotunnel.url));c.appendChild(l)}}
- // 3b. Airports (Gatwick and Heathrow)
- {const c=pcard('Airports','Gatwick and Heathrow');const ap=P.airports;
-  const fallbacks=[{code:'LGW',name:'Gatwick',url:'https://www.gatwickairport.com/flights/',state:'unavailable',summary:'Status unavailable'},{code:'LHR',name:'Heathrow',url:'https://www.heathrow.com/departures',state:'unavailable',summary:'Status unavailable'}];
+ // 3b. Airports (Gatwick, Heathrow and Southampton)
+ {const c=pcard('Airports','Gatwick, Heathrow and Southampton');const ap=P.airports;
+  const fallbacks=[{code:'LGW',name:'Gatwick',url:'https://www.gatwickairport.com/flights/',state:'unavailable',summary:'Status unavailable'},{code:'LHR',name:'Heathrow',url:'https://www.heathrow.com/departures',state:'unavailable',summary:'Status unavailable'},{code:'SOU',name:'Southampton',url:'https://www.southamptonairport.com/departures-arrivals/',state:'unavailable',summary:'Status unavailable'}];
   const items=(okS(D,'airports')&&ap&&Array.isArray(ap.items)&&ap.items.length)?ap.items:fallbacks;
   const rows=items.map(x=>{
    const st=x.state||'unavailable';
