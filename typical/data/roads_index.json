@@ -1,0 +1,402 @@
+{
+  "generated_at": "2026-12-22T20:53:50Z",
+  "latest_api_date": "2026-06-29",
+  "window_start": "2026-05-04",
+  "window_end": "2026-06-28",
+  "weeks": 8,
+  "thresholds": {
+    "green_min_pct": 85,
+    "amber_min_pct": 65,
+    "red_min_pct": 45
+  },
+  "total_sites": 771,
+  "roads": [
+    {
+      "road": "M25",
+      "id": "M25",
+      "file": "M25.json",
+      "scope": "J1\u2013J14 only",
+      "sites": 235,
+      "sites_active_total": 307,
+      "sites_no_data": 72,
+      "dirs": [
+        "ACW",
+        "CW"
+      ],
+      "peak": {
+        "pct": 32,
+        "mph": 21,
+        "hr": 8,
+        "lb": "M25/4879B",
+        "d": "ACW"
+      }
+    },
+    {
+      "road": "A282",
+      "id": "A282",
+      "file": "A282.json",
+      "scope": "Dartford Crossing",
+      "sites": 3,
+      "sites_active_total": 6,
+      "sites_no_data": 3,
+      "dirs": [
+        "ACW",
+        "CW"
+      ],
+      "peak": {
+        "pct": 45,
+        "mph": 25,
+        "hr": 7,
+        "lb": "A282 southbound within J31",
+        "d": "CW"
+      }
+    },
+    {
+      "road": "M2",
+      "id": "M2",
+      "file": "M2.json",
+      "scope": "Kent motorway",
+      "sites": 24,
+      "sites_active_total": 43,
+      "sites_no_data": 19,
+      "dirs": [
+        "E",
+        "W"
+      ],
+      "peak": {
+        "pct": 93,
+        "mph": 64,
+        "hr": 8,
+        "lb": "M2/8742A",
+        "d": "E"
+      }
+    },
+    {
+      "road": "M3",
+      "id": "M3",
+      "file": "M3.json",
+      "scope": "Surrey & Hampshire",
+      "sites": 117,
+      "sites_active_total": 170,
+      "sites_no_data": 53,
+      "dirs": [
+        "E",
+        "W"
+      ],
+      "peak": {
+        "pct": 85,
+        "mph": 56,
+        "hr": 8,
+        "lb": "M3/1346B",
+        "d": "E"
+      }
+    },
+    {
+      "road": "M20",
+      "id": "M20",
+      "file": "M20.json",
+      "scope": "Swanley \u2013 Folkestone",
+      "sites": 90,
+      "sites_active_total": 121,
+      "sites_no_data": 31,
+      "dirs": [
+        "E",
+        "W"
+      ],
+      "peak": {
+        "pct": 88,
+        "mph": 53,
+        "hr": 7,
+        "lb": "M20/6555B2",
+        "d": "W"
+      }
+    },
+    {
+      "road": "M23",
+      "id": "M23",
+      "file": "M23.json",
+      "scope": "M25 J7 \u2013 Pease Pottage",
+      "sites": 74,
+      "sites_active_total": 85,
+      "sites_no_data": 11,
+      "dirs": [
+        "N",
+        "S"
+      ],
+      "peak": {
+        "pct": 92,
+        "mph": 57,
+        "hr": 16,
+        "lb": "M23/3456A",
+        "d": "S"
+      }
+    },
+    {
+      "road": "M26",
+      "id": "M26",
+      "file": "M26.json",
+      "scope": "M25 J5 \u2013 M20 J3",
+      "sites": 2,
+      "sites_active_total": 2,
+      "sites_no_data": 0,
+      "dirs": [
+        "E"
+      ],
+      "peak": {
+        "pct": 93,
+        "mph": 66,
+        "hr": 16,
+        "lb": "M26 eastbound between M25/A21 and J2A",
+        "d": "E"
+      }
+    },
+    {
+      "road": "M27",
+      "id": "M27",
+      "file": "M27.json",
+      "scope": "Cadnam \u2013 Portsbridge",
+      "sites": 49,
+      "sites_active_total": 100,
+      "sites_no_data": 51,
+      "dirs": [
+        "E",
+        "W"
+      ],
+      "peak": {
+        "pct": 85,
+        "mph": 57,
+        "hr": 7,
+        "lb": "M27/9422A",
+        "d": "E"
+      }
+    },
+    {
+      "road": "A2",
+      "id": "A2",
+      "file": "A2.json",
+      "scope": "West of Strood & Brenley Corner \u2013 Dover",
+      "sites": 37,
+      "sites_active_total": 77,
+      "sites_no_data": 40,
+      "dirs": [
+        "E",
+        "W"
+      ],
+      "peak": {
+        "pct": 70,
+        "mph": 44,
+        "hr": 7,
+        "lb": "A2/8326B",
+        "d": "W"
+      }
+    },
+    {
+      "road": "A3",
+      "id": "A3",
+      "file": "A3.json",
+      "scope": "Outside Greater London (Esher \u2013 Portsmouth)",
+      "sites": 57,
+      "sites_active_total": 93,
+      "sites_no_data": 36,
+      "dirs": [
+        "N",
+        "S"
+      ],
+      "peak": {
+        "pct": 91,
+        "mph": 58,
+        "hr": 7,
+        "lb": "A3 northbound between A3(M) and B2070",
+        "d": "N"
+      }
+    },
+    {
+      "road": "A3(M)",
+      "id": "A3M",
+      "file": "A3M.json",
+      "scope": "Horndean \u2013 Havant",
+      "sites": 8,
+      "sites_active_total": 10,
+      "sites_no_data": 2,
+      "dirs": [
+        "N",
+        "S"
+      ],
+      "peak": {
+        "pct": 92,
+        "mph": 60,
+        "hr": 8,
+        "lb": "A3M/5002A",
+        "d": "S"
+      }
+    },
+    {
+      "road": "A20",
+      "id": "A20",
+      "file": "A20.json",
+      "scope": "Folkestone (M20 J13) \u2013 Dover",
+      "sites": 5,
+      "sites_active_total": 14,
+      "sites_no_data": 9,
+      "dirs": [
+        "E",
+        "W"
+      ],
+      "peak": {
+        "pct": 83,
+        "mph": 29,
+        "hr": 17,
+        "lb": "A20 westbound between A256 near Dover (east) and A256 near Dover (west)",
+        "d": "W"
+      }
+    },
+    {
+      "road": "A21",
+      "id": "A21",
+      "file": "A21.json",
+      "scope": "Sevenoaks \u2013 Hastings",
+      "sites": 12,
+      "sites_active_total": 33,
+      "sites_no_data": 21,
+      "dirs": [
+        "N",
+        "S"
+      ],
+      "peak": {
+        "pct": 69,
+        "mph": 18,
+        "hr": 16,
+        "lb": "A21 northbound between A262 and B2160",
+        "d": "N"
+      }
+    },
+    {
+      "road": "A23",
+      "id": "A23",
+      "file": "A23.json",
+      "scope": "Pease Pottage \u2013 Brighton",
+      "sites": 9,
+      "sites_active_total": 18,
+      "sites_no_data": 9,
+      "dirs": [
+        "N",
+        "S"
+      ],
+      "peak": {
+        "pct": 93,
+        "mph": 42,
+        "hr": 8,
+        "lb": "A23 northbound between B2031 and A237",
+        "d": "N"
+      }
+    },
+    {
+      "road": "A27",
+      "id": "A27",
+      "file": "A27.json",
+      "scope": "Portsbridge (M27 J12) \u2013 Pevensey",
+      "sites": 39,
+      "sites_active_total": 72,
+      "sites_no_data": 33,
+      "dirs": [
+        "E",
+        "W"
+      ],
+      "peak": {
+        "pct": 39,
+        "mph": 15,
+        "hr": 16,
+        "lb": "A27 eastbound between A24 near Worthing (west) and A24 near Worthing (east)",
+        "d": "E"
+      }
+    },
+    {
+      "road": "A249",
+      "id": "A249",
+      "file": "A249.json",
+      "scope": "M20 J7 \u2013 Sheppey",
+      "sites": 1,
+      "sites_active_total": 8,
+      "sites_no_data": 7,
+      "dirs": [
+        "S"
+      ],
+      "peak": {
+        "pct": 95,
+        "mph": 61,
+        "hr": 7,
+        "lb": "A249 southbound within the B2006 junction",
+        "d": "S"
+      }
+    },
+    {
+      "road": "A259",
+      "id": "A259",
+      "file": "A259.json",
+      "scope": "Pevensey \u2013 Brenzett",
+      "sites": 9,
+      "sites_active_total": 20,
+      "sites_no_data": 11,
+      "dirs": [
+        "E",
+        "W"
+      ],
+      "peak": {
+        "pct": 80,
+        "mph": 24,
+        "hr": 8,
+        "lb": "A259 eastbound between B2089 and A268",
+        "d": "E"
+      }
+    }
+  ],
+  "excluded_summary": {
+    "M25:outside_J1_J14": 461,
+    "slip:A2": 39,
+    "road:M1": 128,
+    "slip:M25": 232,
+    "slip:M2": 21,
+    "road:M4": 484,
+    "road:M40": 67,
+    "slip:M27": 42,
+    "road:A1M": 18,
+    "road:M11": 48,
+    "slip:M20": 72,
+    "slip:A20": 4,
+    "slip:M3": 72,
+    "road:A260": 2,
+    "slip:M23": 29,
+    "road:M275": 3,
+    "slip:M26": 3,
+    "road:A303": 25,
+    "road:A31": 28,
+    "road:A34": 87,
+    "road:A404": 26,
+    "road:A36": 22,
+    "road:A40": 2,
+    "road:A13": 14,
+    "road:A1": 13,
+    "road:A12": 41,
+    "road:A316": 1,
+    "road:A309": 2,
+    "road:A4010": 2,
+    "road:A419": 6,
+    "slip:A3": 25,
+    "road:A308": 2,
+    "road:M271": 6,
+    "slip:A21": 16,
+    "slip:A23": 10,
+    "slip:A249": 8,
+    "road:A26": 2,
+    "slip:A27": 10,
+    "road:A1089": 3,
+    "road:A405": 4,
+    "A20:west_of_M20_J13": 6,
+    "road:A30": 4,
+    "road:A2070": 6,
+    "road:A3113": 2,
+    "slip:A3(M)": 6,
+    "road:A251": 2,
+    "road:A414": 2
+  }
+}

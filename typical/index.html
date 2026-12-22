@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>South East Typical Traffic — National Highways WebTRIS</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0b0f14;
+  --card:#111923;
+  --border:#223040;
+  --border-hi:#3a5a80;
+  --text:#e6edf3;
+  --muted:#9fb0c0;
+  --link:#7fb3ff;
+  --amber:#ffb000;
+  --c-green:#22c55e;
+  --c-amber:#f59e0b;
+  --c-red:#ef4444;
+  --c-dred:#991b1b;
+  --c-nodata:#64748b;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font:15px/1.45 -apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+a{color:var(--link)}
+.wrap{max-width:980px;margin:0 auto;padding:12px 12px 44px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.backbtn{
+  display:inline-flex;align-items:center;gap:6px;
+  min-height:42px;padding:0 12px;
+  border:1px solid #26384d;border-radius:8px;
+  background:#15212f;color:var(--link);
+  text-decoration:none;font-size:13.5px;font-weight:600;cursor:pointer;
+}
+.backbtn:hover,.backbtn:focus-visible{background:#1d3046;border-color:#4b74a3;outline:none}
+h1{font-size:22px;margin:4px 0 4px}
+h2{font-size:18px;margin:20px 0 8px;border-bottom:1px solid var(--border);padding-bottom:4px}
+.sub{color:var(--muted);font-size:13px;margin-bottom:10px}
+
+.road-grid{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:10px;
+  margin:12px 0 18px;
+}
+@media(max-width:720px){.road-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
+.rcard{
+  display:flex;flex-direction:column;justify-content:space-between;
+  min-height:94px;
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:11px 12px;
+  color:inherit;text-decoration:none;
+  cursor:pointer;
+  transition:border-color .15s,background .15s;
+  -webkit-tap-highlight-color:rgba(127,179,255,.25);
+}
+.rcard:hover,.rcard:focus-visible{border-color:#4b74a3;background:#15202e;outline:none}
+.rcard-top{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
+.rbadge{
+  display:inline-block;
+  font-size:16px;font-weight:800;letter-spacing:.01em;
+  padding:2px 8px;border-radius:6px;line-height:1.25;
+}
+.rbadge.m{background:#0b4ea2;color:#fff}
+.rbadge.a{background:#0e6b38;color:#fff}
+.rcount{font-size:12px;color:var(--muted);white-space:nowrap}
+.rscope{font-size:12px;color:var(--muted);margin:5px 0 7px;line-height:1.3}
+.rpeak{
+  display:flex;align-items:center;gap:6px;
+  font-size:12px;font-weight:600;color:#d6e2f0;
+  font-variant-numeric:tabular-nums;
+}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none}
+
+.hidden{display:none!important}
+.road-hdr{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 10px}
+.road-hdr h2{margin:0;border:0;padding:0;font-size:20px}
+.road-hdr .rscope-pill{font-size:12.5px;color:var(--muted)}
+
+.controls{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:10px 12px;
+  margin-bottom:10px;
+}
+.ctrl-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.ctrl-row:last-child{margin-bottom:0}
+.ctrl-lbl{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;min-width:44px}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pill{
+  min-height:42px;min-width:42px;
+  padding:0 12px;
+  border:1px solid #26384d;border-radius:8px;
+  background:#15212f;color:#c9d6e2;
+  font-size:13px;font-weight:600;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;
+}
+.pill:hover,.pill:focus-visible{border-color:#4b74a3;outline:none}
+.pill.active{background:#1d3b5c;border-color:#68a0e0;color:#fff}
+
+.slider-wrap{display:flex;align-items:center;gap:8px;flex:1;min-width:220px}
+.time-readout{
+  font-size:17px;font-weight:800;color:var(--amber);
+  font-variant-numeric:tabular-nums;min-width:54px;text-align:center;
+}
+input[type=range]{
+  flex:1;height:36px;accent-color:#ffb000;cursor:pointer;min-width:120px;
+}
+.stepbtn{
+  min-width:42px;min-height:42px;
+  border:1px solid #26384d;border-radius:8px;
+  background:#15212f;color:var(--text);
+  font-size:18px;font-weight:700;cursor:pointer;
+}
+.stepbtn:hover,.stepbtn:focus-visible{border-color:#4b74a3;outline:none}
+
+.quick-hrs{display:flex;gap:6px;flex-wrap:wrap}
+.qbtn{
+  min-height:42px;min-width:42px;padding:0 10px;
+  border:1px solid #223040;border-radius:6px;
+  background:#0e1620;color:var(--muted);
+  font-size:12px;font-weight:600;cursor:pointer;
+}
+.qbtn:hover{border-color:#4b74a3;color:var(--text)}
+
+.summary-strip{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;
+  background:#0e1620;border:1px solid var(--border);border-radius:8px;
+  padding:8px 10px;margin-bottom:8px;font-size:13px;font-variant-numeric:tabular-nums;
+}
+.legend{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:12px;color:var(--muted);margin-bottom:8px}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+
+#map{
+  width:100%;height:420px;
+  border-radius:10px;border:1px solid var(--border);
+  background:#0e1620;
+  z-index:1;
+}
+@media(max-width:620px){#map{height:360px}}
+.leaflet-tile-pane{filter:invert(100%) hue-rotate(180deg) brightness(92%) contrast(92%) saturate(85%)}
+.leaflet-control-attribution{background:rgba(11,15,20,.82)!important;color:#9fb0c0!important;font-size:11px!important}
+.leaflet-control-attribution a{color:#7fb3ff!important}
+
+.chart-panel{
+  background:var(--card);
+  border:1px solid var(--border-hi);
+  border-radius:10px;
+  padding:12px 14px;
+  margin-top:12px;
+}
+.chart-hdr{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.chart-title{font-size:15.5px;font-weight:700;color:var(--text)}
+.chart-meta{font-size:12.5px;color:var(--muted);margin-top:2px;font-variant-numeric:tabular-nums}
+.chart-stats{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 10px}
+.cstat{
+  background:#0e1620;border:1px solid var(--border);border-radius:8px;
+  padding:6px 10px;min-width:96px;font-variant-numeric:tabular-nums;
+}
+.cstat .cv{font-size:17px;font-weight:800;line-height:1.15}
+.cstat .cl{font-size:11px;color:var(--muted)}
+.svg-wrap{width:100%;overflow-x:auto}
+.chart-svg{width:100%;height:auto;display:block;min-width:300px}
+.chart-hint{font-size:12px;color:var(--muted);margin-top:6px}
+
+.src{color:var(--muted);font-size:12px;margin-top:26px;line-height:1.5;border-top:1px solid var(--border);padding-top:12px}
+.err{color:#ff7a59;background:#1d1212;border:1px solid #5a2323;border-radius:8px;padding:10px 12px;margin:12px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <a class="backbtn" href="../">&larr; Live sitrep</a>
+    <button class="backbtn hidden" id="btn-all-roads" type="button">&larr; All roads</button>
+  </div>
+
+  <h1>South East Typical Traffic</h1>
+  <div class="sub" id="subtitle">Loading WebTRIS typical profiles&hellip;</div>
+
+  <section id="view-landing">
+    <div class="legend" aria-label="Speed colour key">
+      <span><i class="dot" style="background:var(--c-green)"></i> &ge;85% free-flow</span>
+      <span><i class="dot" style="background:var(--c-amber)"></i> 65–84%</span>
+      <span><i class="dot" style="background:var(--c-red)"></i> 45–64%</span>
+      <span><i class="dot" style="background:var(--c-dred)"></i> &lt;45%</span>
+    </div>
+    <div class="road-grid" id="road-grid"></div>
+  </section>
+
+  <section id="view-road" class="hidden">
+    <div class="road-hdr">
+      <span class="rbadge m" id="rd-badge">M25</span>
+      <h2 id="rd-title">M25</h2>
+      <span class="rscope-pill" id="rd-scope"></span>
+    </div>
+
+    <div class="controls">
+      <div class="ctrl-row">
+        <span class="ctrl-lbl">Day</span>
+        <div class="pills" id="day-pills">
+          <button type="button" class="pill" data-day="wd">Mon–Thu</button>
+          <button type="button" class="pill" data-day="fr">Fri</button>
+          <button type="button" class="pill" data-day="sa">Sat</button>
+          <button type="button" class="pill" data-day="su">Sun</button>
+        </div>
+      </div>
+
+      <div class="ctrl-row">
+        <span class="ctrl-lbl">Time</span>
+        <div class="slider-wrap">
+          <button type="button" class="stepbtn" id="hr-minus" aria-label="Previous hour">&minus;</button>
+          <span class="time-readout" id="hr-label">08:00</span>
+          <input type="range" id="hr-slider" min="0" max="23" step="1" value="8" aria-label="Hour of day">
+          <button type="button" class="stepbtn" id="hr-plus" aria-label="Next hour">+</button>
+        </div>
+        <div class="quick-hrs">
+          <button type="button" class="qbtn" data-hr="8">08:00</button>
+          <button type="button" class="qbtn" data-hr="12">12:00</button>
+          <button type="button" class="qbtn" data-hr="17">17:00</button>
+          <button type="button" class="qbtn" id="hr-now">Now</button>
+        </div>
+      </div>
+
+      <div class="ctrl-row hidden" id="dir-row">
+        <span class="ctrl-lbl">Dir</span>
+        <div class="pills" id="dir-pills"></div>
+      </div>
+    </div>
+
+    <div class="legend" aria-label="Map speed thresholds">
+      <span><i class="dot" style="background:var(--c-green)"></i> &ge;85% free-flow</span>
+      <span><i class="dot" style="background:var(--c-amber)"></i> 65–84%</span>
+      <span><i class="dot" style="background:var(--c-red)"></i> 45–64%</span>
+      <span><i class="dot" style="background:var(--c-dred)"></i> &lt;45%</span>
+      <span><i class="dot" style="background:var(--c-nodata)"></i> No data</span>
+    </div>
+
+    <div class="summary-strip" id="road-summary">Select a sensor dot on the map to view its 24-hour speed &amp; volume chart.</div>
+
+    <div id="map" role="region" aria-label="Typical traffic speed map"></div>
+
+    <div class="chart-panel hidden" id="chart-panel">
+      <div class="chart-hdr">
+        <div>
+          <div class="chart-title" id="ch-title">Site</div>
+          <div class="chart-meta" id="ch-meta"></div>
+        </div>
+        <a class="backbtn" id="ch-gmaps" href="#" target="_blank" rel="noopener noreferrer" style="min-height:42px;font-size:12.5px">Google Maps &nearr;</a>
+      </div>
+      <div class="chart-stats" id="ch-stats"></div>
+      <div class="svg-wrap" id="ch-svg-wrap"></div>
+      <div class="chart-hint">Tap any hour bar on the chart or drag the time slider above to inspect that hour.</div>
+    </div>
+  </section>
+
+  <footer class="src" id="footer">
+    <div>Typical traffic built from National Highways <a href="https://webtris.nationalhighways.co.uk/" target="_blank" rel="noopener noreferrer">WebTRIS</a> data (Open Government Licence v3.0). Unofficial personal project; not live data.</div>
+    <div id="footer-window" style="margin-top:4px"></div>
+  </footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+const $ = id => document.getElementById(id);
+
+const DIR_LABELS = {
+  CW: 'Clockwise', ACW: 'Anti-clockwise',
+  N: 'Northbound', S: 'Southbound',
+  E: 'Eastbound', W: 'Westbound', U: 'All'
+};
+const DAY_LABELS = { wd: 'Mon–Thu', fr: 'Friday', sa: 'Saturday', su: 'Sunday' };
+
+let INDEX = null;
+let ROAD_CACHE = {};
+let CUR_ROAD = null;
+let CUR_DAY = 'wd';
+let CUR_HOUR = 8;
+let CUR_DIR = 'ALL';
+let SELECTED_SITE = null;
+let MAP = null;
+let MARKER_LAYER = null;
+
+function esc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function pad2(n) { return String(n).padStart(2, '0'); }
+
+function londonNow() {
+  const now = new Date();
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/London', weekday: 'short', hour: '2-digit', hour12: false
+  }).formatToParts(now);
+  const wd = (parts.find(p => p.type === 'weekday') || {}).value || 'Mon';
+  const hr = parseInt((parts.find(p => p.type === 'hour') || {}).value || '8', 10) % 24;
+  let day = 'wd';
+  if (wd === 'Fri') day = 'fr';
+  else if (wd === 'Sat') day = 'sa';
+  else if (wd === 'Sun') day = 'su';
+  return { day, hr };
+}
+
+function pctColor(pct) {
+  if (pct == null) return '#64748b';
+  if (pct >= 85) return '#22c55e';
+  if (pct >= 65) return '#f59e0b';
+  if (pct >= 45) return '#ef4444';
+  return '#991b1b';
+}
+
+function fmtDate(iso) {
+  if (!iso) return '';
+  const d = new Date(iso + 'T12:00:00Z');
+  return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(d);
+}
+
+function normRoadId(raw) {
+  if (!raw) return null;
+  const s = decodeURIComponent(raw).replace(/^#/, '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  return s || null;
+}
+
+function findRoadEntry(raw) {
+  if (!INDEX || !raw) return null;
+  const key = normRoadId(raw);
+  return INDEX.roads.find(r => normRoadId(r.id) === key || normRoadId(r.road) === key) || null;
+}
+
+function renderLanding() {
+  const grid = $('road-grid');
+  grid.innerHTML = '';
+  for (const r of INDEX.roads) {
+    const a = document.createElement('a');
+    a.className = 'rcard';
+    a.href = '#' + r.id;
+    a.addEventListener('click', e => {
+      e.preventDefault();
+      openRoad(r.id, true);
+    });
+    const isM = r.road.startsWith('M');
+    const pk = r.peak;
+    const pkHtml = pk
+      ? '<span class="dot" style="background:' + pctColor(pk.pct) + '"></span>' +
+        '<span>Peak ' + pk.pct + '% &middot; ' + pk.mph + ' mph @ ' + pad2(pk.hr) + ':00</span>'
+      : '<span class="dot" style="background:var(--c-nodata)"></span><span>No peak profile</span>';
+    a.innerHTML =
+      '<div>' +
+        '<div class="rcard-top">' +
+          '<span class="rbadge ' + (isM ? 'm' : 'a') + '">' + esc(r.road) + '</span>' +
+          '<span class="rcount">' + r.sites + ' ' + (r.sites === 1 ? 'sensor' : 'sensors') + '</span>' +
+        '</div>' +
+        '<div class="rscope">' + esc(r.scope) + '</div>' +
+      '</div>' +
+      '<div class="rpeak">' + pkHtml + '</div>';
+    grid.appendChild(a);
+  }
+}
+
+function showLanding(pushHash) {
+  $('view-road').classList.add('hidden');
+  $('view-landing').classList.remove('hidden');
+  $('btn-all-roads').classList.add('hidden');
+  if (pushHash && (location.hash || location.search)) {
+    history.replaceState(null, '', location.pathname);
+  }
+  window.scrollTo({ top: 0, behavior: 'instant' });
+}
+
+function ensureMap() {
+  if (MAP) return;
+  MAP = L.map('map', { zoomControl: true, preferCanvas: true });
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 18,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors'
+  }).addTo(MAP);
+  MARKER_LAYER = L.layerGroup().addTo(MAP);
+}
+
+async function openRoad(rawId, updateUrl) {
+  const entry = findRoadEntry(rawId);
+  if (!entry) { showLanding(false); return; }
+
+  $('view-landing').classList.add('hidden');
+  $('view-road').classList.remove('hidden');
+  $('btn-all-roads').classList.remove('hidden');
+  $('chart-panel').classList.add('hidden');
+  SELECTED_SITE = null;
+
+  if (updateUrl) {
+    const targetHash = '#' + entry.id;
+    if (location.hash !== targetHash) history.replaceState(null, '', location.pathname + targetHash);
+  }
+
+  const isM = entry.road.startsWith('M');
+  $('rd-badge').textContent = entry.road;
+  $('rd-badge').className = 'rbadge ' + (isM ? 'm' : 'a');
+  $('rd-title').textContent = entry.road + ' typical speeds';
+  $('rd-scope').textContent = entry.scope + ' \u00b7 ' + entry.sites + ' sensors';
+
+  if (!ROAD_CACHE[entry.id]) {
+    $('road-summary').textContent = 'Loading ' + entry.road + ' sensor data\u2026';
+    const res = await fetch('data/' + entry.file);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    ROAD_CACHE[entry.id] = await res.json();
+  }
+  CUR_ROAD = ROAD_CACHE[entry.id];
+  CUR_DIR = 'ALL';
+
+  const dirs = CUR_ROAD.dirs || [];
+  const dirRow = $('dir-row');
+  const dirPills = $('dir-pills');
+  dirPills.innerHTML = '';
+  if (dirs.length > 1) {
+    dirRow.classList.remove('hidden');
+    for (const d of ['ALL'].concat(dirs)) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pill' + (d === 'ALL' ? ' active' : '');
+      b.dataset.dir = d;
+      b.textContent = d === 'ALL' ? 'Both' : (DIR_LABELS[d] || d);
+      b.addEventListener('click', () => {
+        CUR_DIR = d;
+        dirPills.querySelectorAll('.pill').forEach(x => x.classList.toggle('active', x.dataset.dir === d));
+        renderMarkers(false);
+      });
+      dirPills.appendChild(b);
+    }
+  } else {
+    dirRow.classList.add('hidden');
+  }
+
+  syncControlUI();
+  ensureMap();
+  setTimeout(() => {
+    MAP.invalidateSize();
+    renderMarkers(true);
+  }, 40);
+  window.scrollTo({ top: 0, behavior: 'instant' });
+}
+
+function syncControlUI() {
+  $('day-pills').querySelectorAll('.pill').forEach(b => b.classList.toggle('active', b.dataset.day === CUR_DAY));
+  $('hr-slider').value = String(CUR_HOUR);
+  $('hr-label').textContent = pad2(CUR_HOUR) + ':00';
+}
+
+function renderMarkers(fitBounds) {
+  if (!CUR_ROAD || !MAP || !MARKER_LAYER) return;
+  MARKER_LAYER.clearLayers();
+
+  const sites = CUR_ROAD.sites.filter(s => CUR_DIR === 'ALL' || s.d === CUR_DIR);
+  const bounds = [];
+  const counts = { g: 0, a: 0, r: 0, dr: 0, nd: 0 };
+  let slowest = null;
+
+  for (const s of sites) {
+    const sp = (s.s[CUR_DAY] || [])[CUR_HOUR];
+    const pct = (sp != null && s.ff > 0) ? Math.round(100 * sp / s.ff) : null;
+    const col = pctColor(pct);
+    if (pct == null) counts.nd++;
+    else if (pct >= 85) counts.g++;
+    else if (pct >= 65) counts.a++;
+    else if (pct >= 45) counts.r++;
+    else counts.dr++;
+
+    if (pct != null && (!slowest || pct < slowest.pct || (pct === slowest.pct && sp < slowest.sp))) {
+      slowest = { pct, sp, site: s };
+    }
+
+    let lat = s.la, lon = s.lo;
+    if (CUR_DIR === 'ALL' && (s.d === 'ACW' || s.d === 'W' || s.d === 'S')) {
+      lat -= 0.00045;
+      lon += 0.00045;
+    }
+    bounds.push([lat, lon]);
+
+    const isSel = SELECTED_SITE && SELECTED_SITE.id === s.id;
+    const m = L.circleMarker([lat, lon], {
+      radius: isSel ? 10 : 7,
+      color: isSel ? '#ffffff' : '#0b0f14',
+      weight: isSel ? 3 : 1.5,
+      fillColor: col,
+      fillOpacity: 0.92,
+    });
+    const tip = s.lb + ' (' + (DIR_LABELS[s.d] || s.d) + ') \u00b7 ' + (sp != null ? (sp + ' mph (' + pct + '%)') : 'no data');
+    m.bindTooltip(tip, { direction: 'top' });
+    m.on('click', () => selectSite(s));
+    m.addTo(MARKER_LAYER);
+  }
+
+  if (fitBounds && bounds.length) {
+    MAP.fitBounds(bounds, { padding: [26, 26], maxZoom: 13 });
+  }
+
+  const slowTxt = slowest
+    ? 'Slowest: <b>' + slowest.sp + ' mph</b> (' + slowest.pct + '%) at ' + esc(slowest.site.lb) + ' (' + esc(DIR_LABELS[slowest.site.d] || slowest.site.d) + ')'
+    : 'No speed readings for this slot';
+  $('road-summary').innerHTML =
+    '<span><b>' + DAY_LABELS[CUR_DAY] + ' ' + pad2(CUR_HOUR) + ':00</b> &middot; ' + sites.length + ' sensors (' +
+    counts.g + ' green, ' + counts.a + ' amber, ' + (counts.r + counts.dr) + ' red)</span>' +
+    '<span>' + slowTxt + '</span>';
+
+  if (SELECTED_SITE) {
+    renderChart(SELECTED_SITE);
+  }
+}
+
+function selectSite(site) {
+  SELECTED_SITE = site;
+  renderMarkers(false);
+  renderChart(site);
+  const panel = $('chart-panel');
+  panel.classList.remove('hidden');
+  panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function renderChart(site) {
+  const speeds = site.s[CUR_DAY] || Array(24).fill(null);
+  const vols = site.v[CUR_DAY] || Array(24).fill(null);
+  const sp = speeds[CUR_HOUR];
+  const vl = vols[CUR_HOUR];
+  const pct = (sp != null && site.ff > 0) ? Math.round(100 * sp / site.ff) : null;
+
+  $('ch-title').textContent = site.lb + ' \u00b7 ' + (DIR_LABELS[site.d] || site.d);
+  $('ch-meta').textContent = 'WebTRIS site ' + site.n + ' (ID ' + site.id + ') \u00b7 Free-flow baseline ' + site.ff + ' mph \u00b7 ' + DAY_LABELS[CUR_DAY];
+  $('ch-gmaps').href = 'https://www.google.com/maps/@?api=1&map_action=map&center=' + site.la + ',' + site.lo + '&zoom=15&layer=traffic';
+
+  $('ch-stats').innerHTML =
+    '<div class="cstat"><div class="cv" style="color:' + pctColor(pct) + '">' + (sp != null ? sp + ' mph' : '\u2014') + '</div><div class="cl">Typical @ ' + pad2(CUR_HOUR) + ':00</div></div>' +
+    '<div class="cstat"><div class="cv" style="color:' + pctColor(pct) + '">' + (pct != null ? pct + '%' : '\u2014') + '</div><div class="cl">of ' + site.ff + ' mph free-flow</div></div>' +
+    '<div class="cstat"><div class="cv" style="color:#7fb3ff">' + (vl != null ? vl.toLocaleString('en-GB') : '\u2014') + '</div><div class="cl">Typical veh/hr</div></div>';
+
+  const W = 620, H = 220, PL = 38, PR = 44, PT = 16, PB = 28;
+  const CW = W - PL - PR, CH = H - PT - PB;
+  const maxSpd = Math.max(75, site.ff + 5, ...speeds.filter(x => x != null));
+  const maxVol = Math.max(500, ...vols.filter(x => x != null));
+  const xOf = hr => PL + (hr + 0.5) * (CW / 24);
+  const ySpd = v => PT + CH - (v / maxSpd) * CH;
+  const yVol = v => PT + CH - (v / maxVol) * (CH * 0.85);
+  const barW = (CW / 24) * 0.64;
+
+  let svg = '<svg class="chart-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="24 hour typical speed and volume chart">';
+
+  for (const g of [0, 20, 40, 60, 70]) {
+    if (g > maxSpd) continue;
+    const y = ySpd(g).toFixed(1);
+    svg += '<line x1="' + PL + '" y1="' + y + '" x2="' + (W - PR) + '" y2="' + y + '" stroke="#1b2735" stroke-width="1"/>';
+    svg += '<text x="' + (PL - 6) + '" y="' + (+y + 4).toFixed(1) + '" text-anchor="end" fill="#8a98b3" font-size="10">' + g + '</text>';
+  }
+  svg += '<text x="8" y="' + (PT - 3) + '" fill="#9fb0c0" font-size="10" font-weight="600">mph</text>';
+  svg += '<text x="' + (W - PR + 4) + '" y="' + (PT - 3) + '" fill="#7fb3ff" font-size="10" font-weight="600">veh/h</text>';
+  svg += '<text x="' + (W - PR + 5) + '" y="' + (yVol(maxVol) + 4).toFixed(1) + '" fill="#7fb3ff" font-size="10">' + (Math.round(maxVol / 100) * 100) + '</text>';
+  svg += '<text x="' + (W - PR + 5) + '" y="' + (yVol(maxVol / 2) + 4).toFixed(1) + '" fill="#7fb3ff" font-size="10">' + (Math.round(maxVol / 200) * 100) + '</text>';
+
+  const yff = ySpd(site.ff).toFixed(1);
+  svg += '<line x1="' + PL + '" y1="' + yff + '" x2="' + (W - PR) + '" y2="' + yff + '" stroke="#4b74a3" stroke-width="1.2" stroke-dasharray="4,4"/>';
+
+  const selX = (PL + CUR_HOUR * (CW / 24)).toFixed(1);
+  svg += '<rect x="' + selX + '" y="' + PT + '" width="' + (CW / 24).toFixed(1) + '" height="' + CH + '" fill="rgba(255,176,0,0.14)"/>';
+
+  for (let hr = 0; hr < 24; hr++) {
+    const v = vols[hr];
+    if (v == null) continue;
+    const bx = (xOf(hr) - barW / 2).toFixed(1);
+    const by = yVol(v).toFixed(1);
+    const bh = (PT + CH - yVol(v)).toFixed(1);
+    svg += '<rect x="' + bx + '" y="' + by + '" width="' + barW.toFixed(1) + '" height="' + bh + '" rx="2" fill="rgba(127,179,255,0.28)"/>';
+  }
+
+  let prev = null;
+  for (let hr = 0; hr < 24; hr++) {
+    const v = speeds[hr];
+    if (v == null) { prev = null; continue; }
+    const x = xOf(hr), y = ySpd(v);
+    if (prev) {
+      svg += '<line x1="' + prev.x.toFixed(1) + '" y1="' + prev.y.toFixed(1) + '" x2="' + x.toFixed(1) + '" y2="' + y.toFixed(1) + '" stroke="#e6edf3" stroke-width="2" stroke-opacity="0.85"/>';
+    }
+    prev = { x, y };
+  }
+
+  for (let hr = 0; hr < 24; hr++) {
+    const v = speeds[hr];
+    if (v != null) {
+      const p = site.ff > 0 ? Math.round(100 * v / site.ff) : null;
+      const isCur = hr === CUR_HOUR;
+      svg += '<circle cx="' + xOf(hr).toFixed(1) + '" cy="' + ySpd(v).toFixed(1) + '" r="' + (isCur ? 5.5 : 3.5) + '" fill="' + pctColor(p) + '" stroke="' + (isCur ? '#fff' : '#0b0f14') + '" stroke-width="' + (isCur ? 2 : 1) + '"/>';
+    }
+    if (hr % 3 === 0) {
+      svg += '<text x="' + xOf(hr).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle" fill="#9fb0c0" font-size="10">' + pad2(hr) + '</text>';
+    }
+    const hx = (PL + hr * (CW / 24)).toFixed(1);
+    svg += '<rect data-hr="' + hr + '" x="' + hx + '" y="' + PT + '" width="' + (CW / 24).toFixed(1) + '" height="' + CH + '" fill="transparent" style="cursor:pointer"/>';
+  }
+  svg += '</svg>';
+
+  const wrap = $('ch-svg-wrap');
+  wrap.innerHTML = svg;
+  wrap.querySelectorAll('rect[data-hr]').forEach(r => {
+    r.addEventListener('click', () => {
+      CUR_HOUR = parseInt(r.dataset.hr, 10);
+      syncControlUI();
+      renderMarkers(false);
+    });
+  });
+}
+
+$('btn-all-roads').addEventListener('click', () => showLanding(true));
+$('day-pills').querySelectorAll('.pill').forEach(b => {
+  b.addEventListener('click', () => {
+    CUR_DAY = b.dataset.day;
+    syncControlUI();
+    renderMarkers(false);
+  });
+});
+$('hr-slider').addEventListener('input', e => {
+  CUR_HOUR = parseInt(e.target.value, 10);
+  syncControlUI();
+  renderMarkers(false);
+});
+$('hr-minus').addEventListener('click', () => {
+  CUR_HOUR = (CUR_HOUR + 23) % 24;
+  syncControlUI();
+  renderMarkers(false);
+});
+$('hr-plus').addEventListener('click', () => {
+  CUR_HOUR = (CUR_HOUR + 1) % 24;
+  syncControlUI();
+  renderMarkers(false);
+});
+document.querySelectorAll('.qbtn[data-hr]').forEach(b => {
+  b.addEventListener('click', () => {
+    CUR_HOUR = parseInt(b.dataset.hr, 10);
+    syncControlUI();
+    renderMarkers(false);
+  });
+});
+$('hr-now').addEventListener('click', () => {
+  const n = londonNow();
+  CUR_DAY = n.day;
+  CUR_HOUR = n.hr;
+  syncControlUI();
+  renderMarkers(false);
+});
+
+window.addEventListener('hashchange', () => {
+  if (!INDEX) return;
+  const h = location.hash;
+  if (h && h.length > 1) openRoad(h, false);
+  else showLanding(false);
+});
+
+// Expose a helper for automated verification if needed
+window.__typicalSelectFirstSite = () => {
+  if (CUR_ROAD && CUR_ROAD.sites && CUR_ROAD.sites.length) {
+    selectSite(CUR_ROAD.sites[Math.floor(CUR_ROAD.sites.length / 2)]);
+    return true;
+  }
+  return false;
+};
+
+(async function init() {
+  const now = londonNow();
+  CUR_DAY = now.day;
+  CUR_HOUR = now.hr;
+  try {
+    const res = await fetch('data/roads_index.json?' + Math.floor(Date.now() / 60000));
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    INDEX = await res.json();
+    const wStart = fmtDate(INDEX.window_start);
+    const wEnd = fmtDate(INDEX.window_end);
+    $('subtitle').textContent = INDEX.roads.length + ' South East roads \u00b7 ' + INDEX.total_sites.toLocaleString('en-GB') + ' sensor sites \u00b7 ' + wStart + ' \u2013 ' + wEnd + ' (' + INDEX.weeks + ' weeks)';
+    $('footer-window').textContent = 'Data window: ' + wStart + ' \u2013 ' + wEnd + ' (' + INDEX.weeks + ' weeks; latest WebTRIS data available ' + fmtDate(INDEX.latest_api_date) + '). Speed thresholds: green \u226585%, amber 65\u201384%, red 45\u201364%, dark red <45% of each site\u2019s normal free-flow speed.';
+    renderLanding();
+
+    const params = new URLSearchParams(location.search);
+    const initial = params.get('road') || location.hash;
+    if (initial && findRoadEntry(initial)) {
+      await openRoad(initial, false);
+    }
+  } catch (e) {
+    $('subtitle').innerHTML = '<div class="err">Could not load typical traffic data (' + esc(e) + ').</div>';
+  }
+})();
+</script>
+</body>
+</html>
