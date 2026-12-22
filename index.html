@@ -65,17 +65,30 @@ li.signinfo{position:relative;padding-right:46px;min-height:42px}li.signinfo>.in
 .infopanel dl{display:grid;grid-template-columns:minmax(110px,34%) 1fr;gap:3px 10px;margin:0}
 .infopanel dt{color:#9fb0c0}.infopanel dd{margin:0;color:#e6edf3;overflow-wrap:anywhere}
 .cambar+.infopanel{margin-top:8px}
+.wxcard{cursor:pointer;min-height:42px;-webkit-tap-highlight-color:rgba(127,179,255,.25)}.wxcard:hover,.wxcard:focus-visible{border-color:#4b74a3;outline:none}
+.wxmodal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.62);display:flex;align-items:flex-end;justify-content:center}.wxmodal[hidden]{display:none}
+.wxbox{background:#0e1620;border:1px solid #2b3d52;border-radius:14px 14px 0 0;width:100%;max-width:560px;max-height:88vh;overflow:auto;padding:10px 14px 18px;font-size:13.5px}
+@media(min-width:621px){.wxmodal{align-items:center}.wxbox{border-radius:14px}}
+.wxbox .wxhd{display:flex;align-items:center;justify-content:space-between;gap:8px}.wxbox h3{margin:0;font-size:16px;color:#e6edf3}
+.wxclose{min-width:42px;min-height:42px;border:1px solid #26384d;border-radius:8px;background:#15212f;color:#e6edf3;font-size:22px;line-height:1;cursor:pointer}
+.wxbox dl{display:grid;grid-template-columns:minmax(110px,38%) 1fr;gap:4px 10px;margin:8px 0}.wxbox dt{color:#9fb0c0}.wxbox dd{margin:0;overflow-wrap:anywhere}
+.wxraw{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;background:#050a10;border:1px solid #223040;border-radius:6px;padding:6px 8px;overflow-wrap:anywhere;margin:4px 0 8px}
+.wxtr{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums;margin:4px 0 10px}.wxtr th,.wxtr td{text-align:left;padding:3px 6px;border-bottom:1px solid #1b2735}.wxtr th{color:#9fb0c0;font-weight:600}
+.wxbox a.cambtn{margin-top:4px}
+.tile{display:block;color:inherit;text-decoration:none;min-height:42px;cursor:pointer;-webkit-tap-highlight-color:rgba(127,179,255,.25)}.tile:hover,.tile:focus-visible{border-color:#4b74a3;outline:none}
+h2[id]{scroll-margin-top:10px}html{scroll-behavior:smooth}
+
 </style></head><!-- Traffic sign images: Crown copyright, Open Government Licence, via Wikimedia Commons (UK traffic signs 7001 road works, 584 queues likely, 562 other danger, 616 no entry). -->
 <body><div class="wrap">
 <h1>South East Region Sitrep</h1>
 <div class="sub" id="upd">Loading&hellip;</div>
 <div class="tiles" id="tiles"></div>
 <div id="preshift"></div>
-<h2>Lane closures</h2><div id="lanes"></div>
-<h2>Traffic incidents (TomTom)</h2><div id="inc"></div>
+<h2 id="sec-lanes">Lane closures</h2><div id="lanes"></div>
+<h2 id="sec-inc">Traffic incidents (TomTom)</h2><div id="inc"></div>
 <div id="planned"></div>
-<h2>Signs set now</h2><div id="signs"></div>
-<h2>Speed restrictions</h2><div id="speed"></div>
+<h2 id="sec-signs">Signs set now</h2><div id="signs"></div>
+<h2 id="sec-speed">Speed restrictions</h2><div id="speed"></div>
 <h2>@HighwaysSEAST on X</h2>
 <div><a class="xlink" href="https://x.com/HighwaysSEAST" target="_blank" rel="noopener noreferrer">Open @HighwaysSEAST on X &rarr;</a></div>
 <h2 id="shuffle">Shuffle Sheets</h2>
@@ -309,6 +322,24 @@ function renderPre(D){
   if(!fl)c.appendChild(el('p','none','Environment Agency flood warnings unavailable right now.'));
   if(fl&&(P.floods.alerts||[]).length){const n=P.floods.alerts.length;c.appendChild(el('div','src2','Also '+n+' flood alert'+(n>1?'s':'')+' (early notice, lower level): '+P.floods.alerts.slice(0,6).map(a=>a.name).join('; ')+(n>6?'; and '+(n-6)+' more':'')))}
   c.appendChild(el('div','src2','Met Office National Severe Weather Warnings (London and South East England); Environment Agency flood warnings for the South East counties. Open Government Licence.'))}
+ const WX_FC={"Manston":["Ramsgate","https://weather.metoffice.gov.uk/forecast/u11h033dz"],"Lydd Airport":["Lydd","https://weather.metoffice.gov.uk/forecast/u109uek7n"],"Kenley":["Kenley","https://weather.metoffice.gov.uk/forecast/gcpgvz4pg"],"Charlwood":["Charlwood","https://weather.metoffice.gov.uk/forecast/gcpg4bkcs"],"Herstmonceux":["Herstmonceux","https://weather.metoffice.gov.uk/forecast/u101x25cv"],"Thorney Island":["Emsworth","https://weather.metoffice.gov.uk/forecast/gcp368kvp"],"Odiham":["Odiham","https://weather.metoffice.gov.uk/forecast/gcp7dd7d2"],"Middle Wallop":["Middle Wallop","https://weather.metoffice.gov.uk/forecast/gcnfuqdjn"],"Lydd (SE coast)":["Lydd","https://weather.metoffice.gov.uk/forecast/u109uek7n"]};
+ function wxOpen(s){let m=document.getElementById('wxmodal');if(!m){m=el('div','wxmodal');m.id='wxmodal';m.hidden=true;m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.addEventListener('click',e=>{if(e.target===m)wxClose()});document.addEventListener('keydown',e=>{if(e.key==='Escape')wxClose()});document.body.appendChild(m)}
+  m.innerHTML='';const b=el('div','wxbox');const hd=el('div','wxhd');hd.appendChild(el('h3',null,s.station+' · '+s.county));const cx=el('button','wxclose','×');cx.setAttribute('aria-label','Close');cx.onclick=wxClose;hd.appendChild(cx);b.appendChild(hd);
+  const ok=v=>v!=null&&v!==''&&v!=='unavailable';const dl=el('dl');const add=(k,v)=>{if(!ok(v))return;dl.appendChild(el('dt',null,k));dl.appendChild(el('dd',null,String(v)))};
+  add('Observed',s.obs_time?fmt(s.obs_time,{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' UK time':null);
+  add('Weather',s.present_wx||s.cond_label);
+  add('Temperature',ok(s.temp_exact)?(+s.temp_exact).toFixed(1)+'°C':(ok(s.temp_c)?s.temp_c+'°C':null));
+  add('Dew point',ok(s.dew_c)?(+s.dew_c).toFixed(1)+'°C':null);add('Humidity',ok(s.humidity)?s.humidity+'%':null);
+  add('Wind',ok(s.wind_mph)?s.wind_mph+' mph'+(s.wind_dir?' from '+s.wind_dir:'')+(ok(s.wind_deg)?' ('+s.wind_deg+'°)':''):null);
+  add('Gusts',ok(s.gust_mph)?s.gust_mph+' mph':null);add('Visibility',wxVis(s.vis_m).replace(/^Vis /,'')||null);
+  add('Cloud',s.clouds);add('Pressure',ok(s.pressure_hpa)?s.pressure_hpa+' hPa'+(s.pressure_tendency?', '+s.pressure_tendency.toLowerCase():''):null);
+  b.appendChild(dl);
+  if(s.raw_metar){b.appendChild(el('div','src2','Raw METAR'));b.appendChild(el('div','wxraw',s.raw_metar))}
+  const tr=(s.trend||[]).filter(x=>x&&x.t);if(tr.length>1){b.appendChild(el('div','src2','Recent readings'));const t=el('table','wxtr');t.innerHTML='<tr><th>Time</th><th>Temp</th><th>Wind</th><th>Gust</th><th>Vis</th></tr>';tr.forEach(x=>{const r=el('tr');[fmt(x.t,{hour:'2-digit',minute:'2-digit'}),ok(x.temp_c)?Math.round(x.temp_c)+'°C':'',ok(x.wind_mph)?x.wind_mph+' mph':'',ok(x.gust_mph)?x.gust_mph+' mph':'',wxVis(x.vis_m).replace(/^Vis /,'')].forEach(v=>r.appendChild(el('td',null,v)));t.appendChild(r)});b.appendChild(t)}
+  const fc=WX_FC[s.station];if(fc){const a=el('a','cambtn');a.href=fc[1];a.target='_blank';a.rel='noopener noreferrer';a.textContent='Full Met Office forecast ('+fc[0]+') ↗';b.appendChild(a)}
+  m.appendChild(b);m.hidden=false;document.body.style.overflow='hidden';cx.focus()}
+ function wxClose(){const m=document.getElementById('wxmodal');if(m){m.hidden=true;document.body.style.overflow=''}}
+
  // 2b. live county weather readings (headline cards, 4-up desktop / 2 columns on phone)
  {const sec=el('div','wxsec');const h=el('h3',null,'Live weather readings');h.appendChild(el('span','pn2','  Kent, Surrey, Sussex & Hampshire'));sec.appendChild(h);
   const wo=P.weather_obs;
@@ -334,6 +365,7 @@ function renderPre(D){
     card.appendChild(el('div','wxmeta',wind));
     if(vis)card.appendChild(el('div','wxmeta',vis));
     card.appendChild(el('div','wxst',s.station+(isStale&&obsShort?' · '+obsShort:'')));
+    card.tabIndex=0;card.setAttribute('role','button');card.setAttribute('aria-label',s.station+' weather details');card.onclick=()=>wxOpen(s);card.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();wxOpen(s)}};
     grid.appendChild(card);
    });
    sec.appendChild(grid);
@@ -390,7 +422,7 @@ function unplannedFirst(a,isP){return a.map((x,n)=>[x,n]).sort((p,q)=>(isP(p[0])
 function render(D){
  INFO_D=D;
  $('upd').textContent='Data last changed '+fmt(D.updated_at,{weekday:'short',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})+' (UK time). Checked about every 5 minutes.';
- const C=D.counts,t=$('tiles');[['Signs set',C.signs],['Speed restrictions',C.speed],['TomTom incidents',C.incidents],['Journey-time signs',C.journey_signs],['Lane closures',C.lanes==null?(D.lanes||[]).length:C.lanes]].forEach(([l,v])=>{const x=el('div','tile');x.appendChild(el('div','v',v));x.appendChild(el('div','l',l));t.appendChild(x)});
+ const C=D.counts,t=$('tiles');[['Signs set',C.signs,'sec-signs'],['Speed restrictions',C.speed,'sec-speed'],['TomTom incidents',C.incidents,'sec-inc'],['Journey-time signs',C.journey_signs,'sec-signs'],['Lane closures',C.lanes==null?(D.lanes||[]).length:C.lanes,'sec-lanes']].forEach(([l,v,id])=>{const x=el('a','tile');x.href='#'+id;x.onclick=e=>{const g=document.getElementById(id);if(g){e.preventDefault();g.scrollIntoView({behavior:'smooth',block:'start'});history.replaceState(null,'','#'+id)}};x.appendChild(el('div','v',v));x.appendChild(el('div','l',l));t.appendChild(x)});
  try{renderPre(D)}catch(e){$('preshift').appendChild(el('p','none','Pre-shift snapshot could not be shown ('+e+').'))}
  const L=$('lanes'),LN=unplannedFirst(D.lanes||[],x=>x.src=='NH'?!!x.planned:ttPlanned(x));if(!LN.length)L.appendChild(el('p','none',(D.status.closures||'ok')=='ok'?'No lane or road closures reported in scope.':'National Highways closures unavailable right now.'));
  else{const u=el('ul','l');LN.forEach(x=>{const li=el('li',x.full?'closure':x.planned?'minor':'major');const top=el('div');

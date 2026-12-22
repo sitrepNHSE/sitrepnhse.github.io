@@ -126,7 +126,7 @@ WX_STATIONS = [
     ("Sussex", "Shoreham", "EGKA", 50.836, -0.294),
     ("Hampshire", "Odiham", "EGVO", 51.239, -0.945),
 ]
-WX_URL = "https://aviationweather.gov/api/data/metar?ids=" + ",".join(s[2] for s in WX_STATIONS) + "&format=json"
+WX_URL = "https://aviationweather.gov/api/data/metar?ids=" + ",".join(s[2] for s in WX_STATIONS) + "&format=json&hours=6"
 COMPASS8 = ("N", "NE", "E", "SE", "S", "SW", "W", "NW")
 
 
@@ -204,12 +204,31 @@ def _derive_condition(wx_str, clouds, vis_m, raw_ob, daylight):
     return "cloudy", "Cloudy"
 
 
+def _rh(t, d):
+    import math
+    if not isinstance(t, (int, float)) or not isinstance(d, (int, float)):
+        return None
+    f = lambda x: math.exp(17.625 * x / (243.04 + x))
+    return max(0, min(100, round(100 * f(d) / f(t))))
+
+
+def _dew(t, rh):
+    import math
+    if not isinstance(t, (int, float)) or not isinstance(rh, (int, float)) or rh <= 0:
+        return None
+    a = math.log(rh / 100.0) + 17.625 * t / (243.04 + t)
+    return round(243.04 * a / (17.625 - a), 1)
+
+
 def metar_weather_obs(now):
     """Official airfield METAR observations (aviationweather.gov, keyless, updated every 30 min), one per SE county."""
     rows = json.loads(http_get(WX_URL, timeout=15))
-    by_id = {}
+    by_id, hist_by_id = {}, {}
+    rows.sort(key=lambda x: -(x.get("obsTime") or 0))
     for m in rows:
         cid = (m.get("icaoId") or "").upper()
+        if cid:
+            hist_by_id.setdefault(cid, []).append(m)
         if cid and cid not in by_id:
             by_id[cid] = m
     stations = []
@@ -254,6 +273,21 @@ def metar_weather_obs(now):
             "cond_label": cond_label,
             "obs_time": obs_iso,
             "stale": stale,
+            "dew_c": m.get("dewp") if isinstance(m.get("dewp"), (int, float)) else None,
+            "humidity": _rh(temp, m.get("dewp")),
+            "pressure_hpa": round(m["altim"]) if isinstance(m.get("altim"), (int, float)) else None,
+            "wind_deg": wdir if isinstance(wdir, (int, float)) else None,
+            "clouds": ", ".join("%s %d ft" % (c.get("cover"), c.get("base")) for c in (m.get("clouds") or [])
+                                if isinstance(c, dict) and c.get("cover") and isinstance(c.get("base"), (int, float))) or None,
+            "present_wx": m.get("wxString") or None,
+            "raw_metar": m.get("rawOb") or None,
+            "trend": [{"t": iso(dt.datetime.fromtimestamp(h["obsTime"], tz=UTC)),
+                       "temp_c": h.get("temp"),
+                       "wind_mph": round(h["wspd"] * 1.15078) if isinstance(h.get("wspd"), (int, float)) else None,
+                       "gust_mph": round(h["wgst"] * 1.15078) if isinstance(h.get("wgst"), (int, float)) else None,
+                       "vis_m": _parse_vis_m(h.get("rawOb"), h.get("visib"))}
+                      for h in (hist_by_id.get(icao) or []) if isinstance(h.get("obsTime"), (int, float))]
+                      [:6],
         })
     if all(s.get("missing") for s in stations):
         raise RuntimeError("no METAR stations returned")
@@ -358,6 +392,18 @@ def metoffice_obs(now):
                 "cond": cond, "cond_label": cond_label,
                 "obs_time": iso(obs_dt),
                 "stale": (now - obs_dt).total_seconds() > 3 * 3600,
+                "temp_exact": r["temperature"],
+                "humidity": r.get("humidity") if isinstance(r.get("humidity"), (int, float)) else None,
+                "dew_c": _dew(r["temperature"], r.get("humidity")),
+                "pressure_hpa": r.get("mslp") if isinstance(r.get("mslp"), (int, float)) else None,
+                "pressure_tendency": {"R": "Rising", "F": "Falling", "S": "Steady"}.get(r.get("pressure_tendency")),
+                "present_wx": cond_label or None,
+                "trend": [{"t": iso(dt.datetime.fromisoformat(x["datetime"].replace("Z", "+00:00"))),
+                           "temp_c": x.get("temperature"),
+                           "wind_mph": round(x["wind_speed"] * MS_TO_MPH) if isinstance(x.get("wind_speed"), (int, float)) else None,
+                           "gust_mph": round(x["wind_gust"] * MS_TO_MPH) if isinstance(x.get("wind_gust"), (int, float)) else None,
+                           "vis_m": int(round(x["visibility"])) if isinstance(x.get("visibility"), (int, float)) else None}
+                          for x in reversed(rows[-6:])],
             })
         except BaseException as ex:
             errors.append("%s: %s" % (label, type(ex).__name__))
