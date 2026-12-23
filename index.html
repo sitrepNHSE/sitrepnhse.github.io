@@ -109,24 +109,26 @@ li.hasthumb .cambar .infobtn{float:none;margin:0 0 0 auto;width:42px;height:42px
 .camthumb-badge{position:absolute;left:4px;bottom:4px;background:rgba(11,15,20,.82);color:#e6edf3;font-size:9.5px;font-weight:700;line-height:1;padding:2px 4px;border-radius:3px;letter-spacing:.02em}
 .camthumb-cap{margin-top:3px;font-size:10.5px;line-height:1.25;color:#9fb0c0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-/* SE Travel Breaking-News Ticker (Battenberg yellow & black) */
+/* SE Travel Breaking-News Ticker (Battenberg yellow & black, iOS Safari hardened) */
 #ticker{margin:10px 0 8px}
 #ticker:empty{display:none;margin:0}
 .tk-wrap{display:flex;align-items:stretch;min-height:44px;background:#0a0a0a;border:2px solid #ffd400;border-radius:8px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.45)}
 .tk-batten{flex:0 0 12px;width:12px;background-image:conic-gradient(#ffd400 90deg,#0a0a0a 90deg 180deg,#ffd400 180deg 270deg,#0a0a0a 270deg);background-size:12px 12px}
 .tk-badge{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;padding:0 10px;min-height:42px;background:#ffd400;color:#0a0a0a;font-size:12px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;border:0;cursor:pointer;font-family:inherit;white-space:nowrap;-webkit-tap-highlight-color:rgba(0,0,0,.2)}
-.tk-dot{width:7px;height:7px;border-radius:50%;background:#dc2626;flex:0 0 auto;animation:tkpulse 1.6s ease-in-out infinite}
-.tk-wrap.paused .tk-dot{animation:none;background:#0a0a0a;opacity:.55}
+.tk-dot{width:7px;height:7px;border-radius:50%;background:#dc2626;flex:0 0 auto;-webkit-animation:tkpulse 1.6s ease-in-out infinite;animation:tkpulse 1.6s ease-in-out infinite}
+.tk-wrap.paused .tk-dot{-webkit-animation:none;animation:none;background:#0a0a0a;opacity:.55}
+@-webkit-keyframes tkpulse{0%,100%{opacity:1;-webkit-transform:scale(1)}50%{opacity:.35;-webkit-transform:scale(.85)}}
 @keyframes tkpulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.85)}}
-.tk-view{flex:1 1 auto;min-width:0;overflow:hidden;position:relative;display:flex;align-items:center}
+.tk-view{flex:1 1 auto;min-width:0;overflow:hidden;position:relative;display:block;min-height:42px}
 .tk-view::before,.tk-view::after{content:'';position:absolute;top:0;bottom:0;width:14px;pointer-events:none;z-index:2}
 .tk-view::before{left:0;background:linear-gradient(90deg,#0a0a0a,transparent)}
 .tk-view::after{right:0;background:linear-gradient(270deg,#0a0a0a,transparent)}
-.tk-track{display:inline-flex;align-items:center;white-space:nowrap;will-change:transform;animation:tkscroll var(--tk-dur,28s) linear infinite}
-.tk-wrap.paused .tk-track{animation-play-state:paused}
-@media(hover:hover){.tk-wrap:hover .tk-track{animation-play-state:paused}}
-@keyframes tkscroll{0%{transform:translate3d(0,0,0)}100%{transform:translate3d(-50%,0,0)}}
-.tk-grp{display:inline-flex;align-items:center}
+.tk-track{display:inline-flex;width:max-content;flex-wrap:nowrap;align-items:center;white-space:nowrap;will-change:transform;-webkit-transform:translate3d(0,0,0);transform:translate3d(0,0,0)}
+.tk-wrap.paused .tk-track{-webkit-animation-play-state:paused !important;animation-play-state:paused !important}
+@media(hover:hover) and (pointer:fine){.tk-wrap:hover .tk-track{-webkit-animation-play-state:paused !important;animation-play-state:paused !important}}
+@-webkit-keyframes tkscroll{0%{-webkit-transform:translate3d(0,0,0);transform:translate3d(0,0,0)}100%{-webkit-transform:translate3d(var(--tk-shift,-50%),0,0);transform:translate3d(var(--tk-shift,-50%),0,0)}}
+@keyframes tkscroll{0%{-webkit-transform:translate3d(0,0,0);transform:translate3d(0,0,0)}100%{-webkit-transform:translate3d(var(--tk-shift,-50%),0,0);transform:translate3d(var(--tk-shift,-50%),0,0)}}
+.tk-grp{display:inline-flex;flex:0 0 auto;align-items:center;white-space:nowrap}
 .tk-item{display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:0 12px;color:#fff;text-decoration:none;font-size:13.5px;line-height:1.25;-webkit-tap-highlight-color:rgba(255,212,0,.25)}
 .tk-item:hover,.tk-item:focus-visible{background:rgba(255,212,0,.14);outline:none}
 .tk-item.tail{color:#ffd400;font-weight:600}
@@ -144,7 +146,7 @@ li.hasthumb .cambar .infobtn{float:none;margin:0 0 0 auto;width:42px;height:42px
 .tk-btn{flex:0 0 42px;width:42px;min-height:42px;background:#141414;color:#ffd400;border:0;border-left:1px solid rgba(255,212,0,.35);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;-webkit-tap-highlight-color:rgba(255,212,0,.25)}
 .tk-btn:hover,.tk-btn:focus-visible{background:#222;outline:none}
 @media(max-width:520px){.tk-badge{padding:0 8px;font-size:11px;gap:5px}.tk-item{font-size:13px;padding:0 10px}}
-@media(prefers-reduced-motion:reduce){.tk-dot{animation:none}.tk-track{animation:none}.tk-grp.dup{display:none}.tk-view{overflow-x:auto;-webkit-overflow-scrolling:touch}.tk-btn{display:none}}
+@media(prefers-reduced-motion:reduce){.tk-dot{-webkit-animation:none;animation:none}}
 </style></head><!-- Traffic sign images: Crown copyright, Open Government Licence, via Wikimedia Commons (UK traffic signs 7001 road works, 584 queues likely, 562 other danger, 616 no entry). -->
 <body><div class="wrap">
 <h1>South East Region Sitrep</h1>
@@ -628,7 +630,7 @@ function renderTicker(D,X){
  const raw=nonBbc.concat(xitems,bbc);
  const nowMs=Date.now();
  const live=raw.filter(it=>!it.expires||isNaN(Date.parse(it.expires))||Date.parse(it.expires)>=nowMs);
- if(!live.length)return; // Hide ticker when there are no active items
+ if(!live.length)return;
  const seq=live.concat(TICKER_TAIL);
  const wrap=el('div','tk-wrap');wrap.setAttribute('role','region');wrap.setAttribute('aria-label','South East travel news ticker');
  wrap.appendChild(el('div','tk-batten'));
@@ -637,41 +639,62 @@ function renderTicker(D,X){
  wrap.appendChild(badge);
  const view=el('div','tk-view');
  const track=el('div','tk-track');
- const makeGrp=(dup)=>{
-  const g=el('div',dup?'tk-grp dup':'tk-grp');if(dup)g.setAttribute('aria-hidden','true');
+ const appendSeq=(g,dup)=>{
   seq.forEach(it=>{
    const a=el('a',it.tail?'tk-item tail':'tk-item');a.href=it.url||'#';a.target='_blank';a.rel='noopener noreferrer';
    if(dup)a.tabIndex=-1;
    a.appendChild(el('span','tk-tag '+(it.severity||'info'),it.label||it.source||'NEWS'));
    a.appendChild(el('span','tk-txt',it.text||''));
-   if(it.time){
-    const t=fmt(it.time,{hour:'2-digit',minute:'2-digit'});
-    if(t)a.appendChild(el('span','tk-time',t));
-   }
+   if(it.time){const t=fmt(it.time,{hour:'2-digit',minute:'2-digit'});if(t)a.appendChild(el('span','tk-time',t))}
    g.appendChild(a);
    const sep=el('span','tk-sep','◆');sep.setAttribute('aria-hidden','true');g.appendChild(sep);
   });
-  return g;
  };
- track.appendChild(makeGrp(false));track.appendChild(makeGrp(true));
+ const g1=el('div','tk-grp');appendSeq(g1,false);
+ const g2=el('div','tk-grp dup');g2.setAttribute('aria-hidden','true');
+ track.appendChild(g1);track.appendChild(g2);
  view.appendChild(track);wrap.appendChild(view);
  const ICO_PAUSE='<svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><rect x="3" y="2.5" width="3.5" height="11" rx="1"/><rect x="9.5" y="2.5" width="3.5" height="11" rx="1"/></svg>';
  const ICO_PLAY='<svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11l9.5-5.5z"/></svg>';
  const btn=el('button','tk-btn');btn.type='button';btn.innerHTML=ICO_PAUSE;btn.setAttribute('aria-label','Pause travel ticker');btn.title='Pause ticker';
+ const applyPlayState=(paused)=>{
+  const st=paused?'paused':'running';
+  track.style.webkitAnimationPlayState=st;
+  track.style.animationPlayState=st;
+ };
  const toggle=()=>{
   const p=wrap.classList.toggle('paused');
   btn.innerHTML=p?ICO_PLAY:ICO_PAUSE;
   btn.setAttribute('aria-label',p?'Resume travel ticker':'Pause travel ticker');
   btn.title=p?'Resume ticker':'Pause ticker';
+  applyPlayState(p);
  };
  badge.addEventListener('click',toggle);
  btn.addEventListener('click',toggle);
  wrap.appendChild(btn);
  host.appendChild(wrap);
- requestAnimationFrame(()=>{
-  const half=track.scrollWidth/2;
-  if(half>0)track.style.setProperty('--tk-dur',Math.max(18,Math.round(half/55))+'s');
- });
+ const startScroll=()=>{
+  // Ensure g1 is wider than the viewport so seamless loop never shows a gap even with 1-2 items
+  let safety=0;
+  while(g1.offsetWidth>0&&view.clientWidth>0&&g1.offsetWidth<view.clientWidth+60&&safety<6){appendSeq(g1,true);safety++}
+  g2.innerHTML=g1.innerHTML;
+  g2.querySelectorAll('a').forEach(a=>{a.tabIndex=-1});
+  const w=Math.ceil(g1.getBoundingClientRect().width);
+  if(w<=0)return;
+  const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const pxPerSec=reduced?42:70; // Always scrolls smoothly; gentler pace if iOS Reduce Motion is on
+  const dur=Math.max(8,+(w/pxPerSec).toFixed(2));
+  track.style.setProperty('--tk-shift',(-w)+'px');
+  track.style.webkitAnimation='none';track.style.animation='none';
+  void track.offsetWidth; // Force reflow so WebKit/iOS Safari reliably starts the animation
+  const anim='tkscroll '+dur+'s linear infinite';
+  track.style.webkitAnimation=anim;track.style.animation=anim;
+  applyPlayState(wrap.classList.contains('paused'));
+ };
+ requestAnimationFrame(()=>requestAnimationFrame(startScroll));
+ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(startScroll).catch(()=>{});
+ let rT=0;
+ window.addEventListener('resize',()=>{clearTimeout(rT);rT=setTimeout(startScroll,200)});
 }
 function render(D,X){
  renderTicker(D,X);
