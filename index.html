@@ -102,13 +102,12 @@ li.hasthumb .mapcue{float:none;display:inline-flex;width:auto;height:auto;margin
 li.hasthumb .mapcue svg{width:14px;height:14px}
 li.hasthumb .cambar .infobtn{float:none;margin:0 0 0 auto;width:42px;height:42px;flex:none}
 .camthumb{flex:0 0 112px;width:112px;margin-top:1px}
-.camthumb-btn{display:block;width:112px;padding:0;border:0;background:none;color:inherit;text-align:left;cursor:pointer;font:inherit;-webkit-tap-highlight-color:rgba(127,179,255,.25)}
+.camthumb-btn{display:block;width:112px;padding:0;border:0;background:none;color:inherit;text-align:left;text-decoration:none;cursor:pointer;font:inherit;-webkit-tap-highlight-color:rgba(127,179,255,.25)}
 .camthumb-btn:focus-visible .camthumb-frame{outline:2px solid #7fb3ff;outline-offset:1px}
 .camthumb-frame{position:relative;width:112px;height:63px;border-radius:6px;overflow:hidden;border:1px solid #2b3d52;background:#070b10}
 .camthumb-frame img{width:100%;height:100%;object-fit:cover;display:block}
 .camthumb-badge{position:absolute;left:4px;bottom:4px;background:rgba(11,15,20,.82);color:#e6edf3;font-size:9.5px;font-weight:700;line-height:1;padding:2px 4px;border-radius:3px;letter-spacing:.02em}
 .camthumb-cap{margin-top:3px;font-size:10.5px;line-height:1.25;color:#9fb0c0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cambar.pulse{border-top-color:#4b74a3;background:rgba(75,116,163,.12);border-radius:0 0 6px 6px}
 </style></head><!-- Traffic sign images: Crown copyright, Open Government Licence, via Wikimedia Commons (UK traffic signs 7001 road works, 584 queues likely, 562 other danger, 616 no entry). -->
 <body><div class="wrap">
 <h1>South East Region Sitrep</h1>
@@ -257,11 +256,13 @@ function addCamThumb(li,o){
  const row=el('div','camrow');
  li.insertBefore(row,a);row.appendChild(a);
  const box=el('div','camthumb');
- const btn=document.createElement('button');btn.type='button';btn.className='camthumb-btn';
+ const btn=document.createElement('a');btn.className='camthumb-btn';
+ btn.href='https://public.highwaystrafficcameras.co.uk/cctvpublicaccess/html/'+c[0]+'.html';
+ btn.target='_blank';btn.rel='noopener noreferrer';
  const loc=[c[1],c[2]].filter(Boolean).join(' ');
  const sd=shortDir(c[3]);
  const capTxt=loc+(sd?' · '+sd:'');
- btn.title='Nearest camera: '+capTxt+' ('+camDist(r.near[0])+') — tap for camera strip';
+ btn.title='Open nearest camera: '+capTxt+' ('+camDist(r.near[0])+')';
  btn.setAttribute('aria-label',btn.title);
  const frame=el('div','camthumb-frame');
  const img=document.createElement('img');
@@ -272,11 +273,7 @@ function addCamThumb(li,o){
  frame.appendChild(el('span','camthumb-badge','Nearest · '+camDist(r.near[0])));
  btn.appendChild(frame);
  btn.appendChild(el('div','camthumb-cap',capTxt));
- btn.addEventListener('click',e=>{
-  e.preventDefault();e.stopPropagation();
-  const bar=li.querySelector(':scope > .cambar');
-  if(bar){bar.hidden=false;bar.classList.add('pulse');bar.scrollIntoView({behavior:'smooth',block:'nearest'});setTimeout(()=>bar.classList.remove('pulse'),1200)}
- });
+ btn.addEventListener('click',e=>e.stopPropagation());
  box.appendChild(btn);row.appendChild(box);
  li.classList.add('hasthumb');
  const ib=a.querySelector('.infobtn'),bar=li.querySelector(':scope > .cambar');
