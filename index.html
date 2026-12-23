@@ -185,6 +185,7 @@ a.xlink:hover{background:#1d2c3d;border-color:#4b74a3}
 @media (prefers-reduced-motion:reduce){a.cambtn,a.typ-all,a.xlink{transition:none}}
 .fwd::after{content:"";display:inline-block;flex:none;width:.8em;height:.8em;margin-left:.4em;vertical-align:-.06em;background-color:currentColor;opacity:.85;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M3 8h9.5M9 4.5 12.5 8 9 11.5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M3 8h9.5M9 4.5 12.5 8 9 11.5'/%3E%3C/svg%3E") center/contain no-repeat}
 a.xlink.ext,a.xlink.fwd,a.typ-all.ext,a.typ-all.fwd{display:inline-flex;align-items:center}
+.wx-links{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px;width:100%}.wx-links .cambtn{margin:0!important;width:100%;box-sizing:border-box;justify-content:center;text-align:center;min-height:42px;line-height:1.2}
 </style></head><!-- Traffic sign images: Crown copyright, Open Government Licence, via Wikimedia Commons (UK traffic signs 7001 road works, 584 queues likely, 562 other danger, 616 no entry). -->
 <body><div class="wrap">
 <h1>South East Region Sitrep</h1>
@@ -573,9 +574,9 @@ function renderPre(D){
     grid.appendChild(card);
    });
    sec.appendChild(grid);
-   {const a=el('a','cambtn','Ventusky wind gusts');a.href='https://www.ventusky.com/?p=51.05;0.10;7&l=gust';a.target='_blank';a.rel='noopener noreferrer';a.style.marginTop='6px';a.style.marginRight='6px';sec.appendChild(a)}
-   {const a=el('a','cambtn','Met Office SE forecast');a.href='https://weather.metoffice.gov.uk/forecast/regional/se';a.target='_blank';a.rel='noopener noreferrer';a.style.marginTop='6px';a.style.marginRight='6px';sec.appendChild(a)}
-   {const a=el('a','cambtn','Ventusky snow cover');a.href='https://www.ventusky.com/?p=51.05;0.10;7&l=snow';a.target='_blank';a.rel='noopener noreferrer';a.style.marginTop='6px';sec.appendChild(a)}
+   {const row=el('div','wx-links');
+    [['Ventusky wind gusts','https://www.ventusky.com/?p=51.05;0.10;7&l=gust'],['Met Office SE forecast','https://weather.metoffice.gov.uk/forecast/regional/se'],['Ventusky snow cover','https://www.ventusky.com/?p=51.05;0.10;7&l=snow']].forEach(([t,u])=>{const a=el('a','cambtn',t);a.href=u;a.target='_blank';a.rel='noopener noreferrer';row.appendChild(a)});
+    sec.appendChild(row)}
    sec.appendChild(el('div','src2',wo.source=='metar'?'Met Office readings unavailable, showing official airfield METAR observations (aviationweather.gov) instead. Times in UK time.':'Met Office land observations (Weather DataHub), hourly, plus Lydd and Farnborough Airport METARs (aviationweather.gov). Contains Met Office data © Crown copyright. Times in UK time.'));
   }
   root.appendChild(sec)}
