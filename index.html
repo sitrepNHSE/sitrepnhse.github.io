@@ -529,7 +529,8 @@ function renderPre(D){
     grid.appendChild(card);
    });
    sec.appendChild(grid);
-   {const a=el('a','cambtn','Ventusky wind gusts ↗');a.href='https://www.ventusky.com/?p=51.05;0.10;7&l=gust';a.target='_blank';a.rel='noopener noreferrer';a.style.marginTop='6px';sec.appendChild(a)}
+   {const a=el('a','cambtn','Ventusky wind gusts ↗');a.href='https://www.ventusky.com/?p=51.05;0.10;7&l=gust';a.target='_blank';a.rel='noopener noreferrer';a.style.marginTop='6px';a.style.marginRight='6px';sec.appendChild(a)}
+   {const a=el('a','cambtn','Met Office SE forecast ↗');a.href='https://weather.metoffice.gov.uk/forecast/regional/se';a.target='_blank';a.rel='noopener noreferrer';a.style.marginTop='6px';sec.appendChild(a)}
    sec.appendChild(el('div','src2',wo.source=='metar'?'Met Office readings unavailable, showing official airfield METAR observations (aviationweather.gov) instead. Times in UK time.':'Met Office land observations (Weather DataHub), hourly, plus Lydd Airport METAR (aviationweather.gov). Contains Met Office data © Crown copyright. Times in UK time.'));
   }
   root.appendChild(sec)}
