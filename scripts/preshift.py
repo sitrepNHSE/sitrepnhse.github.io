@@ -125,6 +125,7 @@ WX_STATIONS = [
     ("Surrey", "Gatwick (border)", "EGKK", 51.148, -0.190),
     ("Sussex", "Shoreham", "EGKA", 50.836, -0.294),
     ("Hampshire", "Odiham", "EGVO", 51.239, -0.945),
+    ("Surrey", "Farnborough Airport", "EGLF", 51.276, -0.776),
 ]
 WX_URL = "https://aviationweather.gov/api/data/metar?ids=" + ",".join(s[2] for s in WX_STATIONS) + "&format=json&hours=6"
 COMPASS8 = ("N", "NE", "E", "SE", "S", "SW", "W", "NW")
@@ -299,7 +300,6 @@ def metar_weather_obs(now):
 MO_STATIONS = [
     # county, station name, geohash, lat, lon
     ("Kent", "Manston", "u10und", 51.342, 1.346),
-    ("Surrey", "Kenley", "gcpgvg", 51.303, -0.093),
     ("Surrey", "Charlwood", "gcpffx", 51.150, -0.236),
     ("Sussex", "Herstmonceux", "u101x2", 50.891, 0.324),
     ("Sussex", "Thorney Island", "gcp34f", 50.815, -0.928),
@@ -413,40 +413,48 @@ def metoffice_obs(now):
     return stations, errors
 
 
-LYDD = ("Kent", "Lydd Airport", "EGMD")
+METAR_CARDS = [("Kent", "Lydd Airport", "EGMD"), ("Surrey", "Farnborough Airport", "EGLF")]
 
 
-def _lydd_card(now, prev_stations):
-    """Kent's second card: Lydd Airport METAR (EGMD, free, refreshed every run). Keeps the previous Lydd card if METAR fails."""
-    card = None
+def _metar_cards(now, prev_stations):
+    """Airport METAR cards (free, refreshed every run): Lydd (Kent's second card) and Farnborough (Surrey's first card,
+    covering the M3/A3/west M25 side). Keeps each previous card if METAR fails."""
     try:
         m = metar_weather_obs(now)
-        card = next((dict(x) for x in m.get("stations") or [] if x.get("icao") == "EGMD"), None)
+        got = {x.get("icao"): dict(x) for x in m.get("stations") or []}
     except BaseException:
-        card = None
-    if card is None or card.get("missing"):
-        prev = next((x for x in prev_stations or [] if x.get("icao") == "EGMD" and not x.get("missing")), None)
-        card = dict(prev) if prev else {"county": "Kent", "icao": "EGMD", "missing": True}
-    card["county"], card["station"], card["icao"] = "Kent", "Lydd Airport", "EGMD"
-    card.pop("geohash", None)
-    return card
+        got = {}
+    out = {}
+    for county, label, icao in METAR_CARDS:
+        card = got.get(icao)
+        if card is None or card.get("missing"):
+            prev = next((x for x in prev_stations or [] if x.get("icao") == icao and not x.get("missing")), None)
+            card = dict(prev) if prev else {"county": county, "icao": icao, "missing": True}
+        card["county"], card["station"], card["icao"] = county, label, icao
+        card.pop("geohash", None)
+        out[icao] = card
+    return out
 
 
 def _with_lydd(now, result, prev_stations):
-    """Insert the Lydd Airport card straight after Manston (Kent's first card)."""
+    """Insert Lydd Airport straight after Manston, and Farnborough Airport just before Charlwood (Surrey's first card)."""
     if not isinstance(result, dict) or result.get("source") != "metoffice":
         return result
-    sts = [x for x in result.get("stations") or [] if x.get("icao") != "EGMD" and x.get("geohash") != "u107dp"]
-    lydd = _lydd_card(now, prev_stations)
+    icaos = {c[2] for c in METAR_CARDS}
+    sts = [x for x in result.get("stations") or []
+           if x.get("icao") not in icaos and x.get("geohash") not in ("u107dp", "gcpgvg")]
+    cards = _metar_cards(now, prev_stations)
     idx = next((i for i, x in enumerate(sts) if x.get("geohash") == "u10und"), -1) + 1
-    sts.insert(idx, lydd)
+    sts.insert(idx, cards["EGMD"])
+    idx = next((i for i, x in enumerate(sts) if x.get("geohash") == "gcpffx"), len(sts))
+    sts.insert(idx, cards["EGLF"])
     out = dict(result)
     out["stations"] = sts
     return out
 
 
 def weather_obs(now, old=None):
-    """7 Met Office DataHub land-observation stations plus Lydd Airport METAR (Kent's second card), 2 cards per county.
+    """6 Met Office DataHub land-observation stations plus Lydd and Farnborough Airport METARs, 2 cards per county.
     Met Office data is refreshed at most hourly and cached in data.json; Lydd is refreshed every run.
     Falls back to the 4 airfield METAR cards if the Met Office cannot be read and no recent Met Office cache exists."""
     old = old if isinstance(old, dict) else {}
