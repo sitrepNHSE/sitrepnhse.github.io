@@ -576,7 +576,7 @@ function renderPre(D){
    });
    sec.appendChild(grid);
    {const row=el('div','wx-links');
-    [['Ventusky wind gusts','https://www.ventusky.com/?p=51.05;0.10;7&l=gust'],['Met Office SE forecast','https://weather.metoffice.gov.uk/forecast/regional/se'],['Ventusky snow cover','https://www.ventusky.com/?p=51.05;0.10;7&l=snow'],['Ventusky thunderstorms','https://www.ventusky.com/?p=51.05;0.10;7&l=cape']].forEach(([t,u])=>{const a=el('a','cambtn',t);a.href=u;a.target='_blank';a.rel='noopener noreferrer';row.appendChild(a)});
+    [['Met Office SE forecast','https://weather.metoffice.gov.uk/forecast/regional/se'],['Ventusky wind gusts','https://www.ventusky.com/?p=51.05;0.10;7&l=gust'],['Ventusky snow cover','https://www.ventusky.com/?p=51.05;0.10;7&l=snow'],['Ventusky thunderstorms','https://www.ventusky.com/?p=51.05;0.10;7&l=cape']].forEach(([t,u])=>{const a=el('a','cambtn',t);a.href=u;a.target='_blank';a.rel='noopener noreferrer';row.appendChild(a)});
     sec.appendChild(row)}
    sec.appendChild(el('div','src2',wo.source=='metar'?'Met Office readings unavailable, showing official airfield METAR observations (aviationweather.gov) instead. Times in UK time.':'Met Office land observations (Weather DataHub), hourly, plus Lydd and Farnborough Airport METARs (aviationweather.gov). Contains Met Office data © Crown copyright. Times in UK time.'));
   }
