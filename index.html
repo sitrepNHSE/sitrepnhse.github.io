@@ -825,7 +825,7 @@ function renderTicker(D,X){
   const w=Math.ceil(g1.getBoundingClientRect().width);
   if(w<=0)return;
   const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const pxPerSec=reduced?52:85;
+  const phone=window.matchMedia("(max-width:699px)").matches;const pxPerSec=phone?(reduced?40:60):(reduced?52:85);
   const dur=Math.max(8,+(w/pxPerSec).toFixed(2));
   track.style.setProperty('--tk-shift',(-w)+'px');
   track.style.webkitAnimation='none';track.style.animation='none';
