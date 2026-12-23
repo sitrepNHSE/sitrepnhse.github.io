@@ -15,15 +15,15 @@ li.closure{border-left-color:#ff4b4b}li.closure .tag{background:#ff4b4b;color:#f
 .meta{font-size:12.5px;color:#9fb0c0}.mph{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border:4px solid #e11;border-radius:50%;background:#fff;color:#000;font-weight:800;font-size:15px;margin-right:8px;flex:none}
 li.sp{display:flex;align-items:center}
 .grp{display:flex;gap:14px;align-items:center;margin:8px 0;padding:8px 10px;background:#111923;border:1px solid #223040;border-radius:8px;break-inside:avoid}
-.grp.alert{border-left:4px solid #ff7a59}.pn{flex:0 0 38%;max-width:312px;min-width:0}.gd{flex:1 1 0;min-width:0;font-size:12.5px;color:#b9c6d3}.gd b{color:#e6edf3}
+.grp.alert{border-left:4px solid #ff7a59}.pn{flex:0 0 30%;max-width:250px;min-width:0}.gd{flex:1 1 0;min-width:0;font-size:12.5px;color:#b9c6d3}.gd b{color:#e6edf3}
 .gd ul{margin:4px 0 0;padding-left:16px}.gd li{margin:1px 0}.gd li.camh{margin:2px 0 8px}.gd li .cambar{margin:3px 0 0;padding-top:3px;border-top:0;gap:6px}.gd li a.cambtn{padding:0 8px;font-size:12px;background:#121d2a}
-.vms{background:linear-gradient(#3a3d42,#23262a);border-radius:8px;padding:8px 8px 10px;border:1px solid #4a4e55;box-shadow:0 2px 0 #111,inset 0 1px 0 rgba(255,255,255,.08);container-type:inline-size}
-.vms .face{background-color:#050505;border-radius:4px;border:2px solid #0d0d0d;padding:10px 8px;background-image:radial-gradient(rgba(255,176,0,.07) 1px,transparent 1.3px);background-size:6px 6px;display:flex;flex-direction:column;justify-content:center}
+.vms{background:linear-gradient(#3a3d42,#23262a);border-radius:7px;padding:6px 6px 8px;border:1px solid #4a4e55;box-shadow:0 2px 0 #111,inset 0 1px 0 rgba(255,255,255,.08);container-type:inline-size}
+.vms .face{background-color:#050505;border-radius:4px;border:2px solid #0d0d0d;padding:8px 6px;background-image:radial-gradient(rgba(255,176,0,.07) 1px,transparent 1.3px);background-size:6px 6px;display:flex;flex-direction:column;justify-content:center}
 .vms .ln{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Courier New',monospace;font-weight:700;line-height:1.3;text-align:center;white-space:pre;letter-spacing:.06em;color:#ffb000;text-shadow:none;min-height:1.3em;overflow:hidden}
-.grp.jt .pn{flex-basis:26%;max-width:190px}.grp.jt .vms{padding:4px 4px 5px;border-radius:6px}.grp.jt .face{padding:4px 5px}
+.grp.jt .pn{flex-basis:21%;max-width:152px}.grp.jt .vms{padding:3px 3px 4px;border-radius:5px}.grp.jt .face{padding:3px 4px}
 details summary{cursor:pointer;color:#9fb0c0;margin:14px 0 4px}
 .xp{background:#111923;border:1px solid #223040;border-radius:8px;padding:8px 10px;margin:6px 0}.xp .xt{white-space:pre-wrap;overflow-wrap:anywhere;margin:3px 0 4px}.xp .xh{font-size:12.5px;color:#9fb0c0}.xp a{font-size:13px}
-@media(max-width:620px){.tiles{gap:4px}.tile{padding:5px 5px}.tile .v{font-size:18px}.tile .l{font-size:10px;line-height:1.2}.grp{flex-direction:column;align-items:stretch}.pn{flex-basis:auto;width:82%;max-width:285px}.grp.jt .pn{flex-basis:auto;width:82%;max-width:215px}}
+@media(max-width:620px){.tiles{gap:4px}.tile{padding:5px 5px}.tile .v{font-size:18px}.tile .l{font-size:10px;line-height:1.2}.grp{flex-direction:column;align-items:stretch}.pn{flex-basis:auto;width:65%;max-width:224px}.grp.jt .pn{flex-basis:auto;width:56%;max-width:172px}}
 .mapcue{float:right;display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;margin:-8px 0 -8px 2px;color:#7fb3ff}.mapcue svg{width:20px;height:20px;display:block;fill:currentColor}
 li>a.tt{display:block;color:inherit;text-decoration:none;margin:-7px -10px;padding:7px 10px;border-radius:8px;-webkit-tap-highlight-color:rgba(127,179,255,.25);cursor:pointer}
 li>a.tt:hover,li>a.tt:focus-visible{background:#17222e;outline:none}li>a.tt:hover .mapcue{text-decoration:underline}
@@ -141,8 +141,8 @@ function rk(r){const m=/^([MA])(\d+)/.exec(r||'');return[m&&m[1]=='M'?0:1,m?+m[2
 function cmp(a,b){const x=rk(a),y=rk(b);return x[0]-y[0]||x[1]-y[1]||(x[2]<y[2]?-1:1)}
 function face(lines,size){ // same renderer as export_snapshot.py vms_face (fit_panel), no glow
  const m=/(\d+)x(\d+)/.exec(size||'');const rows=Math.max(m?+m[1]:0,lines.length,2);const cols=Math.max(m?+m[2]:0,...lines.map(l=>l.length),1);
- const fs='min(21px,'+Math.max(20,100/(cols*0.66)-7).toFixed(2)+'cqw)';
- const v=el('div','vms'),f=el('div','face');f.style.minHeight=rows*24+'px';
+ const fs='clamp(12.5px,'+(100/(cols*0.68)).toFixed(2)+'cqw,16.5px)';
+ const v=el('div','vms'),f=el('div','face');f.style.minHeight=rows*19+'px';
  for(let i=0;i<rows;i++){const l=el('div','ln',lines[i]||'\u00a0');l.style.fontSize=fs;f.appendChild(l)}
  v.appendChild(f);return v}
 function groups(signs){const g=new Map();for(const s of signs){const k=s.road+'|'+s.lines.join('/');if(!g.has(k))g.set(k,{road:s.road,lines:s.lines,size:s.size,sig:s.sig,list:[]});g.get(k).list.push(s)}return[...g.values()]}
