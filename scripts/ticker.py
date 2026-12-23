@@ -187,10 +187,51 @@ def _format_nh_closure(c):
     return _clean(text, 140)
 
 
+def _format_nh_lane(c):
+    """Format an unplanned NH lane closure like 'M25 J5–6 clockwise: 2 lanes closed – collision'."""
+    road = (c.get("road") or "").strip()
+    direction = (c.get("direction") or "").strip()
+    loc = (c.get("location") or "").strip()
+    loc_short = loc.split(";")[0].strip() if loc else ""
+    m = re.match(
+        r"^(" + re.escape(road) + r")\s+([a-z-]+bound|clockwise|anti-clockwise)\s+between\s+(J\w+)\s+and\s+(J\w+)$",
+        loc_short,
+        re.I,
+    ) if road else None
+    if m:
+        head = "%s %s–%s %s" % (m.group(1), m.group(3), m.group(4), m.group(2).lower())
+    elif loc_short:
+        prefix = "" if (road and loc_short.upper().startswith(road.upper())) else (road + " " if road else "")
+        dir_part = (" " + direction) if (direction and direction.lower() not in loc_short.lower()) else ""
+        head = "%s%s%s" % (prefix, loc_short, dir_part)
+    else:
+        head = ("%s %s" % (road, direction)).strip()
+
+    raw_lanes = c.get("lanes") or []
+    car_lanes = [l for l in raw_lanes if "lane" in l.lower()]
+    if len(car_lanes) == 1:
+        lane_txt = "%s closed" % car_lanes[0]
+    elif len(car_lanes) > 1:
+        lane_txt = "%d lanes closed" % len(car_lanes)
+    else:
+        lane_txt = "lane closed"
+
+    reason = (c.get("reason") or "").strip()
+    if reason.lower().startswith("set from roadside"):
+        reason = ""
+    base = "%s: %s" % (head, lane_txt)
+    text = ("%s – %s" % (base, reason)) if reason else base
+    return _clean(text, 140)
+
+
 def _nh_items(nh):
-    """Full NH road closures only, currently in force, unplanned first."""
-    fulls = [c for c in (nh or []) if c.get("src") == "NH" and c.get("full")]
+    """NH full road closures (unplanned first, then planned) + unplanned NH lane closures, currently in force."""
+    nh_only = [c for c in (nh or []) if c.get("src") == "NH"]
+    fulls = [c for c in nh_only if c.get("full")]
     fulls.sort(key=lambda c: (1 if c.get("planned") else 0, c.get("road") or "", c.get("location") or ""))
+    unplanned_lanes = [c for c in nh_only if not c.get("full") and not c.get("planned") and c.get("kind") == "lane"]
+    unplanned_lanes.sort(key=lambda c: (c.get("road") or "", c.get("location") or ""))
+
     out = []
     for c in fulls:
         lat, lon = c.get("lat"), c.get("lon")
@@ -204,6 +245,22 @@ def _nh_items(nh):
             "label": "NH CLOSURE" if not c.get("planned") else "NH PLANNED",
             "severity": "red" if not c.get("planned") else "amber",
             "text": _format_nh_closure(c),
+            "time": c.get("start") or c.get("upd"),
+            "url": url,
+            "expires": c.get("end"),
+        })
+    for c in unplanned_lanes:
+        lat, lon = c.get("lat"), c.get("lon")
+        url = (
+            "https://www.google.com/maps/@?api=1&map_action=map&center=%s,%s&zoom=15&layer=traffic" % (lat, lon)
+            if (lat is not None and lon is not None)
+            else TE_URL
+        )
+        out.append({
+            "source": "NH",
+            "label": "NH LANE",
+            "severity": "amber",
+            "text": _format_nh_lane(c),
             "time": c.get("start") or c.get("upd"),
             "url": url,
             "expires": c.get("end"),
