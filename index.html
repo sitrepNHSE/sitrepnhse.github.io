@@ -141,7 +141,7 @@ function rk(r){const m=/^([MA])(\d+)/.exec(r||'');return[m&&m[1]=='M'?0:1,m?+m[2
 function cmp(a,b){const x=rk(a),y=rk(b);return x[0]-y[0]||x[1]-y[1]||(x[2]<y[2]?-1:1)}
 function face(lines,size){ // same renderer as export_snapshot.py vms_face (fit_panel), no glow
  const m=/(\d+)x(\d+)/.exec(size||'');const rows=Math.max(m?+m[1]:0,lines.length,2);const cols=Math.max(m?+m[2]:0,...lines.map(l=>l.length),1);
- const fs='clamp(12.5px,'+(100/(cols*0.68)).toFixed(2)+'cqw,16.5px)';
+ const fs='clamp(12px,'+(92/(cols*0.75)).toFixed(2)+'cqw,16px)';
  const v=el('div','vms'),f=el('div','face');f.style.minHeight=rows*19+'px';
  for(let i=0;i<rows;i++){const l=el('div','ln',lines[i]||'\u00a0');l.style.fontSize=fs;f.appendChild(l)}
  v.appendChild(f);return v}
