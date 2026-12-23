@@ -4,7 +4,7 @@ Reuses sitrep.py / matrix.py (copied from the Signs & Signals box): dedupe + Sou
 (no M4, no M40, M25 J1-J14 incl. J1a/J1b, A282 separate). Keys come from env NH_API_KEY and TOMTOM_API_KEY only."""
 import json, os, re, sys, urllib.request, urllib.parse, datetime as dt
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import sitrep, matrix, preshift
+import sitrep, matrix, preshift, ticker
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data.json")
 UTC, LON = dt.timezone.utc, sitrep.LON
@@ -524,13 +524,20 @@ def main():
         old_data = {}
     old_ps = old_data.get("preshift") or {}
     ps = preshift_block(now, status, old_ps, nh, data)
+    try:
+        tk = ticker.build_ticker(now, old_data.get("ticker"), nh, (ps.get("ports") or {}).get("eurotunnel"))
+        status["ticker"] = "ok" if not tk.get("errors") else ("partial (%s)" % "; ".join(tk["errors"])[:60])
+    except BaseException as ex:
+        tk = {"items": [], "counts": {"nh": 0, "met": 0, "eurotunnel": 0, "bbc": 0}, "errors": [str(ex)[:60]]}
+        status["ticker"] = "unavailable (%s)" % (str(ex)[:60] or type(ex).__name__)
+        print("WARN ticker", status["ticker"], file=sys.stderr)
     cam_dead = cameras_dead_part(old_data)
     body = {"region": "National Highways South East", "status": status, "repeated_vms_records_removed": dropped,
             "counts": {"signs": sum(1 for s in data["signs"] if not s["journey"]), "journey_signs": sum(1 for s in data["signs"] if s["journey"]),
                        "speed": len(data["speed"]), "incidents": len(data["tomtom"]),
                        "lanes": len(lanes), "lanes_full": sum(1 for x in lanes if x["full"]), "lanes_nh": sum(1 for x in lanes if x["src"] == "NH" and not x["full"]),
                        "lanes_tomtom": sum(1 for x in lanes if x["src"] == "TomTom" and not x["full"])},
-            "signs": data["signs"], "speed": data["speed"], "incidents": data["tomtom"], "lanes": lanes, "preshift": ps}
+            "signs": data["signs"], "speed": data["speed"], "incidents": data["tomtom"], "lanes": lanes, "preshift": ps, "ticker": tk}
     if cam_dead is not None:
         body["cameras_dead"] = cam_dead
     blank, checked = cameras_blank_part(body, old_data, cam_dead or [], now)
