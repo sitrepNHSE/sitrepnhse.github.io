@@ -135,6 +135,7 @@ li.hasthumb .cambar .infobtn{float:none;margin:0 0 0 auto;width:42px;height:42px
 .tk-tag.amber{background:#ffd400;color:#0a0a0a}
 .tk-tag.yellow{background:#facc15;color:#0a0a0a}
 .tk-tag.info{background:#1f2937;color:#ffd400;border:1px solid #ffd400}
+.tk-tag.ok{background:#14532d;color:#86efac;border:1px solid #22c55e}
 .tk-tag.tail{background:transparent;color:#ffd400;border:1px solid rgba(255,212,0,.55)}
 .tk-txt{font-weight:600;color:#f8fafc}
 .tk-item.tail .tk-txt{color:#ffd400}
@@ -618,9 +619,13 @@ const TICKER_TAIL=[
  {label:'LIVE',severity:'tail',text:'NATS ↗',url:'https://x.com/NATS',tail:true},
  {label:'LIVE',severity:'tail',text:'National Rail disruption ↗',url:'https://www.nationalrail.co.uk/disruptions/',tail:true}
 ];
-function renderTicker(D){
+function renderTicker(D,X){
  const host=$('ticker');if(!host)return;host.textContent='';
- const raw=(D.ticker&&Array.isArray(D.ticker.items))?D.ticker.items:[];
+ const base=(D.ticker&&Array.isArray(D.ticker.items))?D.ticker.items:[];
+ const xitems=(X&&Array.isArray(X.items))?X.items:[];
+ const nonBbc=base.filter(it=>it.source!=='BBC');
+ const bbc=base.filter(it=>it.source==='BBC');
+ const raw=nonBbc.concat(xitems,bbc);
  const nowMs=Date.now();
  const live=raw.filter(it=>!it.expires||isNaN(Date.parse(it.expires))||Date.parse(it.expires)>=nowMs);
  if(!live.length)return; // Hide ticker when there are no active items
@@ -668,8 +673,8 @@ function renderTicker(D){
   if(half>0)track.style.setProperty('--tk-dur',Math.max(18,Math.round(half/55))+'s');
  });
 }
-function render(D){
- renderTicker(D);
+function render(D,X){
+ renderTicker(D,X);
  INFO_D=D;
  $('upd').textContent='Data last changed '+fmt(D.updated_at,{weekday:'short',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})+' (UK time). Checked about every 5 minutes.';
  const C=D.counts,t=$('tiles');[['Signs set',C.signs,'sec-signs'],['Speed restrictions',C.speed,'sec-speed'],['TomTom incidents',C.incidents,'sec-inc'],['Journey-time signs',C.journey_signs,'sec-signs'],['Lane closures',C.lanes==null?(D.lanes||[]).length:C.lanes,'sec-lanes']].forEach(([l,v,id])=>{const x=el('a','tile');x.href='#'+id;x.onclick=e=>{const g=document.getElementById(id);if(g){e.preventDefault();g.scrollIntoView({behavior:'smooth',block:'start'});history.replaceState(null,'','#'+id)}};x.appendChild(el('div','v',v));x.appendChild(el('div','l',l));t.appendChild(x)});
@@ -693,5 +698,5 @@ function render(D){
  else{const u=el('ul','l');D.speed.forEach(s=>{const li=el('li','sp');li.appendChild(el('span','mph',s.mph));const x=el('div');x.appendChild(el('b',null,s.location||s.road));
   x.appendChild(el('div','meta',[s.kind=='signals'?'set by roadside signals':'roadworks',s.mandatory?'mandatory':'advisory',s.comment,s.ends?'until '+fmt(s.ends,{day:'2-digit',month:'short',year:'numeric'}):''].filter(Boolean).join(' \u00b7 ')));li.appendChild(x);u.appendChild(li)});P.appendChild(u)}
 }
-Promise.all([fetch('data.json?'+Date.now()).then(r=>r.json()),fetch('cameras.json').then(r=>r.ok?r.json():null).catch(()=>null)]).then(([D,K])=>{if(K&&K.cameras){CAMS=K.cameras;CAMDEAD=new Set(Array.isArray(D.cameras_dead)?D.cameras_dead:(K.dead_fallback||[]))}render(D)}).catch(e=>{$('upd').textContent='Could not load data.json ('+e+')'});
+Promise.all([fetch('data.json?'+Date.now()).then(r=>r.json()),fetch('cameras.json').then(r=>r.ok?r.json():null).catch(()=>null),fetch('x_ticker.json?'+Date.now()).then(r=>r.ok?r.json():null).catch(()=>null)]).then(([D,K,X])=>{if(K&&K.cameras){CAMS=K.cameras;CAMDEAD=new Set(Array.isArray(D.cameras_dead)?D.cameras_dead:(K.dead_fallback||[]))}render(D,X)}).catch(e=>{$('upd').textContent='Could not load data.json ('+e+')'});
 </script></body></html>
