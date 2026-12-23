@@ -615,7 +615,7 @@ def ports_part(now, old, nh, signs, speed, tomtom):
         "dover": {
             "state": "link",
             "status": None,
-            "summary": "Status: see @PoD_travelnews \u2197",
+            "summary": "Status: see @PoD_travelnews",
             "url": DOVER_URL,
             "x_url": DOVER_X_URL,
         },
