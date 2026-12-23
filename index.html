@@ -730,8 +730,7 @@ function renderTicker(D,X){
  }
  const wrap=el('div','tk-wrap');
  const clock=el('button','tk-clock');clock.type='button';clock.title='Tap to pause or resume ticker';clock.setAttribute('aria-label','Pause or resume travel ticker');
- const mark=el('span','tk-mark');mark.appendChild(document.createTextNode('SE'));mark.appendChild(el('i',null,'\u00b7'));
- clock.appendChild(mark);clock.appendChild(el('span','tk-hm',tkClockText()));
+ clock.appendChild(el('span','tk-hm',tkClockText()));
  wrap.appendChild(clock);
  wrap.appendChild(el('div','tk-label','TRAVEL NEWS'));
  const view=el('div','tk-view');
