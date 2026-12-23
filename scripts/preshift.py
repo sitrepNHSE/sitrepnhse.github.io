@@ -307,7 +307,7 @@ MO_STATIONS = [
     ("Hampshire", "Middle Wallop", "gcnfur", 51.150, -1.566),
 ]
 MO_BASE = "https://data.hub.api.metoffice.gov.uk/observation-land/1/"
-MO_MIN_AGE = 55 * 60          # refresh at most hourly: 7 calls/hour = 168 calls/day (free plan allows 360)
+MO_MIN_AGE = 45 * 60          # refresh every ~45 min: ~224 calls/day (free plan allows 360)
 MO_RETRY_AFTER_FAIL = 55 * 60  # after a failed Met Office attempt, wait before trying again
 MS_TO_MPH = 2.236936
 
@@ -485,7 +485,7 @@ ESHUTTLE_URL = "https://www.leshuttle.com/uk-en/travel-updates/live-departures"
 ESHUTTLE_API = "https://www.leshuttle.com/api2/travelinfo"
 DOVER_URL = "https://www.portofdover.com/"
 DOVER_X_URL = "https://x.com/PoD_travelnews"
-PORTS_CACHE_MIN = 15
+PORTS_CACHE_MIN = 10
 PORTS_STALE_MAX_MIN = 180
 
 
@@ -523,16 +523,19 @@ def _parse_eurotunnel(raw):
         short_title = "Running normally" if re.fullmatch(r"service running normally\.?", title, re.I) else title
         parts.append(short_title)
 
+    box_cols, box_text = {}, {}
     for key, label in (("checkin", "check-in"), ("borderControls", "border"), ("departures", "departures")):
         box = term.get(key) or {}
         if not box.get("isVisible"):
             continue
         col = str(box.get("statusColour") or "").lower()
         if col:
+            box_cols[key] = col
             colours.append(col)
         st = clean(((box.get("status") or {}).get("en")) or "", 60)
         if st:
             stl = st.lower()
+            box_text[key] = stl
             if key == "departures" and stl in ("on time", "running on time"):
                 parts.append(stl)
             else:
@@ -548,9 +551,25 @@ def _parse_eurotunnel(raw):
     imp_notice = any(str(x.get("criticality") or "").lower() in ("critical", "important") for x in vis_notices)
     blob = " ".join([title, delay_msg, service_msg] + parts)
 
+    # Routine short border control waits (<30 min, e.g. "approximately 15 min") while service is
+    # otherwise running normally with departures on time should stay "normal" (still shown in summary).
+    normal_headline = bool(re.fullmatch(r"service running normally\.?", title, re.I))
+    dep_ok = box_cols.get("departures", "green") == "green" and box_text.get("departures", "on time") in ("on time", "running on time")
+    chk_ok = box_cols.get("checkin", "green") == "green"
+    border_mins = [int(m) for m in re.findall(r"(\d+)\s*min", box_text.get("borderControls", ""), re.I)]
+    routine_border_only = (
+        normal_headline and dep_ok and chk_ok
+        and box_cols.get("borderControls") in ("amber", "yellow", "orange")
+        and bool(border_mins) and max(border_mins) < 30
+        and not folk_alert.get("colour")
+    )
+    amber_cols = [c for c in colours if c in ("amber", "yellow", "orange")]
+    if routine_border_only:
+        amber_cols = []
+
     if "red" in colours or re.search(r"\b(suspend\w*|closed|no service|halted|stopped)\b", blob, re.I):
         state = "closed"
-    elif "amber" in colours or "yellow" in colours or "orange" in colours or delay_msg or service_msg or crit_notice or imp_notice or re.search(r"\b(delay\w*|queue\w*|disrupt\w*|wait|busy|congest\w*)\b", blob, re.I):
+    elif amber_cols or delay_msg or service_msg or crit_notice or imp_notice or re.search(r"\b(delay\w*|queue\w*|disrupt\w*|wait|busy|congest\w*)\b", blob, re.I):
         state = "delays"
     elif title or parts:
         state = "normal"

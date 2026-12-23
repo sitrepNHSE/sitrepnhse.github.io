@@ -445,7 +445,7 @@ function renderPre(D){
   else{const grid=el('div','wxcards');
    wo.stations.forEach(s=>{
     const card=el('div','wxcard');
-    const isStale=!!(s.stale||(s.obs_time&&(Date.now()-Date.parse(s.obs_time))>7200000));
+    const wxMax=s.geohash?9000000:7200000;const isStale=!!(s.stale||(s.obs_time&&(Date.now()-Date.parse(s.obs_time))>wxMax));
     if(isStale)card.classList.add('stale');
     const top=el('div','wxtop');
     top.appendChild(el('span','wxco',s.county));
