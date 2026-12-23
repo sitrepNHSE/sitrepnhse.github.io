@@ -356,6 +356,33 @@ def _eurotunnel_items(et):
     }]
 
 
+def _airport_items(airports):
+    """Show Gatwick / Heathrow / Southampton only when preshift airport card flags delays or closed."""
+    if not isinstance(airports, dict):
+        return []
+    checked_fallback = airports.get("checked")
+    out = []
+    for a in (airports.get("items") or []):
+        if not isinstance(a, dict):
+            continue
+        state = a.get("state")
+        if state not in ("delays", "closed"):
+            continue
+        name = (a.get("name") or a.get("code") or "Airport").strip()
+        summary = (a.get("summary") or ("Closed / major disruption" if state == "closed" else "Delays")).strip()
+        out.append({
+            "source": "AIRPORT",
+            "label": name.upper(),
+            "severity": "red" if state == "closed" else "amber",
+            "text": _clean("%s: %s" % (name, summary), 140),
+            "time": a.get("checked") or checked_fallback,
+            "url": a.get("url") or "",
+            "expires": None,
+        })
+    out.sort(key=lambda x: 0 if x["severity"] == "red" else 1)
+    return out
+
+
 def _bbc_matches(title, desc):
     if BBC_EXCLUDE_RX.search(title):
         return False
@@ -430,18 +457,20 @@ def _fetch_bbc(now, old_cache):
     return fresh[:BBC_MAX_ITEMS], cache, errs
 
 
-def build_ticker(now, old_ticker, nh, eurotunnel):
+def build_ticker(now, old_ticker, nh, eurotunnel, airports=None):
     old_ticker = old_ticker if isinstance(old_ticker, dict) else {}
     nh_list = _nh_items(nh)
     met_list, met_cache, met_errs = _fetch_met(now, old_ticker.get("met_cache"))
     et_list = _eurotunnel_items(eurotunnel)
+    ap_list = _airport_items(airports)
     bbc_list, bbc_cache, bbc_errs = _fetch_bbc(now, old_ticker.get("bbc_cache"))
 
-    items = nh_list + met_list + et_list + bbc_list
+    items = nh_list + met_list + et_list + ap_list + bbc_list
     counts = {
         "nh": len(nh_list),
         "met": len(met_list),
         "eurotunnel": len(et_list),
+        "airports": len(ap_list),
         "bbc": len(bbc_list),
     }
     errors = met_errs + bbc_errs
