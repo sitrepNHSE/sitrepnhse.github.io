@@ -525,7 +525,7 @@ def main():
     old_ps = old_data.get("preshift") or {}
     ps = preshift_block(now, status, old_ps, nh, data)
     try:
-        tk = ticker.build_ticker(now, old_data.get("ticker"), nh, (ps.get("ports") or {}).get("eurotunnel"), ps.get("airports"))
+        tk = ticker.build_ticker(now, old_data.get("ticker"), lanes, (ps.get("ports") or {}).get("eurotunnel"), ps.get("airports"))
         status["ticker"] = "ok" if not tk.get("errors") else ("partial (%s)" % "; ".join(tk["errors"])[:60])
     except BaseException as ex:
         tk = {"items": [], "counts": {"nh": 0, "met": 0, "eurotunnel": 0, "bbc": 0}, "errors": [str(ex)[:60]]}

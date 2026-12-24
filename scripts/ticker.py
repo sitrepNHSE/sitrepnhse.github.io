@@ -249,6 +249,37 @@ def _nh_items(nh):
             "url": url,
             "expires": c.get("end"),
         })
+    # 24 Dec 2026: unplanned full closures reported only by TomTom (already filtered to Andrew's
+    # SE NH roads) also lead the ticker, after NH's own unplanned closures, unless NH already has that road closed.
+    nh_closed_roads = {(c.get("road") or "").upper() for c in fulls if not c.get("planned")}
+    tt_fulls = [c for c in (nh or []) if c.get("src") == "TomTom" and c.get("full") and not c.get("planned")
+                and (c.get("road") or "").upper() not in nh_closed_roads]
+    tt_out = []
+    for c in tt_fulls:
+        lat, lon = c.get("lat"), c.get("lon")
+        url = (
+            "https://www.google.com/maps/@?api=1&map_action=map&center=%s,%s&zoom=15&layer=traffic" % (lat, lon)
+            if (lat is not None and lon is not None)
+            else TE_URL
+        )
+        def _j(x):
+            m = re.search(r"\b(J\w+)\b", x or "")
+            return m.group(1) if m else (x or "").strip()
+        a, b = _j(c.get("from")), _j(c.get("to"))
+        head = "%s %s–%s closed" % (c.get("road") or "", a, b) if a and b else "%s closed" % (c.get("road") or "")
+        ev = [e for e in (c.get("events") or []) if e.lower() not in ("closed", "road closed")]
+        reason = ev[0].lower() if ev else ""
+        tt_out.append({
+            "source": "TomTom",
+            "label": "ROAD CLOSED",
+            "severity": "red",
+            "text": _clean(("%s – %s" % (head, reason)) if reason else head, 140),
+            "time": c.get("start"),
+            "url": url,
+            "expires": c.get("end"),
+        })
+    n_unpl = sum(1 for c in fulls if not c.get("planned"))
+    out[n_unpl:n_unpl] = tt_out
     for c in unplanned_lanes:
         lat, lon = c.get("lat"), c.get("lon")
         url = (
