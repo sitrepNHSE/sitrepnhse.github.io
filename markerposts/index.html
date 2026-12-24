@@ -62,6 +62,13 @@ button.copy{min-height:42px;padding:0 12px;border-radius:8px;border:1px solid #3
 .mpl.small{background:#fff;font-weight:600}
 .gpl{background:#ff4b4b;border:2px solid #fff;border-radius:50%;width:14px!important;height:14px!important;margin:-7px 0 0 -7px!important}
 .src{font-size:12px;margin-top:26px}
+.leaflet-tooltip.nlab{pointer-events:none;background:rgba(255,255,255,.92);border:1px solid rgba(0,0,0,.45);color:#0a0a0a;font:600 10.5px/13px ui-monospace,Menlo,Consolas,monospace;padding:0 2px;border-radius:3px;box-shadow:none;white-space:nowrap}
+.leaflet-tooltip.nlab:before{display:none}
+.leaflet-tooltip.nlab.main{background:#ffd400;border:2px solid #0a0a0a;font-weight:700;font-size:12px}
+.nlegend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:#c9d6e2;margin-top:6px}
+.nlegend i{display:inline-block;width:11px;height:11px;border-radius:50%;border:1.5px solid #fff;margin-right:5px;vertical-align:-1px}
+.nlegend i.sq{border-radius:3px;background:#ffd400;border:2px solid #0a0a0a}
+.nlegend .hint{flex-basis:100%;color:#9fb0c0}
 footer{margin-top:24px}
 .subnav{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}.subnav a{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 14px;border:1px solid #3a5a80;border-radius:8px;background:#15212f;color:#9cc6ff;text-decoration:none;font-size:13.5px;font-weight:600}
 </style></head>
@@ -280,18 +287,176 @@ let MAP=null, LAYER=null;
 function ensureMap(host){
  if(MAP){MAP.remove();MAP=null}
  const d=el("div","map");d.id="map";host.appendChild(d);
- MAP=L.map(d,{scrollWheelZoom:false});
+ MAP=L.map(d,{scrollWheelZoom:false,zoomSnap:0.25});
  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors'}).addTo(MAP);
  LAYER=L.layerGroup().addTo(MAP);
  return MAP;
 }
 function labelIcon(p,small){return L.divIcon({className:"",html:'<div class="mpl'+(small?" small":"")+'">'+ctrl(p)+'</div>',iconSize:null,iconAnchor:[30,10]})}
+
+// Nearby marker posts: small dots coloured by carriageway, with small permanent ref labels.
+const CW_COLOURS=["#1f6feb","#e8590c","#2f9e44","#9c36b5","#0c8599","#c2255c","#5f6b76"];
+function cwKey(p){return p.road+"|"+(p.letter||"-")}
+function shortRef(p){return p.ref?p.ref.replace(/^P/,""):"?"}
+function nearbyAlongRoad(p){
+ // about 1 km each way along the same road (posts are 100 m apart), both carriageways
+ const out=[];
+ const same=BYROAD[p.road]||[];
+ for(const q of same){
+  if(q===p)continue;
+  const d=hav(p.lat,p.lon,q.lat,q.lon);
+  if(d>1300)continue; // also separates repeated post numbers on the A3
+  if(p.km!=null && q.km!=null){ if(Math.abs(q.km-p.km)<=10) out.push(q); }
+  else if(d<=1000) out.push(q);
+ }
+ return out;
+}
+function nearbyOfPoint(lat,lon){
+ const out=[];
+ for(const q of POSTS){ if(hav(lat,lon,q.lat,q.lon)<=1000) out.push(q); }
+ return out;
+}
+let NEAR={dots:[],main:null};
+function labelStep(z){return z>=15.75?1:(z>=14.75?2:(z>=13.75?3:5))}
+// label slots: beside the dot, or further out above/below with a short leader line
+const LAB_SLOTS={
+ right:{dir:"right",off:[3,0]}, left:{dir:"left",off:[-3,0]},
+ top:{dir:"top",off:[0,-3]}, bottom:{dir:"bottom",off:[0,3]},
+ topfar:{dir:"top",off:[0,-17],far:1}, bottomfar:{dir:"bottom",off:[0,17],far:1}};
+let LEADERS=null;
+function clearLeaders(){if(LEADERS){LEADERS.remove();LEADERS=null}}
+function slotBox(slot,pt,w,h){
+ if(slot==="top")return {x1:pt.x-w/2,x2:pt.x+w/2,y1:pt.y-7-h,y2:pt.y-7};
+ if(slot==="bottom")return {x1:pt.x-w/2,x2:pt.x+w/2,y1:pt.y+7,y2:pt.y+7+h};
+ if(slot==="topfar")return {x1:pt.x-w/2,x2:pt.x+w/2,y1:pt.y-21-h,y2:pt.y-21};
+ if(slot==="bottomfar")return {x1:pt.x-w/2,x2:pt.x+w/2,y1:pt.y+21,y2:pt.y+21+h};
+ if(slot==="right")return {x1:pt.x+7,x2:pt.x+7+w,y1:pt.y-h/2,y2:pt.y+h/2};
+ return {x1:pt.x-7-w,x2:pt.x-7,y1:pt.y-h/2,y2:pt.y+h/2};
+}
+function refreshLabels(){
+ if(!MAP)return;
+ clearLeaders();
+ const z=MAP.getZoom(), step=labelStep(z);
+ const size=MAP.getSize();
+ const placed=[];
+ (NEAR.mainBoxes||[]).forEach(ll=>{const pt=MAP.latLngToContainerPoint(ll);placed.push({x1:pt.x-52,y1:pt.y-15,x2:pt.x+52,y2:pt.y+15})});
+ const dotPts=NEAR.dots.map(o=>MAP.latLngToContainerPoint(o.marker.getLatLng()));
+ // priority: every 5th post first, then the rest in post order, so coarser steps keep the round numbers
+ const order=NEAR.dots.map((d,i)=>({d,i})).sort((a,b)=>a.d.rank-b.d.rank||a.d.idx-b.d.idx);
+ const leaders=[];
+ for(const {d,i} of order){
+  let t=d.marker.getTooltip(); if(!t)continue;
+  const k=d.k!=null?d.k:d.idx;
+  const onK=step===1 || k%step===0 || (step===3 && d.rank===0);
+  let show=false;
+  if(onK){
+   const pt=dotPts[i];
+   const w=shortRef(d.p).length*6.4+8, h=16;
+   const opp={top:"bottom",bottom:"top",left:"right",right:"left"};
+   const vert=d.side==="top"||d.side==="bottom";
+   let slots;
+   if(vert) slots=[d.side,d.side+"far",opp[d.side],opp[d.side]+"far","right","left"];
+   else slots=[d.side,opp[d.side],"top","bottom","topfar","bottomfar"];
+   for(const slot of slots){
+    const box=slotBox(slot,pt,w,h);
+    if(box.x1<1||box.x2>size.x-1||box.y1<1||box.y2>size.y-1)continue;
+    if(placed.some(q=>!(box.x2<q.x1-1||box.x1>q.x2+1||box.y2<q.y1-1||box.y1>q.y2+1)))continue;
+    let hit=false;
+    for(let j=0;j<dotPts.length;j++){if(j===i)continue;const op=dotPts[j];if(op.x>box.x1-4&&op.x<box.x2+4&&op.y>box.y1-4&&op.y<box.y2+4){hit=true;break}}
+    if(hit)continue;
+    // the leader of a far label must not run through another label
+    let lead=null;
+    if(LAB_SLOTS[slot].far){
+     const up=slot==="topfar";
+     lead={x1:pt.x-1,x2:pt.x+1,y1:up?box.y2:pt.y+6,y2:up?pt.y-6:box.y1};
+     if(placed.some(q=>!(lead.x2<q.x1||lead.x1>q.x2||lead.y2<q.y1||lead.y1>q.y2)))continue;
+    }
+    placed.push(box); if(lead){placed.push(lead);leaders.push({pt,slot,box,colour:d.marker.options.fillColor})}
+    show=true;
+    if(d.slot!==slot){d.slot=slot; const S=LAB_SLOTS[slot]; d.marker.unbindTooltip(); d.marker.bindTooltip(shortRef(d.p),{permanent:true,direction:S.dir,offset:S.off,className:"nlab",opacity:1});}
+    break;
+   }
+  }
+  t=d.marker.getTooltip();
+  const e=t&&t.getElement();
+  if(e) e.style.display=show?"":"none";
+ }
+ if(leaders.length){
+  LEADERS=L.layerGroup().addTo(MAP);
+  leaders.forEach(l=>{const up=l.slot==="topfar";const y2=up?l.box.y2:l.box.y1;const y1=up?l.pt.y-6:l.pt.y+6;
+   L.polyline([MAP.containerPointToLatLng([l.pt.x,y1]),MAP.containerPointToLatLng([l.pt.x,y2])],{color:l.colour,weight:1.5,interactive:false,opacity:.9}).addTo(LEADERS)});
+ }
+}
+function fitNearby(){
+ const fit=NEAR.fit||[];
+ if(!fit.length)return;
+ if(fit.length===1)MAP.setView(fit[0],16,{animate:false});
+ else MAP.fitBounds(L.latLngBounds(fit),{padding:[30,40],maxZoom:17,animate:false});
+}
+function drawNearby(opts){
+ // opts: {main:[posts highlighted], posts:[nearby], centre:[lat,lon]|null, centreLabel, fitPts}
+ LAYER.clearLayers();
+ clearLeaders();
+ NEAR={dots:[],main:null};
+ const mains=opts.main||[];
+ const mainSet=new Set(mains);
+ const posts=(opts.posts||[]).filter(q=>!mainSet.has(q));
+ const colour=new Map();
+ const keyOrder=[];
+ mains.concat(posts).forEach(q=>{const k=cwKey(q);if(!colour.has(k)){colour.set(k,CW_COLOURS[colour.size%CW_COLOURS.length]);keyOrder.push(k)}});
+ const renderer=L.canvas({padding:0.3});
+ // which side of the road each carriageway is on, so its labels go outwards
+ const cent={};
+ keyOrder.forEach(k=>{const ps=posts.concat(mains).filter(q=>cwKey(q)===k);cent[k]=ps.reduce((a,q)=>[a[0]+q.lat/ps.length,a[1]+q.lon/ps.length],[0,0])});
+ const side={};
+ if(keyOrder.length>=2){
+  const c0=cent[keyOrder[0]], c1=cent[keyOrder[1]];
+  const byLat=Math.abs(c0[0]-c1[0])*1.6>=Math.abs(c0[1]-c1[1]);
+  const lats=posts.map(q=>q.lat), lons=posts.map(q=>q.lon);
+  const roadNS=posts.length>1 && (Math.max(...lats)-Math.min(...lats))*1.6 > (Math.max(...lons)-Math.min(...lons));
+  keyOrder.forEach(k=>{const c=cent[k];const others=keyOrder.filter(x=>x!==k).map(x=>cent[x]);const m=others.reduce((a,o)=>[a[0]+o[0]/others.length,a[1]+o[1]/others.length],[0,0]);
+   side[k]=roadNS?(c[1]>=m[1]?"right":"left"):(byLat?(c[0]>=m[0]?"top":"bottom"):(c[1]>=m[1]?"bottom":"top"))});
+ } else keyOrder.forEach(k=>side[k]="top");
+ posts.slice().sort((a,b)=>(a.km||0)-(b.km||0)).forEach((q,i)=>{
+  const m=L.circleMarker([q.lat,q.lon],{renderer,radius:6,weight:1.5,color:"#ffffff",fillColor:colour.get(cwKey(q)),fillOpacity:1});
+  m.bindTooltip(shortRef(q),{permanent:true,direction:"top",offset:LAB_SLOTS.top.off,className:"nlab",opacity:1});
+  m.on("click",()=>showPost(q,{keepScroll:true}));
+  m.addTo(LAYER);
+  NEAR.dots.push({marker:m,p:q,k:q.km,idx:i,rank:(q.km!=null?q.km%5===0?0:1:1),side:side[cwKey(q)]||"top",dir:"top"});
+ });
+ const fit=[];
+ mains.forEach((p,i)=>{
+  const m=L.marker([p.lat,p.lon],{icon:labelIcon(p,i>0),zIndexOffset:1000-i}).addTo(LAYER);
+  m.on("click",()=>showPost(p,{keepScroll:true}));
+  fit.push([p.lat,p.lon]);
+ });
+ if(opts.centre){L.marker(opts.centre,{icon:L.divIcon({className:"",html:'<div class="gpl"></div>',iconSize:null}),zIndexOffset:900}).addTo(LAYER).bindTooltip(opts.centreLabel||"",{permanent:false});fit.push(opts.centre)}
+ posts.forEach(q=>fit.push([q.lat,q.lon]));
+ if(opts.fitPts) opts.fitPts.forEach(x=>fit.push(x));
+ NEAR.fit=fit;
+ MAP.invalidateSize();
+ fitNearby();
+ NEAR.mainBoxes=mains.map(p=>[p.lat,p.lon]); if(opts.centre)NEAR.mainBoxes.push(opts.centre);
+ MAP.off("zoomend moveend",refreshLabels);
+ MAP.on("zoomend moveend",refreshLabels);
+ setTimeout(()=>{MAP.invalidateSize();fitNearby();refreshLabels()},80);
+ return {colour,keyOrder};
+}
+function legendEl(info, opts){
+ const d=el("div","nlegend");
+ info.keyOrder.forEach(k=>{const [road,L_]=k.split("|");const sp=el("span");const i=el("i");i.style.background=info.colour.get(k);sp.appendChild(i);
+  const dummy={road,letter:L_==="-"?"":L_,lt:""};
+  sp.appendChild(document.createTextNode((DATA.meta.roads.length>1&&opts&&opts.multiRoad?road+" ":"")+(L_==="-"?"carriageway not given":"carriageway "+cwLabel(dummy))));d.appendChild(sp)});
+ if(opts&&opts.centre){const sp=el("span");const i=el("i");i.style.background="#ff4b4b";sp.appendChild(i);sp.appendChild(document.createTextNode(opts.centre));d.appendChild(sp)}
+ else {const sp=el("span");sp.appendChild(el("i","sq"));sp.appendChild(document.createTextNode("selected post"));d.appendChild(sp)}
+ d.appendChild(el("span","hint","Nearby marker posts within about 1 km"+(opts&&opts.centre?" of this point":" each way along the road")+". Tap a dot to open that post."));
+ return d;
+}
 function drawPosts(list, centre, centreLabel){
- const pts=[];
- list.forEach((p,i)=>{const m=L.marker([p.lat,p.lon],{icon:labelIcon(p,i>0),zIndexOffset:i>0?0:500}).addTo(LAYER);m.on("click",()=>showPost(p,{keepScroll:true}));pts.push([p.lat,p.lon])});
- if(centre){L.marker(centre,{icon:L.divIcon({className:"",html:'<div class="gpl"></div>',iconSize:null})}).addTo(LAYER).bindTooltip(centreLabel||"",{permanent:false});pts.push(centre)}
- if(pts.length===1)MAP.setView(pts[0],16); else MAP.fitBounds(L.latLngBounds(pts).pad(0.25),{maxZoom:17});
- setTimeout(()=>MAP.invalidateSize(),50);
+ // kept for the "pick one" lists: highlight the matching posts and add nearby posts around them
+ const near=[];const seen=new Set(list);
+ list.forEach(p=>nearbyAlongRoad(p).forEach(q=>{if(!seen.has(q)){seen.add(q);near.push(q)}}));
+ return drawNearby({main:list,posts:near,centre,centreLabel});
 }
 
 // ---------------------------------------------------------------- rendering
@@ -343,7 +508,8 @@ function showPost(p,opts){
  const card=postCard(p,opts);res.appendChild(card);
  const sib=(BYROAD[p.road]||[]).filter(x=>x!==p && x.km!=null && x.km===p.km);
  ensureMap(card.querySelector(".map")?card:card); // map appended inside card
- drawPosts([p].concat(sib));
+ const info=drawNearby({main:[p],posts:nearbyAlongRoad(p)});
+ card.appendChild(legendEl(info,{multiRoad:false}));
  setHash(ctrl(p));
  if(!opts.keepScroll)res.scrollIntoView({behavior:"smooth",block:"start"});
 }
@@ -353,7 +519,9 @@ function showPostsChoice(list,note,withRoad){
  const c=el("div","card");const ul=el("ul","plist");
  list.forEach(p=>{const li=el("li");const b=el("button","pk");b.type="button";b.appendChild(el("span","mono",p.ref?ctrl(p):p.road+" (no ref)"));b.appendChild(document.createTextNode(" "+cwLabel(p)+", "+rangeText(p.tn)+(withRoad&&p._gap!=null?" · "+(p._gap/10).toFixed(1)+" km away by post number":"")));b.addEventListener("click",()=>showPost(p));li.appendChild(b);if(p.ref)li.appendChild(copyBtn(p));ul.appendChild(li)});
  c.appendChild(ul);res.appendChild(c);
- const mh=el("div");c.appendChild(mh);ensureMap(c);drawPosts(list);
+ const mh=el("div");c.appendChild(mh);ensureMap(c);
+ const info=drawPosts(list);
+ c.appendChild(legendEl(info,{multiRoad:new Set(list.map(p=>p.road)).size>1}));
  res.scrollIntoView({behavior:"smooth",block:"start"});
 }
 function showNearest(lat,lon,title,sub){
@@ -385,9 +553,11 @@ function showNearest(lat,lon,title,sub){
   res.appendChild(c);
  }
  const mc=el("div","card");res.appendChild(mc);ensureMap(mc);
- // label only the nearest post of each carriageway to keep the map readable
- const labels=[];for(const [road,groups] of byRoad)groups.forEach(g=>labels.push(g.list[0][1]));
- drawPosts(labels,[lat,lon],title);
+ // posts within 1 km of the point; if none (point far from the network), the nearest post on each carriageway
+ let near=nearbyOfPoint(lat,lon);
+ if(!near.length){for(const [road,groups] of byRoad)groups.forEach(g=>near.push(g.list[0][1]))}
+ const info=drawNearby({main:[],posts:near,centre:[lat,lon],centreLabel:title});
+ mc.appendChild(legendEl(info,{multiRoad:new Set(near.map(p=>p.road)).size>1,centre:title}));
  setHash("@"+lat.toFixed(5)+","+lon.toFixed(5)+","+encodeURIComponent(title));
  res.scrollIntoView({behavior:"smooth",block:"start"});
 }
