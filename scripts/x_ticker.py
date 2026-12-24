@@ -66,6 +66,17 @@ SEVERE_RX = re.compile(
     r"\b(?:closed|closure|suspended|cancelled|canceled|outage|strike)\b",
     re.I,
 )
+# Red banner only for an actual port / airport / tunnel closure, not any post containing "closed"
+CLOSURE_RX = re.compile(
+    r"(?:\b(?:port(?: of dover)?|harbour|terminal|airport|runway|all (?:sailings|crossings|flights|services)|services (?:between|to and from) dover)\b[^.!?\n]{0,40}\b(?:closed|closure|suspended|cancelled|canceled|shut)\b"
+    r"|\b(?:closed|closure|suspended|cancelled|canceled|shut)\b[^.!?\n]{0,25}\b(?:port|harbour|terminal|airport|runway)\b)",
+    re.I,
+)
+# Routine customer-service posts (contact centre hours, festive greetings) are not travel news
+NOISE_RX = re.compile(
+    r"\b(?:contact cent(?:re|er)|customer (?:service|support|care)|call cent(?:re|er)|phone lines?|lines (?:will )?(?:re)?open|opening hours|merry christmas|happy (?:new year|holidays))\b",
+    re.I,
+)
 RESOLVED_RX = re.compile(
     r"\b(?:back\s+up\s+and\s+running|resolved|reopened|cleared)\b",
     re.I,
@@ -185,9 +196,11 @@ def _classify_post(p, now):
 
     if not has_disruption and not is_calm:
         return None
+    if NOISE_RX.search(full_text) and not CLOSURE_RX.search(full_text):
+        return None
 
     if has_disruption:
-        sev = "red" if (SEVERE_RX.search(full_text) and not RESOLVED_RX.search(full_text)) else "amber"
+        sev = "red" if (CLOSURE_RX.search(full_text) and not RESOLVED_RX.search(full_text)) else "amber"
     else:
         sev = "ok"
 
