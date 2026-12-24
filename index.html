@@ -748,7 +748,7 @@ function tkClockText(){try{return new Intl.DateTimeFormat('en-GB',{timeZone:'Eur
 function tkTickClock(){document.querySelectorAll('.tk-hm').forEach(s=>{s.textContent=tkClockText()})}
 function tkHeadline(it){
  const t=it.text||'';
- if(it.source==='NH'&&(it.label==='NH CLOSURE'||it.label==='NH PLANNED')){const m=t.match(/^\s*([A-Z]\d+[A-Z]?(?:\(M\))?)/);return (m?m[1]+' ':'ROAD ')+'CLOSED'}
+ if((it.source==='NH'&&(it.label==='NH CLOSURE'||it.label==='NH PLANNED'))||it.label==='ROAD CLOSED'){const m=t.match(/^\s*([A-Z]\d+[A-Z]?(?:\(M\))?)/);return (m?m[1]+' ':'ROAD ')+'CLOSED'}
  const lab=(it.label||it.source||'TRAVEL').toUpperCase();
  if(it.source==='EUROTUNNEL')return 'EUROTUNNEL ALERT';
  if(it.source==='MET')return 'RED WEATHER WARNING';
@@ -821,6 +821,7 @@ function renderTicker(D,X){
  wrap.appendChild(btn);
  card.appendChild(wrap);
  host.appendChild(card);
+ {const hb=card.querySelector('.tk-hred');if(hb){const al=()=>{const w=wrap.querySelector('.tk-label').getBoundingClientRect().right-hb.getBoundingClientRect().left;if(w>0){hb.style.width=w+'px';hb.style.maxWidth='none';hb.style.boxSizing='border-box';const sp=hb.querySelector('span:not(.tk-hsq)');if(sp){sp.style.fontSize='';let f=parseFloat(getComputedStyle(hb).fontSize);while(sp.scrollWidth>sp.clientWidth+1&&f>11){f-=1;sp.style.fontSize=f+'px'}}}};al();if(window.__tkAlign)window.removeEventListener('resize',window.__tkAlign);window.__tkAlign=al;window.addEventListener('resize',al);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(al)}}
  if(!TK_CLOCK)TK_CLOCK=setInterval(tkTickClock,15000);
  const startScroll=()=>{
   let safety=0;
