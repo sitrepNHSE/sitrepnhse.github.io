@@ -757,14 +757,37 @@ function divNorm(s){return (s||'').toLowerCase().replace(/junctions?|jcts?|jct/g
 function divJ(s){const out=[];const re=/\bJ(?:unction|ct)?\s*(\d+\s*[A-Za-z]?)\b/gi;let m;while((m=re.exec(s||'')))out.push('j'+m[1].replace(/\s+/g,'').toLowerCase());return out}
 function divJN(j){const m=/^j(\d+)/.exec(j||'');return m?+m[1]:null}
 function divKm(a,b,c,d){const R=6371,p1=a*Math.PI/180,p2=c*Math.PI/180,dp=p2-p1,dl=(d-b)*Math.PI/180;const h=Math.sin(dp/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+// NH signs name the M3 eastbound/westbound, the diversion data northbound/southbound: map via the closure's junction order
+function divMapDir(dl,road,f,t){
+ if(!dl||!DIVIDX)return dl;
+ const es=DIVIDX.filter(e=>e.road===road);
+ if(es.some(e=>divDL(e.dir)===dl))return dl;
+ const a=divJN(f),b=divJN(t);
+ if(a==null||b==null||a===b)return dl;
+ const sgn=(dl==='N'||dl==='E'||dl==='C')?1:(dl==='S'||dl==='W'||dl==='A')?-1:0;
+ if(!sgn)return dl;
+ const votes={};
+ es.forEach(e=>{const x=divJN(divNorm(e.from).replace(/ /g,'')),y=divJN(divNorm(e.to).replace(/ /g,'')),d=divDL(e.dir);if(x==null||y==null||x===y||!d)return;votes[d]=(votes[d]||0)+Math.sign(y-x)});
+ const want=Math.sign(b-a)*sgn;
+ let best='',bv=0;
+ Object.keys(votes).forEach(d=>{if(Math.sign(votes[d])===want&&Math.abs(votes[d])>bv){bv=Math.abs(votes[d]);best=d}});
+ return best||dl;
+}
+// authoritative closure (data.json closures_live) for a road, if the feed publishes one
+function divAuthFor(road,D){
+ const L=(D&&Array.isArray(D.closures_live))?D.closures_live:null;
+ if(!L)return undefined;
+ const c=L.find(x=>String(x.road||'').split(/\s*,\s*/).map(s=>s.trim()).includes(road));
+ return c?Object.assign({},c,{auth:true}):null;
+}
 // same rules as the /diversions page live matcher: exact junction pair first, then nearest route on the same road/direction
 function divMatch(x){
  if(!DIVIDX)return null;
  const roads=String(x.road||'').split(/\s*,\s*/).map(s=>s.trim()).filter(Boolean);
  let fromJ=[],toJ=[];
- if(x.src==='TomTom'){fromJ=divJ(x.from);toJ=divJ(x.to)}
+ if(x.auth||x.src==='TomTom'){fromJ=divJ(x.from);toJ=divJ(x.to)}
  else{const jt=divJ(x.location);fromJ=jt.slice(0,1);toJ=jt.slice(-1)}
- const dl=divDL(x.direction);
+ const dl=divMapDir(divDL(x.direction),roads[0],fromJ[0],toJ[toJ.length-1]);
  const cands=DIVIDX.filter(e=>roads.includes(e.road));
  const scored=[];
  cands.forEach(e=>{
@@ -827,6 +850,7 @@ function divLinkForClosure(x){
 }
 function divAddToCard(li,x){
  if(!x.full)return;
+ if(x.planned!==true){const au=divAuthFor(String(x.road||'').split(/\s*,\s*/)[0].trim(),window.LIVEDATA);if(au)x=au}
  let bar=li.querySelector(':scope > .cambar');
  if(!bar){bar=el('div','cambar');li.classList.add('camh');li.appendChild(bar)}
  bar.appendChild(divLinkForClosure(x));
@@ -839,6 +863,8 @@ function divTickerClosure(r,D){
  const m=t.match(/^\s*([AM]\d+[A-Z]?(?:\(M\))?)/i);
  const road=m?m[1].toUpperCase():'';
  if(!road)return null;
+ const au=divAuthFor(road,D);
+ if(au!==undefined)return au;
  const lanes=((D&&D.lanes)||[]).filter(x=>x.full&&String(x.road||'').split(/\s*,\s*/).map(s=>s.trim()).includes(road));
  const cm=String(r.url||'').match(/center=(-?\d+\.\d+),(-?\d+\.\d+)/);
  let pick=lanes[0]||null;
@@ -962,6 +988,7 @@ function renderTicker(D,X){
  window.addEventListener('resize',()=>{clearTimeout(rT);rT=setTimeout(startScroll,200)});
 }
 function render(D,X){
+ window.LIVEDATA=D;
  FWC_TIMERS.forEach(clearInterval);FWC_TIMERS=[];
  renderTicker(D,X);
  INFO_D=D;

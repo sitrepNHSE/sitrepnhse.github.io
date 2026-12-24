@@ -224,8 +224,9 @@ def _format_nh_lane(c):
     return _clean(text, 140)
 
 
-def _nh_items(nh):
-    """NH full road closures (unplanned first, then planned) + unplanned NH lane closures, currently in force."""
+def _nh_items(nh, signs=None, bbc_items=None):
+    """NH full road closures (unplanned first, then planned) + unplanned NH lane closures, currently in force.
+    24 Dec 2026: closures shown on NH VMS legends follow NH DATEX closures and outrank TomTom closures."""
     nh_only = [c for c in (nh or []) if c.get("src") == "NH"]
     fulls = [c for c in nh_only if c.get("full")]
     fulls.sort(key=lambda c: (1 if c.get("planned") else 0, c.get("road") or "", c.get("location") or ""))
@@ -252,6 +253,13 @@ def _nh_items(nh):
     # 24 Dec 2026: unplanned full closures reported only by TomTom (already filtered to Andrew's
     # SE NH roads) also lead the ticker, after NH's own unplanned closures, unless NH already has that road closed.
     nh_closed_roads = {(c.get("road") or "").upper() for c in fulls if not c.get("planned")}
+    sig_items, sig_roads = [], set()
+    for c in sign_closures(signs):
+        sig_roads.add(c["road"])
+        if c["road"] in nh_closed_roads:
+            continue  # NH DATEX closure stays top priority
+        sig_items.append(_sign_closure_item(c, nh, bbc_items))
+    nh_closed_roads |= sig_roads
     tt_fulls = [c for c in (nh or []) if c.get("src") == "TomTom" and c.get("full") and not c.get("planned")
                 and (c.get("road") or "").upper() not in nh_closed_roads]
     tt_out = []
@@ -279,7 +287,7 @@ def _nh_items(nh):
             "expires": c.get("end"),
         })
     n_unpl = sum(1 for c in fulls if not c.get("planned"))
-    out[n_unpl:n_unpl] = tt_out
+    out[n_unpl:n_unpl] = sig_items + tt_out
     for c in unplanned_lanes:
         lat, lon = c.get("lat"), c.get("lon")
         url = (
@@ -488,14 +496,14 @@ def _fetch_bbc(now, old_cache):
     return fresh[:BBC_MAX_ITEMS], cache, errs
 
 
-def build_ticker(now, old_ticker, nh, eurotunnel, airports=None):
+def build_ticker(now, old_ticker, nh, eurotunnel, airports=None, signs=None):
     old_ticker = old_ticker if isinstance(old_ticker, dict) else {}
-    nh_list = _nh_items(nh)
     met_list, met_cache, met_errs = _fetch_met(now, old_ticker.get("met_cache"))
     et_list = _eurotunnel_items(eurotunnel)
     ap_list = _airport_items(airports)
     bbc_list, bbc_cache, bbc_errs = _fetch_bbc(now, old_ticker.get("bbc_cache"))
 
+    nh_list = _nh_items(nh, signs, bbc_list)
     items = nh_list + met_list + et_list + ap_list + bbc_list
     counts = {
         "nh": len(nh_list),
@@ -512,3 +520,210 @@ def build_ticker(now, old_ticker, nh, eurotunnel, airports=None):
         "bbc_cache": bbc_cache,
         "errors": errors,
     }
+
+
+# ---------------------------------------------------------------------------
+# 24 Dec 2026: closures shown on National Highways' own VMS legends (e.g. "M3 CLOSED J12-J11")
+# are the authoritative closure extent for that road, below NH DATEX closures but above TomTom.
+# ---------------------------------------------------------------------------
+_SE_ROADS = {
+    "M25", "M2", "M20", "M23", "M26", "M27", "M271", "M3",
+    "A2", "A20", "A21", "A23", "A27", "A3", "A3(M)", "A303", "A34",
+    "A404", "A404(M)", "A308(M)", "A249", "A282", "A2070", "A259",
+}
+_RD = r"(M\s?\d{1,3}|A\s?\d{1,4}(?:\s?\(M\))?|A\d{1,3}\s?M)"
+_JP = r"(?:JCT\.?|JN|J)?\s?(\d{1,2}\s?[A-Z]?)"
+_SEP = r"\s*(?:-|\u2013|\u2014|TO|AND|/|&)\s*"
+_JX = r"J(?:CT\.?|N)?\s?\d{1,2}\s?[A-Z]?"
+# "M3 CLOSED J12-J11", "M3 CLOSED BETWEEN J12 AND J11", "M3 CLOSED FROM J12 TO J11"
+_SIG_A = re.compile(r"\b" + _RD + r"\s+(?:(?:NORTH|SOUTH|EAST|WEST)BOUND\s+|CARRIAGEWAY\s+)?(?:IS\s+)?CLOSED\s+(?:(?:BETWEEN|FROM|AT)\s+)?" + _JP + _SEP + _JP + r"\b", re.I)
+# "M3 J12-J11 CLOSED", "M3 J12 TO J11 CLOSED"
+_SIG_B = re.compile(r"\b" + _RD + r"\s+(?:(?:NORTH|SOUTH|EAST|WEST)BOUND\s+)?" + _JP + _SEP + _JP + r"\s+(?:IS\s+)?CLOSED\b", re.I)
+# "M3 CLOSED" with no junctions (extent unknown)
+_SIG_C = re.compile(r"\b" + _RD + r"\s+(?:(?:NORTH|SOUTH|EAST|WEST)BOUND\s+)?(?:IS\s+)?CLOSED\b(?!\s+(?:LANES?|SLIP|EXIT|ENTRY))", re.I)
+_NOT_FULL = re.compile(r"\b(?:LANES?\s+CLOSURE|LANES?\s+CLOSED|\d\s+LANES?|SLIP\s+ROAD|HARD\s+SHOULDER|REOPEN|WILL\s+(?:BE\s+)?CLOSED?|TO\s+BE\s+CLOSED|CLOSED\s+(?:TONIGHT|OVERNIGHT|FROM\s+\d|\d{1,2}\s*(?:AM|PM))|PLANNED)\b", re.I)
+_DIR_RX = re.compile(r"\b(northbound|southbound|eastbound|westbound|clockwise|anti-?clockwise)\b", re.I)
+
+
+def _norm_road(r):
+    r = re.sub(r"\s+", "", (r or "").upper())
+    m = re.match(r"^A(\d{1,3})M$", r)
+    if m:
+        r = "A%s(M)" % m.group(1)
+    return r
+
+
+def _norm_j(j):
+    return "J" + re.sub(r"\s+", "", (j or "").upper())
+
+
+def _jnum(j):
+    m = re.match(r"^J?(\d+)", j or "")
+    return int(m.group(1)) if m else None
+
+
+def _legend_text(lines):
+    return re.sub(r"\s+", " ", " ".join(l for l in (lines or []) if l)).strip().upper()
+
+
+def parse_sign_closure(lines):
+    """Return (road, from_j, to_j) if a VMS legend shows a full road closure, else None."""
+    t = _legend_text(lines)
+    if "CLOS" not in t:
+        return None
+    for rx in (_SIG_A, _SIG_B):
+        for m in rx.finditer(t):
+            road = _norm_road(m.group(1))
+            if road not in _SE_ROADS:
+                continue
+            seg = t[max(0, m.start() - 12):m.end() + 12]
+            if _NOT_FULL.search(seg):
+                continue
+            return road, _norm_j(m.group(2)), _norm_j(m.group(3))
+    for m in _SIG_C.finditer(t):
+        road = _norm_road(m.group(1))
+        if road not in _SE_ROADS:
+            continue
+        seg = t[max(0, m.start() - 12):m.end() + 30]
+        if _NOT_FULL.search(seg):
+            continue
+        # "A249 CLOSED AFTER A2" style: no junction extent, but a road closure all the same
+        if re.search(_JX + r"\s*(?:-|\u2013|TO)\s*" + _JX, t[m.end():m.end() + 20]):
+            continue
+        return None  # no junction extent: not used as an authoritative closure
+    return None
+
+
+def sign_closures(signs):
+    """Deduplicated closures from NH VMS legends: [{road, from, to, direction, signs, lat, lon, set_at, legend}]."""
+    groups = {}
+    for s in signs or []:
+        p = parse_sign_closure(s.get("lines"))
+        if not p:
+            continue
+        road, a, b = p
+        key = (road, frozenset((a, b)))
+        g = groups.setdefault(key, {"road": road, "orders": {}, "dirs": {}, "n": 0, "on_road": [], "set_at": None, "legend": _legend_text(s.get("lines"))})
+        g["n"] += 1
+        if a or b:
+            g["orders"][(a, b)] = g["orders"].get((a, b), 0) + 1
+        if _norm_road(s.get("road")) == road:
+            dm = _DIR_RX.search(s.get("location") or "") or _DIR_RX.search(s.get("direction") or "")
+            if dm:
+                d = dm.group(1).lower().replace("anticlockwise", "anti-clockwise")
+                g["dirs"][d] = g["dirs"].get(d, 0) + 1
+            if s.get("lat") is not None:
+                g["on_road"].append(s)
+        if s.get("set_at") and (g["set_at"] is None or s["set_at"] < g["set_at"]):
+            g["set_at"] = s["set_at"]
+    out = []
+    for g in groups.values():
+        a = b = ""
+        if g["orders"]:
+            (a, b), _ = sorted(g["orders"].items(), key=lambda kv: -kv[1])[0]
+        direction = ""
+        if g["dirs"]:
+            direction = sorted(g["dirs"].items(), key=lambda kv: -kv[1])[0][0]
+        lat = lon = None
+        # map point: an on-road sign inside the closed stretch if possible, else first on-road sign
+        if g["on_road"]:
+            pick = g["on_road"][0]
+            na, nb = _jnum(a), _jnum(b)
+            if na is not None and nb is not None:
+                lo, hi = min(na, nb), max(na, nb)
+                for s in g["on_road"]:
+                    js = [int(x) for x in re.findall(r"\bJ(\d+)", s.get("location") or "")]
+                    if js and lo <= min(js) and max(js) <= hi:
+                        pick = s
+                        break
+            lat, lon = pick.get("lat"), pick.get("lon")
+        out.append({"road": g["road"], "from": a, "to": b, "direction": direction, "signs": g["n"],
+                    "lat": lat, "lon": lon, "set_at": g["set_at"], "legend": g["legend"]})
+    out.sort(key=lambda c: (c["road"], c["from"]))
+    return out
+
+
+def _roads_of(c):
+    return {r.strip().upper() for r in str(c.get("road") or "").split(",") if r.strip()}
+
+
+def _tt_junctions(c):
+    js = []
+    for k in ("from", "to"):
+        m = re.search(r"\bJ(\d+\s?[A-Z]?)\b", c.get(k) or "")
+        js.append(_norm_j(m.group(1)) if m else "")
+    return js
+
+
+def _cause_for(c, lanes, bbc_items):
+    """Cause for an NH-signs closure: TomTom only if its extent agrees, else a BBC headline about the same road."""
+    road = c["road"]
+    pair = {c["from"], c["to"]} - {""}
+    for t in lanes or []:
+        if t.get("src") != "TomTom" or not t.get("full") or road not in _roads_of(t):
+            continue
+        tj = set(_tt_junctions(t)) - {""}
+        if pair and tj == pair:
+            ev = [e for e in (t.get("events") or []) if e.lower() not in ("closed", "road closed")]
+            if ev:
+                return ev[0].lower()
+    for it in bbc_items or []:
+        title = it.get("text") or ""
+        if not re.search(r"\b" + re.escape(road) + r"\b", title, re.I):
+            continue
+        m = re.search(r"\bclosed\b.*?\b(?:after|due to|following)\s+(.+)$", title, re.I)
+        if m:
+            return m.group(1).strip().rstrip(".")
+    return ""
+
+
+def _sign_closure_item(c, lanes, bbc_items):
+    road, a, b = c["road"], c["from"], c["to"]
+    if a and b:
+        head = "%s %s\u2013%s closed" % (road, a, b)
+    elif a or b:
+        head = "%s %s closed" % (road, a or b)
+    else:
+        head = "%s closed" % road
+    if c.get("direction"):
+        head += " " + c["direction"]
+    head += " (NH signs)"
+    cause = _cause_for(c, lanes, bbc_items)
+    text = ("%s \u2013 %s" % (head, cause)) if cause else head
+    lat, lon = c.get("lat"), c.get("lon")
+    url = ("https://www.google.com/maps/@?api=1&map_action=map&center=%s,%s&zoom=15&layer=traffic" % (lat, lon)
+           if (lat is not None and lon is not None) else TE_URL)
+    return {"source": "NH signs", "label": "ROAD CLOSED", "severity": "red", "text": _clean(text, 140),
+            "time": c.get("set_at"), "url": url, "expires": None}
+
+
+def live_closures(lanes, signs):
+    """Authoritative list of unplanned full closures: NH DATEX, then NH sign legends, then TomTom for roads NH doesn't show closed."""
+    out = []
+    nh_roads = set()
+    for c in lanes or []:
+        if c.get("src") == "NH" and c.get("full") and not c.get("planned"):
+            loc = (c.get("location") or "").split(";")[0]
+            js = re.findall(r"\bJ\d+\s?[A-Z]?\b", loc)
+            out.append({"road": c.get("road") or "", "from": _norm_j(js[0][1:]) if js else "", "to": _norm_j(js[-1][1:]) if len(js) > 1 else "",
+                        "direction": c.get("direction") or "", "source": "NH", "location": c.get("location") or "",
+                        "lat": c.get("lat"), "lon": c.get("lon"), "start": c.get("start")})
+            nh_roads |= _roads_of(c)
+    sig = sign_closures(signs)
+    sig_roads = set()
+    for c in sig:
+        sig_roads.add(c["road"])
+        if c["road"] in nh_roads:
+            continue
+        out.append({"road": c["road"], "from": c["from"], "to": c["to"], "direction": c["direction"], "source": "NH signs",
+                    "location": c["legend"], "lat": c["lat"], "lon": c["lon"], "start": c["set_at"], "signs": c["signs"]})
+    for c in lanes or []:
+        if c.get("src") == "TomTom" and c.get("full") and not c.get("planned"):
+            rs = _roads_of(c)
+            if rs & (nh_roads | sig_roads):
+                continue
+            a, b = _tt_junctions(c)
+            out.append({"road": c.get("road") or "", "from": a, "to": b, "direction": c.get("direction") or "", "source": "TomTom",
+                        "location": "%s \u2192 %s" % (c.get("from") or "", c.get("to") or ""), "from_text": c.get("from"), "to_text": c.get("to"),
+                        "events": c.get("events") or [], "lat": c.get("lat"), "lon": c.get("lon"), "start": c.get("start")})
+    return out

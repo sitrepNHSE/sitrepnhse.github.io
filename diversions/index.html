@@ -224,17 +224,37 @@ function renderList(){
 function jtokens(s){const out=[];const re=/\bJ(?:unction|ct)?\s*(\d+\s*[A-Za-z]?)\b/gi;let m;while((m=re.exec(s||'')))out.push('j'+m[1].replace(/\s+/g,'').toLowerCase());return out}
 function dirLetter(d){d=(d||'').toLowerCase();if(d.startsWith('north'))return 'N';if(d.startsWith('south'))return 'S';if(d.startsWith('east'))return 'E';if(d.startsWith('west'))return 'W';if(d.startsWith('anti'))return 'A';if(d.startsWith('clock'))return 'C';return ''}
 function km(a,b,c,d){const R=6371,p1=a*Math.PI/180,p2=c*Math.PI/180,dp=p2-p1,dl=(d-b)*Math.PI/180;const h=Math.sin(dp/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+// 24 Dec 2026: prefer the authoritative closure list (NH DATEX > NH sign legends > TomTom) published in data.json
 function liveClosures(D){
+ if(Array.isArray(D.closures_live))return D.closures_live.map(c=>Object.assign({},c,{auth:true}));
  const out=[];
  (D.lanes||[]).forEach(x=>{if(x.full&&!x.planned)out.push(x)});
  return out;
 }
+function jn(j){const m=/^j(\d+)/.exec(j||'');return m?+m[1]:null}
+// NH signs name the M3 eastbound/westbound, the diversion data northbound/southbound: work out which dataset
+// direction follows the closure's junction order (from -> to) when the letters don't match
+function mapDir(dl,road,f,t,dirOf){
+ if(!dl)return '';
+ const es=ENTRIES.filter(e=>e.road===road);
+ if(es.some(e=>dirOf(e)===dl))return dl;
+ const a=jn(f),b=jn(t);
+ if(a==null||b==null||a===b)return dl;
+ const sgn=(dl==='N'||dl==='E'||dl==='C')?1:(dl==='S'||dl==='W'||dl==='A')?-1:0;
+ if(!sgn)return dl;
+ const votes={};
+ es.forEach(e=>{const x=jn(norm(e.from).replace(/ /g,'')),y=jn(norm(e.to).replace(/ /g,''));const d=dirOf(e);if(x==null||y==null||x===y||!d)return;votes[d]=(votes[d]||0)+Math.sign(y-x)});
+ const want=Math.sign(b-a)*sgn;
+ let best='',bv=0;
+ Object.keys(votes).forEach(d=>{if(Math.sign(votes[d])===want&&Math.abs(votes[d])>bv){bv=Math.abs(votes[d]);best=d}});
+ return best||dl;
+}
 function matchLive(x){
  const roads=String(x.road||'').split(/\s*,\s*/).map(s=>s.trim()).filter(Boolean);
  let fromJ=[],toJ=[],text='';
- if(x.src==='TomTom'){fromJ=jtokens(x.from);toJ=jtokens(x.to);text=(x.from||'')+' '+(x.to||'')}
+ if(x.auth||x.src==='TomTom'){fromJ=jtokens(x.from);toJ=jtokens(x.to);text=(x.from||'')+' '+(x.to||'')}
  else{const jt=jtokens(x.location);fromJ=jt.slice(0,1);toJ=jt.slice(-1);text=x.location||''}
- const dl=dirLetter(x.direction);
+ const dl=mapDir(dirLetter(x.direction),roads[0],fromJ[0],toJ[toJ.length-1],e=>e.dl);
  const cands=ENTRIES.filter(e=>roads.includes(e.road));
  const scored=[];
  cands.forEach(e=>{
@@ -306,8 +326,15 @@ function renderLive(D){
  if(!cs.length){host.appendChild(el('p','none','No full road closures reported right now.'));return}
  cs.forEach(x=>{
   const m=matchLive(x);
-  const where=x.src==='TomTom'?((x.from&&x.to)?x.from+' \u2192 '+x.to:(x.from||x.to||'')):(x.location||'');
-  const head=el('div','liveline','FULL CLOSURE \u00b7 '+x.road+(x.direction?' '+x.direction:'')+(where?' \u00b7 '+where:'')+' \u00b7 '+(x.src==='TomTom'?'TomTom':'National Highways')+(x.events&&x.events.length?' \u00b7 '+x.events.join(', '):''));
+  let where,srcName;
+  if(x.auth){
+   where=(x.from&&x.to)?x.from+' \u2192 '+x.to:(x.from||x.to||x.location||'');
+   srcName=x.source==='NH signs'?'National Highways signs':x.source==='TomTom'?'TomTom':'National Highways';
+  }else{
+   where=x.src==='TomTom'?((x.from&&x.to)?x.from+' \u2192 '+x.to:(x.from||x.to||'')):(x.location||'');
+   srcName=x.src==='TomTom'?'TomTom':'National Highways';
+  }
+  const head=el('div','liveline','FULL CLOSURE \u00b7 '+x.road+(x.direction?' '+x.direction:'')+(where?' \u00b7 '+where:'')+' \u00b7 '+srcName+(x.events&&x.events.length?' \u00b7 '+x.events.join(', '):''));
   host.appendChild(head);
   if(m.best.length){
    if(m.nearest)host.appendChild(el('p','nearnote','Nearest published route (no route matches this closure exactly):'));

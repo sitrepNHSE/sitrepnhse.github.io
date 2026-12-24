@@ -525,7 +525,7 @@ def main():
     old_ps = old_data.get("preshift") or {}
     ps = preshift_block(now, status, old_ps, nh, data)
     try:
-        tk = ticker.build_ticker(now, old_data.get("ticker"), lanes, (ps.get("ports") or {}).get("eurotunnel"), ps.get("airports"))
+        tk = ticker.build_ticker(now, old_data.get("ticker"), lanes, (ps.get("ports") or {}).get("eurotunnel"), ps.get("airports"), data["signs"])
         status["ticker"] = "ok" if not tk.get("errors") else ("partial (%s)" % "; ".join(tk["errors"])[:60])
     except BaseException as ex:
         tk = {"items": [], "counts": {"nh": 0, "met": 0, "eurotunnel": 0, "bbc": 0}, "errors": [str(ex)[:60]]}
@@ -538,6 +538,11 @@ def main():
                        "lanes": len(lanes), "lanes_full": sum(1 for x in lanes if x["full"]), "lanes_nh": sum(1 for x in lanes if x["src"] == "NH" and not x["full"]),
                        "lanes_tomtom": sum(1 for x in lanes if x["src"] == "TomTom" and not x["full"])},
             "signs": data["signs"], "speed": data["speed"], "incidents": data["tomtom"], "lanes": lanes, "preshift": ps, "ticker": tk}
+    try:
+        # 24 Dec 2026: authoritative unplanned full closures (NH DATEX > NH sign legends > TomTom), used by /diversions
+        body["closures_live"] = ticker.live_closures(lanes, data["signs"])
+    except BaseException as ex:
+        print("WARN closures_live", str(ex)[:60], file=sys.stderr)
     if cam_dead is not None:
         body["cameras_dead"] = cam_dead
     blank, checked = cameras_blank_part(body, old_data, cam_dead or [], now)
