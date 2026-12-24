@@ -234,7 +234,7 @@ li.idvopen{scroll-margin-top:8px}
 <div id="preshift"></div>
 <div id="preshift2"></div>
 <h2 id="sec-signs">Signs set now</h2><div id="signs"></div>
-<h2 id="sec-speed">Speed restrictions</h2><div id="speed"></div>
+<!-- Speed restrictions section removed 24 Dec at Andrew's request -->
 <!-- typical -->
 <h2 id="sec-typical">Typical traffic</h2>
 <div class="typ-sub">Typical speeds from National Highways WebTRIS, May&ndash;June 2026 (not live). Weekday peak shown; tap a road for its map and 24-hour charts.</div>
@@ -1201,7 +1201,7 @@ function render(D,X){
  renderTicker(D,X);
  INFO_D=D;
  $('upd').textContent='Data last changed '+fmt(D.updated_at,{weekday:'short',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})+' (UK time). Checked about every 5 minutes.';
- const C=D.counts,t=$('tiles');[['Signs set',C.signs,'sec-signs'],['Speed restrictions',C.speed,'sec-speed'],['TomTom incidents',C.incidents,'sec-inc'],['Journey-time signs',C.journey_signs,'sec-signs'],['Lane closures',C.lanes==null?(D.lanes||[]).length:C.lanes,'sec-lanes']].forEach(([l,v,id])=>{const x=el('a','tile');x.href='#'+id;x.onclick=e=>{const g=document.getElementById(id);if(g){e.preventDefault();g.scrollIntoView({behavior:'smooth',block:'start'});history.replaceState(null,'','#'+id)}};x.appendChild(el('div','v',v));x.appendChild(el('div','l',l));t.appendChild(x)});
+ const C=D.counts,t=$('tiles');[['Signs set',C.signs,'sec-signs'],['TomTom incidents',C.incidents,'sec-inc'],['Journey-time signs',C.journey_signs,'sec-signs'],['Lane closures',C.lanes==null?(D.lanes||[]).length:C.lanes,'sec-lanes']].forEach(([l,v,id])=>{const x=el('a','tile');x.href='#'+id;x.onclick=e=>{const g=document.getElementById(id);if(g){e.preventDefault();g.scrollIntoView({behavior:'smooth',block:'start'});history.replaceState(null,'','#'+id)}};x.appendChild(el('div','v',v));x.appendChild(el('div','l',l));t.appendChild(x)});
  try{renderPre(D)}catch(e){$('preshift').appendChild(el('p','none','Pre-shift snapshot could not be shown ('+e+').'))}
  const L=$('lanes'),LN=unplannedFirst(D.lanes||[],x=>x.src=='NH'?!!x.planned:ttPlanned(x));if(!LN.length)L.appendChild(el('p','none',(D.status.closures||'ok')=='ok'?'No lane or road closures reported in scope.':'National Highways closures unavailable right now.'));
  else{const u=el('ul','l');LN.forEach(x=>{const li=el('li',x.full?'closure':x.planned?'minor':'major');const top=el('div');
@@ -1218,7 +1218,7 @@ function render(D,X){
  const byRoad={};groups(msg).forEach(g=>(byRoad[g.road]=byRoad[g.road]||[]).push(g));
  Object.keys(byRoad).sort(cmp).forEach(r=>{const gs=byRoad[r].sort((a,b)=>b.sig-a.sig||b.list.length-a.list.length);S.appendChild(el('h3',null,r+' \u00b7 '+gs.reduce((n,g)=>n+g.list.length,0)+' signs'));gs.forEach(g=>S.appendChild(card(g,false)))});
  if(jt.length){const d=el('details');d.appendChild(el('summary',null,'Journey-time signs ('+jt.length+')'));groups(jt).sort((a,b)=>cmp(a.road,b.road)).forEach(g=>d.appendChild(card(g,true)));S.appendChild(d)}
- const P=$('speed');if(!D.speed.length)P.appendChild(el('p','none',D.status.speed=='ok'?'No active speed restrictions in scope.':'Speed restrictions unavailable right now.'));
+ const P=$('speed');if(!P){}else if(!D.speed.length)P.appendChild(el('p','none',D.status.speed=='ok'?'No active speed restrictions in scope.':'Speed restrictions unavailable right now.'));
  else{const u=el('ul','l');D.speed.forEach(s=>{const li=el('li','sp');li.appendChild(el('span','mph',s.mph));const x=el('div');x.appendChild(el('b',null,s.location||s.road));
   x.appendChild(el('div','meta',[s.kind=='signals'?'set by roadside signals':'roadworks',s.mandatory?'mandatory':'advisory',s.comment,s.ends?'until '+fmt(s.ends,{day:'2-digit',month:'short',year:'numeric'}):''].filter(Boolean).join(' \u00b7 ')));li.appendChild(x);u.appendChild(li)});P.appendChild(u)}
  try{extIconPass(document.body)}catch(e){}
