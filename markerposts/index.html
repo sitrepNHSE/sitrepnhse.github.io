@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>South East marker post lookup - National Highways</title>
+<meta name="description" content="Look up marker posts (driver location signs) on National Highways South East roads by post reference, junction, services, place or your location, with a map.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:#0b0f14;color:#e6edf3;font:15px/1.45 -apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:10px 12px 40px}
+a{color:#7fb3ff}
+.topbar{display:flex;align-items:center;gap:8px;margin:2px 0 6px}
+a.backbtn{display:inline-flex;align-items:center;min-height:42px;padding:0 12px;border-radius:8px;border:1px solid #26384d;background:#15212f;color:#7fb3ff;text-decoration:none;font-size:14px;font-weight:600}
+h1{font-size:22px;margin:4px 0 4px}
+h2{font-size:18px;margin:22px 0 8px;border-bottom:1px solid #223040;padding-bottom:4px}
+.sub,.src{color:#9fb0c0;font-size:13px}
+.snap{background:#111923;border:1px solid #223040;border-left:4px solid #ffb000;border-radius:8px;padding:8px 10px;margin:10px 0}
+.snap b{display:block;font-size:15px}
+.snap span{display:block;color:#c9d6e2;font-size:13px;margin-top:2px}
+form.search{display:flex;gap:6px;margin:10px 0 4px;position:relative}
+.qwrap{position:relative;flex:1 1 auto;min-width:0}
+.qwrap input{width:100%;min-height:44px;font:inherit;font-size:16px;padding:0 12px;border-radius:8px;border:1px solid #31445a;background:#0e1620;color:#e6edf3}
+form.search button{min-height:44px;min-width:44px;padding:0 14px;border-radius:8px;border:1px solid #31445a;background:#1b2735;color:#e6edf3;font:inherit;cursor:pointer}
+form.search button.go{background:#ffd400;color:#0a0a0a;border-color:#ffd400;font-weight:700}
+.sugg{position:absolute;left:0;right:0;top:100%;z-index:1200;margin:4px 0 0;padding:4px;list-style:none;background:#111923;border:1px solid #31445a;border-radius:8px;max-height:60vh;overflow:auto;box-shadow:0 6px 18px rgba(0,0,0,.5)}
+.sugg li{display:flex;align-items:center;gap:8px;min-height:42px;padding:4px 10px;border-radius:6px;cursor:pointer}
+.sugg li[aria-selected="true"],.sugg li:hover{background:#1d3046}
+.sugg .nm{font-weight:600}
+.sugg .dt{color:#9fb0c0;font-size:13px;margin-left:auto;text-align:right}
+.row2{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.row2 label{color:#9fb0c0;font-size:13px}
+.row2 select{min-height:42px;font:inherit;font-size:16px;padding:0 10px;border-radius:8px;border:1px solid #31445a;background:#0e1620;color:#e6edf3;max-width:100%}
+button.loc{min-height:42px;padding:0 14px;border-radius:8px;border:1px solid #3a5a80;background:#15212f;color:#9cc6ff;font:inherit;font-weight:600;cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
+.chips button{min-height:42px;padding:0 10px;border-radius:8px;border:1px solid #26384d;background:#15212f;color:#7fb3ff;font:inherit;font-weight:600;font-size:14px;cursor:pointer}
+.none{color:#9fb0c0;font-style:italic}
+.note{font-size:13.5px;color:#ffcf5a;margin:6px 0}
+.msg{background:#111923;border:1px solid #223040;border-radius:8px;padding:8px 10px;margin:8px 0}
+#result{margin-top:10px}
+.card{background:#111923;border:1px solid #223040;border-radius:8px;padding:10px;margin:8px 0}
+.card.main{border-left:4px solid #ffb000}
+.refrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.ref{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:24px;font-weight:700;color:#ffd400;letter-spacing:.5px}
+button.copy{min-height:42px;padding:0 12px;border-radius:8px;border:1px solid #31445a;background:#1b2735;color:#e6edf3;font:inherit;font-size:14px;cursor:pointer}
+.dl{display:grid;grid-template-columns:max-content 1fr;gap:3px 12px;margin:8px 0 4px;font-size:14.5px}
+.dl dt{color:#9fb0c0}
+.dl dd{margin:0}
+.links{display:flex;flex-wrap:wrap;gap:6px 8px;margin-top:6px}
+.links a,.links button{display:inline-flex;align-items:center;min-height:42px;padding:0 12px;border-radius:8px;border:1px solid #26384d;background:#15212f;color:#7fb3ff;text-decoration:none;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.map{height:320px;border-radius:8px;background:#aad3df;margin-top:8px}
+@media(min-width:700px){.map{height:440px}.cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}.cols .card{margin:8px 0}}
+.pcw{border-top:1px solid #223040;padding-top:6px;margin-top:6px}
+.pcw:first-child{border-top:0;margin-top:0;padding-top:0}
+.cwname{font-weight:700;color:#ffb000}
+.plist{list-style:none;margin:4px 0 0;padding:0}
+.plist li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:42px;border-bottom:1px solid #1a2633}
+.plist button.pk{flex:1 1 auto;text-align:left;min-height:42px;background:transparent;border:0;color:#e6edf3;font:inherit;cursor:pointer;padding:4px 0}
+.plist .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:700;color:#ffd400}
+.plist .d{color:#9fb0c0;font-size:13px}
+.tag{display:inline-block;font-size:11px;font-weight:700;border-radius:4px;padding:0 6px;background:#2a3441;color:#e6edf3;vertical-align:1px}
+.mpl{background:#ffd400;border:2px solid #0a0a0a;border-radius:4px;color:#0a0a0a;font:700 12px/18px ui-monospace,Menlo,Consolas,monospace;padding:0 4px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.6)}
+.mpl.small{background:#fff;font-weight:600}
+.gpl{background:#ff4b4b;border:2px solid #fff;border-radius:50%;width:14px!important;height:14px!important;margin:-7px 0 0 -7px!important}
+.src{font-size:12px;margin-top:26px}
+footer{margin-top:24px}
+.subnav{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}.subnav a{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 14px;border:1px solid #3a5a80;border-radius:8px;background:#15212f;color:#9cc6ff;text-decoration:none;font-size:13.5px;font-weight:600}
+</style></head>
+<body><div class="wrap">
+<div class="topbar"><a class="backbtn" href="../">&larr; Live sitrep</a></div>
+<h1>South East marker post lookup</h1>
+<div class="sub">Find a marker post (driver location sign) on National Highways South East roads by its reference, or search a junction, services, place, bridge or tunnel to get the nearest posts on each carriageway.</div>
+<div class="snap" id="snap"><b>Loading marker post data&hellip;</b></div>
+
+<form class="search" id="f" role="search" autocomplete="off">
+<div class="qwrap"><input id="q" type="search" placeholder="P44/5A,M25 or a place, e.g. Godstone" aria-label="Marker post reference or place name" aria-autocomplete="list" aria-controls="sugg" enterkeyhint="search">
+<ul class="sugg" id="sugg" role="listbox" hidden></ul></div>
+<button type="submit" class="go">Search</button>
+</form>
+<div class="row2"><label for="road">Road</label><select id="road" aria-label="Road"><option value="">Any road</option></select>
+<button type="button" class="loc" id="loc">&#128205; Use my location</button></div>
+<div class="chips" id="examples" aria-label="Examples"></div>
+
+<div id="result" aria-live="polite"></div>
+
+<footer>
+<nav class="subnav" aria-label="More pages"><a href="../diversions/">Diversion routes &rarr;</a><a href="../police/">Police map &rarr;</a><a href="../typical/">Typical traffic &rarr;</a></nav>
+<div class="src">Marker posts: <a href="https://www.data.gov.uk/dataset/strategic-road-network-marker-posts" target="_blank" rel="noopener noreferrer">Strategic Road Network Marker Posts</a> (National Highways data published via Data Mill North, updated 25 September 2026), Open Government Licence v3.0, &copy; Crown copyright. Place names, junctions, services, bridges and tunnels: &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors (ODbL); other place searches use <a href="https://nominatim.org/" target="_blank" rel="noopener noreferrer">Nominatim</a>. Diversion routes: National Highways published diversion routes, from the diversion routes page. Map: &copy; OpenStreetMap contributors. Positions are converted from Ordnance Survey grid references and are approximate; check against the post itself on site.</div>
+<div class="src" style="margin-top:6px">Powered by National Highways' Transport Data Feeds.</div>
+<div class="src" style="margin-top:6px;font-size:0.85em;opacity:0.8">* Unofficial personal project, not a National Highways service. Created using publicly available data.</div>
+</footer>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+const $=id=>document.getElementById(id);
+function el(t,c,txt){const e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e}
+const LINK={"SWANLEY":1,"MERSTHAM":1,"THORPE":1,"CHILWORTH":1,"PITSEA":1};
+const LINK_OF={"SWANLEY":["M25","M20"],"MERSTHAM":["M25","M23"],"THORPE":["M25","M3"],"CHILWORTH":["M27","M3"],"PITSEA":["M27","M275"]};
+let DATA=null, GAZ=[], DIV=[], POSTS=[], BYROAD={}, ROADIDS=[];
+const LT_TXT={WITHIN_JUNCTION:"within a junction",SLIP:"slip road",TUNNEL:"tunnel",SERVICES:"services",JUNCTION:"junction"};
+
+function hav(a,b,c,d){const R=6371000,p1=a*Math.PI/180,p2=c*Math.PI/180,dp=p2-p1,dl=(d-b)*Math.PI/180;const h=Math.sin(dp/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+function fmtDist(m){if(m<950)return Math.round(m/10)*10+" m";const km=m/1000;return (km<10?km.toFixed(1):Math.round(km))+" km ("+(m/1609.344<10?(m/1609.344).toFixed(1):Math.round(m/1609.344))+" miles)"}
+function roadName(r){const m=(DATA.meta.roads||[]).find(x=>x.id===r);return m?m.name:r}
+function normRoadTok(s){s=(s||"").toUpperCase().replace(/\s+/g,"");s=s.replace(/^(A\d+)M$/,"$1(M)");return s}
+function letterOf(ref){const m=/^P\d+\/\d([A-Z])$/.exec(ref);if(m)return m[1];return ref.replace(/\d/g,"")}
+function dirOf(road,letter){const d=(DATA.dirs[road]||{})[letter];return d||""}
+function cwLabel(p){const L=p.letter;if(!L)return "not given";const d=dirOf(p.road,L);if(LINK[p.road])return d?d.charAt(0).toUpperCase()+d.slice(1)+" ("+L+")":"Link road "+L;return L+(d?" ("+d+")":"")}
+function ltText(p){const t=LT_TXT[p.lt];if(!t)return "";if(LINK[p.road]&&t==="slip road")return "";return cwLabel(p).indexOf(t)>=0?"":t}
+function ctrl(p){return (p.ref||"(no ref)")+","+p.road}
+function rangeText(tn){
+ if(!tn)return "";
+ return tn.replace(/\b([ABKLMJ])SIDE\b/g,(m,l)=>l+" side");
+}
+
+// ---------------------------------------------------------------- data
+function indexPosts(){
+ POSTS=[];BYROAD={};
+ for(const road of Object.keys(DATA.roads)){
+  const R=DATA.roads[road];const arr=[];
+  R.p.forEach((a,i)=>{const p={road,ref:a[0],lat:a[1],lon:a[2],tn:R.tn[a[3]],lt:DATA.meta.lt[a[4]],pi:a[5],pts:R.pts,i};p.letter=letterOf(p.ref);p.km=kmOf(p.ref);arr.push(p);POSTS.push(p)});
+  BYROAD[road]=arr;
+ }
+ ROADIDS=DATA.meta.roads.map(r=>r.id);
+ OUTM25=(DATA.out_m25||[]).map(a=>({road:"M25",ref:a[0],km:kmOf(a[0]),letter:letterOf(a[0]),tn:a[1]}));
+}
+function kmOf(ref){const m=/^P(\d+)\/(\d)[A-Z]$/.exec(ref);return m?parseInt(m[1],10)*10+parseInt(m[2],10):null}
+function nearestPointName(p){return p.pi>=0?p.pts[p.pi]:""}
+
+// ---------------------------------------------------------------- parsing a marker post query
+const ROAD_RE="(?:[MA]\\d{1,4}(?:\\s?\\(?M\\)?)?|SWANLEY|MERSTHAM|THORPE|CHILWORTH|PITSEA|PORTSBRIDGE)";
+function parsePost(q){
+ let s=q.toUpperCase().replace(/MARKER\s*POST|DRIVER\s*LOCATION\s*SIGN/g," ").trim();
+ s=s.replace(/[,\s]+/g," ").trim();
+ // road first: "M25 P44/5A", "M25,44/5A", "M25 44.5A"
+ let road=null, rest=s;
+ let m=new RegExp("^("+ROAD_RE+")[ ,]+(.*)$").exec(s);
+ if(m && /\d/.test(m[2])){road=normRoadTok(m[1]);rest=m[2]}
+ else{
+  m=new RegExp("^(.*?)[ ,]+("+ROAD_RE+")$").exec(s);
+  if(m){rest=m[1];road=normRoadTok(m[2])}
+ }
+ rest=rest.replace(/\s+/g,"");
+ // link-road refs such as DM11 or CR8
+ let lm=/^([A-Z]{2})(\d{1,2})$/.exec(rest);
+ if(lm && !/^P/.test(rest)) return {ref:lm[1]+lm[2],link:true,road,km:null,dec:null,letter:lm[1]};
+ let pm=/^P?(\d{1,3})(?:[\/.,\-:](\d))?([A-Z]{1,2})?$/.exec(rest);
+ if(!pm){
+  // "P44/5A" with road glued? e.g. "P44/5AM25"
+  pm=null;return null;
+ }
+ const km=parseInt(pm[1],10), dec=pm[2]!=null?parseInt(pm[2],10):null, letter=pm[3]||"";
+ return {ref:rest,km,dec,letter,road,link:false};
+}
+function looksLikePost(q){
+ const s=q.toUpperCase().trim();
+ if(/^P\s*\d/.test(s))return true;
+ if(new RegExp("^"+ROAD_RE+"[ ,]+P?\\d","i").test(s))return true;
+ if(/\d\s*[\/.,]\s*\d/.test(s) && !/\bJ(CT)?\s*\d/i.test(s))return true;
+ if(/\d\s*[A-Z]?\s*[ ,]+\s*[MA]\d/i.test(s) && !/\bJ/i.test(s))return true;
+ if(new RegExp("^[MA]\\d{1,3}(?:\\(M\\))?\\s+P?\\d+[A-Z]?$","i").test(s))return true;
+ if(/^[A-Z]{2}\d{1,2}([ ,]+[A-Z]+)?$/.test(s) && !/^J/.test(s))return true;
+ return false;
+}
+
+function findPost(pq, roadSel){
+ let road=pq.road||roadSel||"";
+ let roads=road?[road]:ROADIDS;
+ let cands=[];
+ roads.forEach(r=>(BYROAD[r]||[]).forEach(p=>cands.push(p)));
+ if(pq.link){
+  const exact=cands.filter(p=>p.ref===pq.ref);
+  return {exact, near:[], road};
+ }
+ const want=pq.km*10+(pq.dec==null?0:pq.dec);
+ const same=(p)=>pq.dec==null?Math.floor((p.km||0)/10)===pq.km:p.km===want;
+ let exact=cands.filter(p=>p.km!=null && same(p) && (!pq.letter || p.letter===pq.letter));
+ if(exact.length) return {exact,near:[],road};
+ let pool=cands.filter(p=>p.km!=null && (!pq.letter || p.letter===pq.letter));
+ if(!pool.length) pool=cands.filter(p=>p.km!=null);
+ let near=[];
+ if(!road){
+  const byR=new Map();
+  pool.forEach(p=>{const d=Math.abs(p.km-want);const cur=byR.get(p.road);if(!cur||d<cur.d)byR.set(p.road,{d,list:[p]});else if(d===cur.d)cur.list.push(p)});
+  [...byR.values()].sort((a,b)=>a.d-b.d).slice(0,4).forEach(x=>x.list.forEach(p=>{p._gap=x.d;near.push(p)}));
+  return {exact:[],near,road,perRoad:true,gap:near.length?near[0]._gap:0};
+ }
+ let best=1e9;pool.forEach(p=>{const d=Math.abs(p.km-want);if(d<best)best=d});
+ near=pool.filter(p=>Math.abs(p.km-want)===best);
+ return {exact:[],near,road,gap:best};
+}
+
+// ---------------------------------------------------------------- gazetteer
+const TYPE_TXT={junction:"junction",services:"services",bridge:"bridge",tunnel:"tunnel",landmark:"landmark",town:"town",village:"village",suburb:"suburb",city:"city"};
+function normTxt(s){return (s||"").toUpperCase().replace(/JUNCTION|JCT/g," J ").replace(/[^A-Z0-9()]+/g," ").replace(/\s+/g," ").trim()}
+function gazLabel(g){return g[0]}
+function gazDetail(g){const t=TYPE_TXT[g[1]]||g[1];const d=g[5]&&g[5]!==g[0]?g[5]:"";return t+(g[2]&&g[1]!=="junction"?" on "+roadName(g[2]):"")+(d?" · "+d:"")}
+function searchGaz(q,limit){
+ let nq=normTxt(q);
+ nq=nq.replace(/\bM WAY\b/g,"");
+ if(!nq)return [];
+ const jn=/^([MA]\d{1,3}(?:\s?\(M\))?)\s*J\s*(\d+\s*[A-Z]?)$/.exec(nq);
+ if(jn){nq=normRoadTok(jn[1].replace(/\s/g,""))+" J"+jn[2].replace(/\s/g,"")}
+ const out=[];
+ for(const g of GAZ){
+  const n=normTxt(g[0]), d=normTxt(g[5]);
+  let sc=-1;
+  if(n===nq)sc=0; else if(n.startsWith(nq))sc=1; else if(n.split(" ").some(w=>w.startsWith(nq)))sc=2; else if(n.includes(nq))sc=3;
+  else if(d && (d===nq||d.startsWith(nq)))sc=4;
+  if(sc<0)continue;
+  const pr={junction:0,services:0,bridge:0,tunnel:0,landmark:1,city:2,town:2,suburb:3,village:3}[g[1]]||2;
+  out.push([sc,pr,g[0].length,g]);
+ }
+ out.sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2]||a[3][0].localeCompare(b[3][0]));
+ return out.slice(0,limit||8).map(x=>x[3]);
+}
+
+// ---------------------------------------------------------------- nearest posts to a point
+function nearestByCarriageway(lat,lon,maxN){
+ const ds=POSTS.map(p=>[hav(lat,lon,p.lat,p.lon),p]).sort((a,b)=>a[0]-b[0]);
+ const groups=new Map();
+ for(const [d,p] of ds){
+  if(d>15000)break;
+  const k=p.road+"|"+(p.letter||"-");
+  if(!groups.has(k))groups.set(k,{road:p.road,letter:p.letter,list:[]});
+  const g=groups.get(k);if(g.list.length<(maxN||3))g.list.push([d,p]);
+ }
+ let arr=[...groups.values()];
+ if(!arr.length){ // far away: just the closest posts
+  const k0=ds[0];arr=[{road:k0[1].road,letter:k0[1].letter,list:[k0]}];
+ }
+ const closest=arr.length?Math.min(...arr.map(g=>g.list[0][0])):0;
+ arr=arr.filter(g=>g.list[0][0]<=Math.max(closest+1500,closest*2.5));
+ arr.sort((a,b)=>a.list[0][0]-b.list[0][0]);
+ // group by road for display
+ const byRoad=new Map();
+ arr.forEach(g=>{if(!byRoad.has(g.road))byRoad.set(g.road,[]);byRoad.get(g.road).push(g)});
+ return {byRoad,closest,sorted:ds};
+}
+
+// ---------------------------------------------------------------- diversions
+function jnum(s){const m=/J\s*(\d+\s*[A-Z]?)/i.exec(s||"");return m?"J"+m[1].replace(/\s/g,"").toUpperCase():null}
+function diversionLinks(p){
+ if(!DIV.length)return [];
+ const roads=[p.road].concat(LINK_OF[p.road]||[]);
+ const tn=p.tn||"";
+ const js=(tn.match(/J\d+[A-Z]?/g)||[]).map(x=>x.toUpperCase());
+ const np=nearestPointName(p); if(/^J\d/.test(np) && !js.includes(np)) js.push(np);
+ const L=p.letter;
+ let want=null;
+ if(p.road==="M25"||p.road==="A282") want=L==="A"?"Clockwise":L==="B"?"Anti-clockwise":null;
+ else {const d=dirOf(p.road,L); if(d) want=d.split(" ")[0].replace(/^./,c=>c.toUpperCase())}
+ const scored=[];
+ for(const e of DIV){
+  if(!roads.includes(e.road))continue;
+  const ef=jnum(e.from), et=jnum(e.to);
+  let s=0, why="";
+  if(js.length>=2 && ef && et && js.includes(ef) && js.includes(et)){s=3;why="same stretch"}
+  else if(js.length && ((ef&&js.includes(ef))||(et&&js.includes(et)))){s=2;why="starts or ends at this junction"}
+  const dEnd=Math.min(hav(p.lat,p.lon,e.ends[0][1],e.ends[0][0]),hav(p.lat,p.lon,e.ends[1][1],e.ends[1][0]));
+  if(!s && dEnd<2500){s=1;why="closure end nearby"}
+  if(!s)continue;
+  const dirMatch=want && e.dir && e.dir.toLowerCase()===want.toLowerCase();
+  scored.push({e,s,why,dirMatch,dEnd});
+ }
+ scored.sort((a,b)=>b.s-a.s||(b.dirMatch-a.dirMatch)||a.dEnd-b.dEnd);
+ // prefer same direction, but keep the other direction too
+ const out=[];const seen=new Set();
+ for(const x of scored){if(seen.has(x.e.id))continue;seen.add(x.e.id);out.push(x);if(out.length>=3)break}
+ return out;
+}
+function divText(e){
+ const dir=(e.dir||"").toLowerCase();
+ const strip=(t)=>{t=(t||"").trim();return t.toUpperCase().startsWith(e.road.toUpperCase()+" ")?t.slice(e.road.length+1):t};
+ if(e.from||e.to)return e.road+" "+strip(e.from||"?")+" to "+strip(e.to||"?")+(dir?", "+dir:"");
+ return e.road+" "+strip(e.desc||e.id)+(dir?", "+dir:"");
+}
+
+// ---------------------------------------------------------------- map
+let MAP=null, LAYER=null;
+function ensureMap(host){
+ if(MAP){MAP.remove();MAP=null}
+ const d=el("div","map");d.id="map";host.appendChild(d);
+ MAP=L.map(d,{scrollWheelZoom:false});
+ L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors'}).addTo(MAP);
+ LAYER=L.layerGroup().addTo(MAP);
+ return MAP;
+}
+function labelIcon(p,small){return L.divIcon({className:"",html:'<div class="mpl'+(small?" small":"")+'">'+ctrl(p)+'</div>',iconSize:null,iconAnchor:[30,10]})}
+function drawPosts(list, centre, centreLabel){
+ const pts=[];
+ list.forEach((p,i)=>{const m=L.marker([p.lat,p.lon],{icon:labelIcon(p,i>0),zIndexOffset:i>0?0:500}).addTo(LAYER);m.on("click",()=>showPost(p,{keepScroll:true}));pts.push([p.lat,p.lon])});
+ if(centre){L.marker(centre,{icon:L.divIcon({className:"",html:'<div class="gpl"></div>',iconSize:null})}).addTo(LAYER).bindTooltip(centreLabel||"",{permanent:false});pts.push(centre)}
+ if(pts.length===1)MAP.setView(pts[0],16); else MAP.fitBounds(L.latLngBounds(pts).pad(0.25),{maxZoom:17});
+ setTimeout(()=>MAP.invalidateSize(),50);
+}
+
+// ---------------------------------------------------------------- rendering
+function copyBtn(p){
+ const b=el("button","copy","Copy ref");b.type="button";
+ b.addEventListener("click",async()=>{const t=ctrl(p);try{await navigator.clipboard.writeText(t)}catch(e){const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(_){}ta.remove()}b.textContent="Copied "+t;setTimeout(()=>b.textContent="Copy ref",1800)});
+ return b;
+}
+function postCard(p,opts){
+ opts=opts||{};
+ const c=el("div","card main");
+ const rr=el("div","refrow");rr.appendChild(el("span","ref",p.ref?ctrl(p):p.road+" (post with no reference in the data)"));if(p.ref)rr.appendChild(copyBtn(p));c.appendChild(rr);
+ if(opts.note)c.appendChild(el("div","note",opts.note));
+ const dl=el("dl","dl");
+ const add=(k,v)=>{dl.appendChild(el("dt",null,k));const dd=el("dd");if(typeof v==="string")dd.textContent=v;else dd.appendChild(v);dl.appendChild(dd)};
+ add("Road",roadName(p.road));
+ add("Carriageway",cwLabel(p)+(ltText(p)?", "+ltText(p):""));
+ add("Junction range",rangeText(p.tn)||"not given");
+ const np=nearestPointName(p);if(np)add("Nearest junction",/^J\d/.test(np)?p.road+" "+np+" (nearest named point in the marker post data)":np+" (nearest named point in the marker post data)");
+ const ll=el("span",null,p.lat.toFixed(5)+", "+p.lon.toFixed(5));add("Latitude, longitude",ll);
+ c.appendChild(dl);
+ const links=el("div","links");
+ const g=el("a",null,"Google Maps");g.href="https://www.google.com/maps/search/?api=1&query="+p.lat.toFixed(6)+","+p.lon.toFixed(6);g.target="_blank";g.rel="noopener noreferrer";links.appendChild(g);
+ const w=el("a",null,"what3words");w.href="https://what3words.com/"+p.lat.toFixed(6)+","+p.lon.toFixed(6);w.target="_blank";w.rel="noopener noreferrer";links.appendChild(w);
+ const o=el("a",null,"OpenStreetMap");o.href="https://www.openstreetmap.org/?mlat="+p.lat.toFixed(6)+"&mlon="+p.lon.toFixed(6)+"#map=17/"+p.lat.toFixed(6)+"/"+p.lon.toFixed(6);o.target="_blank";o.rel="noopener noreferrer";links.appendChild(o);
+ c.appendChild(links);
+ const dl2=diversionLinks(p);
+ if(dl2.length){
+  const h=el("div","sub","Diversion routes for closures on this stretch:");h.style.marginTop="8px";c.appendChild(h);
+  const lk=el("div","links");
+  dl2.forEach(x=>{const a=el("a",null,divText(x.e)+" →");a.href="../diversions/#"+encodeURIComponent(x.e.id);lk.appendChild(a)});
+  c.appendChild(lk);
+ }
+ // other carriageways at the same post number
+ const sib=(BYROAD[p.road]||[]).filter(x=>x!==p && x.km!=null && x.km===p.km);
+ if(sib.length){
+  const h=el("div","sub","Same post number on the other carriageway:");h.style.marginTop="8px";c.appendChild(h);
+  const ul=el("ul","plist");
+  sib.forEach(s=>{const li=el("li");const b=el("button","pk");b.type="button";b.appendChild(el("span","mono",ctrl(s)));b.appendChild(document.createTextNode(" "+cwLabel(s)+", "+rangeText(s.tn)));b.addEventListener("click",()=>showPost(s));li.appendChild(b);ul.appendChild(li)});
+  c.appendChild(ul);
+ }
+ const mh=el("div");c.appendChild(mh);
+ opts.mapHost=mh;
+ return c;
+}
+function showPost(p,opts){
+ opts=opts||{};
+ const res=$("result");res.textContent="";
+ const card=postCard(p,opts);res.appendChild(card);
+ const sib=(BYROAD[p.road]||[]).filter(x=>x!==p && x.km!=null && x.km===p.km);
+ ensureMap(card.querySelector(".map")?card:card); // map appended inside card
+ drawPosts([p].concat(sib));
+ setHash(ctrl(p));
+ if(!opts.keepScroll)res.scrollIntoView({behavior:"smooth",block:"start"});
+}
+function showPostsChoice(list,note,withRoad){
+ const res=$("result");res.textContent="";
+ if(note)res.appendChild(el("div","note",note));
+ const c=el("div","card");const ul=el("ul","plist");
+ list.forEach(p=>{const li=el("li");const b=el("button","pk");b.type="button";b.appendChild(el("span","mono",p.ref?ctrl(p):p.road+" (no ref)"));b.appendChild(document.createTextNode(" "+cwLabel(p)+", "+rangeText(p.tn)+(withRoad&&p._gap!=null?" · "+(p._gap/10).toFixed(1)+" km away by post number":"")));b.addEventListener("click",()=>showPost(p));li.appendChild(b);if(p.ref)li.appendChild(copyBtn(p));ul.appendChild(li)});
+ c.appendChild(ul);res.appendChild(c);
+ const mh=el("div");c.appendChild(mh);ensureMap(c);drawPosts(list);
+ res.scrollIntoView({behavior:"smooth",block:"start"});
+}
+function showNearest(lat,lon,title,sub){
+ const res=$("result");res.textContent="";
+ const {byRoad,closest}=nearestByCarriageway(lat,lon,3);
+ const head=el("div","card main");
+ head.appendChild(el("div","refrow")).appendChild(el("span","ref",title));
+ if(sub)head.appendChild(el("div","sub",sub));
+ if(closest>1000)head.appendChild(el("div","note","The nearest marker post is "+fmtDist(closest)+" away."));
+ res.appendChild(head);
+ const shown=[];
+ for(const [road,groups] of byRoad){
+  const c=el("div","card");c.appendChild(el("div","cwname",roadName(road)));
+  groups.sort((a,b)=>(a.letter||"").localeCompare(b.letter||""));
+  groups.forEach(g=>{
+   const w=el("div","pcw");
+   const first=g.list[0][1];
+   w.appendChild(el("div",null,"Carriageway "+(g.letter||"not given")+(dirOf(road,g.letter)?" ("+dirOf(road,g.letter)+")":"")));
+   const ul=el("ul","plist");
+   g.list.forEach(([d,p],i)=>{
+    shown.push(p);
+    const li=el("li");const b=el("button","pk");b.type="button";
+    b.appendChild(el("span","mono",ctrl(p)));
+    b.appendChild(document.createTextNode(" "));
+    b.appendChild(el("span","d",fmtDist(d)+" away · "+rangeText(p.tn)+(ltText(p)?" · "+ltText(p):"")));
+    b.addEventListener("click",()=>showPost(p));li.appendChild(b);if(p.ref)li.appendChild(copyBtn(p));ul.appendChild(li)});
+   w.appendChild(ul);c.appendChild(w);
+  });
+  res.appendChild(c);
+ }
+ const mc=el("div","card");res.appendChild(mc);ensureMap(mc);
+ // label only the nearest post of each carriageway to keep the map readable
+ const labels=[];for(const [road,groups] of byRoad)groups.forEach(g=>labels.push(g.list[0][1]));
+ drawPosts(labels,[lat,lon],title);
+ setHash("@"+lat.toFixed(5)+","+lon.toFixed(5)+","+encodeURIComponent(title));
+ res.scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+// ---------------------------------------------------------------- search flow
+function setHash(h){try{history.replaceState(null,"","#"+h)}catch(e){}}
+function msg(t){const r=$("result");r.textContent="";r.appendChild(el("div","msg",t))}
+
+function doPostQuery(q){
+ const pq=parsePost(q);
+ if(!pq){msg("I couldn't read that as a marker post. Try the control room format, e.g. P44/5A,M25, or type a place name.");return}
+ const roadSel=$("road").value;
+ if(pq.road && !BYROAD[pq.road]){
+  if(["M4","M40"].includes(pq.road)){msg(pq.road+" is not included: this lookup covers National Highways South East roads only.");return}
+  msg("No marker posts for "+pq.road+" in the South East data.");return}
+ const r=findPost(pq,roadSel);
+ if(r.exact.length===1){showPost(r.exact[0]);return}
+ if(r.exact.length>1){
+  const roads=[...new Set(r.exact.map(p=>p.road))];
+  showPostsChoice(r.exact, roads.length>1?"That post number is on more than one road. Pick one, or add the road, e.g. "+ctrl(r.exact[0])+".":(pq.dec==null?"Posts in kilometre "+pq.km+(pq.letter?" on carriageway "+pq.letter:"")+":":"More than one post matches "+q.trim()+":"));
+  return}
+ if(r.near.length){
+  const ref=(pq.link?pq.ref:"P"+pq.km+"/"+(pq.dec==null?"?":pq.dec)+(pq.letter||""));
+  let why="No post "+ref+(r.road?" on "+r.road:"")+" in the data.";
+  const m25check=(pq.road||roadSel)==="M25" || ((!pq.road && !roadSel) && pq.km>=92);
+  if(m25check){
+   const out=OUTM25.filter(p=>p.km!=null && (pq.dec==null?Math.floor(p.km/10)===pq.km:p.km===pq.km*10+pq.dec) && (!pq.letter||p.letter===pq.letter));
+   if(out.length) why=ref+",M25 is on the M25 between J15 and J31, outside this South East lookup (M25 J1 to J14 only).";
+  }
+  if(r.perRoad){showPostsChoice(r.near,why+" No road was given, so here is the nearest post on each road with a close number:",true);return}
+  const gap=pq.dec==null?"":" ("+(r.gap>=10?(r.gap/10).toFixed(1)+" km":(r.gap*100)+" m")+" along the road)";
+  if(r.near.length===1){showPost(r.near[0],{note:why+" Showing the nearest post"+gap+"."});return}
+  showPostsChoice(r.near,why+" Nearest posts"+gap+":");return}
+ msg("No marker posts found for that search.");
+}
+function doPlaceQuery(q){
+ const hits=searchGaz(q,8);
+ if(hits.length){const g=hits[0];showNearest(g[3],g[4],g[0],gazDetail(g));return}
+ nominatim(q);
+}
+let NOM_LAST=0;
+async function nominatim(q){
+ msg("Searching OpenStreetMap for \u201c"+q+"\u201d\u2026");
+ const wait=Math.max(0,1100-(Date.now()-NOM_LAST));if(wait)await new Promise(r=>setTimeout(r,wait));NOM_LAST=Date.now();
+ try{
+  const u="https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=gb&viewbox=-1.95,51.80,1.55,50.65&bounded=0&q="+encodeURIComponent(q);
+  const r=await fetch(u,{headers:{"Accept":"application/json"}});const js=await r.json();
+  if(!js.length){msg("Nothing found for \u201c"+q+"\u201d. Try a marker post like P44/5A,M25, a junction like M25 J6, or a nearby town.");return}
+  const res=$("result");res.textContent="";
+  res.appendChild(el("div","sub","OpenStreetMap search results for \u201c"+q+"\u201d (not in the local gazetteer):"));
+  const c=el("div","card");const ul=el("ul","plist");
+  js.forEach(x=>{const li=el("li");const b=el("button","pk",x.display_name);b.type="button";b.addEventListener("click",()=>showNearest(+x.lat,+x.lon,x.display_name.split(",")[0],"OpenStreetMap search result"));li.appendChild(b);ul.appendChild(li)});
+  c.appendChild(ul);res.appendChild(c);
+  if(js.length===1){showNearest(+js[0].lat,+js[0].lon,js[0].display_name.split(",")[0],"OpenStreetMap search result")}
+ }catch(e){msg("The place search is unavailable right now. Try a marker post reference instead.")}
+}
+function doSearch(q){
+ q=(q||"").trim();hideSugg();
+ if(!q){return}
+ if(!DATA){msg("Marker post data is still loading.");return}
+ if(looksLikePost(q)) doPostQuery(q); else doPlaceQuery(q);
+}
+
+// ---------------------------------------------------------------- suggestions
+let SUGG=[], SEL=-1, debT=null;
+function hideSugg(){$("sugg").hidden=true;SEL=-1}
+function showSugg(){
+ const q=$("q").value.trim();const ul=$("sugg");ul.textContent="";SUGG=[];SEL=-1;
+ if(q.length<1||!DATA){ul.hidden=true;return}
+ if(looksLikePost(q)){
+  const pq=parsePost(q);
+  if(pq&&!pq.link){
+   const r=findPost(pq,$("road").value);
+   (r.exact.length?r.exact:r.near).slice(0,6).forEach(p=>SUGG.push({kind:"post",p,label:ctrl(p),detail:cwLabel(p)+" · "+rangeText(p.tn)}));
+  } else if(pq&&pq.link){findPost(pq,$("road").value).exact.slice(0,6).forEach(p=>SUGG.push({kind:"post",p,label:ctrl(p),detail:rangeText(p.tn)}))}
+ } else {
+  searchGaz(q,8).forEach(g=>SUGG.push({kind:"gaz",g,label:g[0],detail:gazDetail(g)}));
+ }
+ if(!SUGG.length){ul.hidden=true;return}
+ SUGG.forEach((s,i)=>{const li=el("li");li.setAttribute("role","option");li.appendChild(el("span","nm",s.label));li.appendChild(el("span","dt",s.detail));
+  li.addEventListener("mousedown",ev=>{ev.preventDefault()});
+  li.addEventListener("click",()=>pickSugg(i));ul.appendChild(li)});
+ ul.hidden=false;
+}
+function pickSugg(i){const s=SUGG[i];if(!s)return;hideSugg();$("q").value=s.label;$("q").blur();if(s.kind==="post")showPost(s.p);else showNearest(s.g[3],s.g[4],s.g[0],gazDetail(s.g))}
+
+// ---------------------------------------------------------------- location
+function useLocation(){
+ if(!navigator.geolocation){msg("This browser does not share its location.");return}
+ msg("Getting your location\u2026");
+ navigator.geolocation.getCurrentPosition(pos=>{
+  const lat=pos.coords.latitude, lon=pos.coords.longitude;
+  showNearest(lat,lon,"Your location","Accuracy about "+Math.round(pos.coords.accuracy)+" m");
+ },err=>{msg(err.code===1?"Location permission was refused. Allow location for this site in the browser settings to use this.":"Could not get your location right now.")},{enableHighAccuracy:true,timeout:15000,maximumAge:30000});
+}
+
+// ---------------------------------------------------------------- start
+function openHash(){
+ const h=decodeURIComponent((location.hash||"").slice(1));if(!h||!DATA)return;
+ if(h.startsWith("@")){const [a,b,t]=h.slice(1).split(",");showNearest(+a,+b,decodeURIComponent(t||"Place"));return}
+ $("q").value=h;doSearch(h);
+}
+async function main(){
+ try{
+  const [a,b,c]=await Promise.all([fetch("data/posts.json").then(r=>r.json()),fetch("data/gazetteer.json").then(r=>r.json()),fetch("../diversions/data/index.json").then(r=>r.json()).catch(()=>[])]);
+  DATA=a;GAZ=b.g||[];DIV=Array.isArray(c)?c:[];
+ }catch(e){$("snap").innerHTML="";$("snap").appendChild(el("b",null,"Marker post data could not be loaded."));return}
+ indexPosts();
+ const sn=$("snap");sn.textContent="";
+ sn.appendChild(el("b",null,DATA.meta.count.toLocaleString("en-GB")+" marker posts on "+DATA.meta.roads.length+" South East roads and interchanges"));
+ sn.appendChild(el("span",null,"From the Strategic Road Network Marker Posts dataset, updated "+DATA.meta.source_date+". Type a post as the control room does, e.g. P44/5A,M25."));
+ const sel=$("road");DATA.meta.roads.forEach(r=>{const o=el("option",null,r.name+" ("+r.n.toLocaleString("en-GB")+")");o.value=r.id;sel.appendChild(o)});
+ const ex=$("examples");["P44/5A,M25","M20 P50/0A","M23 30/2B","M25 J6","Godstone","Clacket Lane","Hindhead Tunnel","Brenley Corner"].forEach(t=>{const b=el("button",null,t);b.type="button";b.addEventListener("click",()=>{$("q").value=t;doSearch(t)});ex.appendChild(b)});
+ $("f").addEventListener("submit",ev=>{ev.preventDefault();$("q").blur();doSearch($("q").value)});
+ $("q").addEventListener("input",()=>{clearTimeout(debT);debT=setTimeout(showSugg,150)});
+ $("q").addEventListener("focus",showSugg);
+ $("q").addEventListener("blur",()=>setTimeout(hideSugg,150));
+ $("q").addEventListener("keydown",ev=>{
+  const ul=$("sugg");if(ul.hidden)return;
+  const items=[...ul.children];
+  if(ev.key==="ArrowDown"||ev.key==="ArrowUp"){ev.preventDefault();SEL=(SEL+(ev.key==="ArrowDown"?1:-1)+items.length)%items.length;items.forEach((x,i)=>x.setAttribute("aria-selected",i===SEL?"true":"false"))}
+  else if(ev.key==="Enter"&&SEL>=0){ev.preventDefault();pickSugg(SEL)}
+  else if(ev.key==="Escape")hideSugg();
+ });
+ $("loc").addEventListener("click",useLocation);
+ openHash();
+}
+window.addEventListener("hashchange",openHash);
+main();
+</script>
+</body></html>
