@@ -197,6 +197,7 @@ a.xlink.ext,a.xlink.fwd,a.typ-all.ext,a.typ-all.fwd{display:inline-flex;align-it
 <h2 id="sec-lanes">Lane closures</h2><div id="lanes"></div>
 <h2 id="sec-inc">Traffic incidents (TomTom)</h2><div id="inc"></div>
 <div id="planned"></div>
+<div id="preshift2"></div>
 <h2 id="sec-signs">Signs set now</h2><div id="signs"></div>
 <h2 id="sec-speed">Speed restrictions</h2><div id="speed"></div>
 <!-- typical -->
@@ -655,7 +656,7 @@ function renderPre(D){
   const stl=ap&&ap.stale?' (could not refresh, showing the last reading)':'';
   c.appendChild(el('div','src2','Flightradar24 airport disruption index'+chk+stl+'. Delays flagged at index ≥ 2.0, avg delay ≥ 30 min, or ≥ 5 recent cancellations. Tap an airport for its live flights page.'))}
  // 4. Dartford Crossing
- {const c=pcard('Dartford Crossing','QEII Bridge and tunnels');const d=P.dartford;
+ {const c=pcard('Dartford Crossing','QEII Bridge and tunnels','preshift2');const d=P.dartford;
   if(!okS(D,'dartford')||!d)c.appendChild(el('p','none','Dartford Crossing status unavailable right now.'));
   else{const rows=[];
    d.closures.forEach(x=>{const li=pli(x.full?'closure':'major',x.full?'FULL CLOSURE':'Closure','',x.road+(x.direction?' '+x.direction:''),[x.location,x.lanes.length&&!x.full?'closed: '+x.lanes.join(', '):'',x.start?'from '+setTime(x.start):'',x.end?'until '+setTime(x.end):''].filter(Boolean).join(' \u00b7 '));addIcon(li,x);rows.push(li)});
@@ -673,7 +674,7 @@ function renderPre(D){
   else if(!w.length)c.appendChild(el('p','none','No delays reported in scope.'));
   else c.appendChild(ulOf(w.map(i=>{const li=pli(i.mag>=3?'major':i.mag<=1?'minor':'',mins(i.delay_s)+' min','',i.roads.join(', '),[(i.from&&i.to&&i.from!=i.to?i.from+' \u2192 '+i.to:(i.from||i.to)),i.type,i.length_m?(i.length_m>=1000?(i.length_m/1000).toFixed(1)+' km':i.length_m+' m'):''].filter(Boolean).join(' \u00b7 '));mapLink(li,i);camLink(li,i);addIcon(li,i);return li})))}
  // 6. events
- {const c=pcard('Events today');const E=P.events;
+ {const c=pcard('Events today','','preshift2');const E=P.events;
   if(!okS(D,'events')||!E)c.appendChild(el('p','none','Events unavailable right now.'));
   else{const day=x=>fmt(x,{dateStyle:'short'});const t=day(new Date());const items=E.items||[];const td=items.filter(x=>day(x.start)==t),up=items.filter(x=>day(x.start)!=t&&new Date(x.start)>new Date());
    const row=x=>pli('minor',x.comp,'blu',x.title,x.venue+' \u00b7 '+x.area+' \u00b7 '+(day(x.start)==t?'kick-off ':'')+setTime(x.start));
