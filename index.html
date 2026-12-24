@@ -110,6 +110,9 @@ li.hasthumb .cambar .infobtn{float:none;margin:0 0 0 auto;width:42px;height:42px
 .camthumb-cap{margin-top:3px;font-size:10.5px;line-height:1.25;color:#9fb0c0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* SE Travel ticker: news-channel lower-third style (no third-party branding), iOS Safari hardened */
+.divlnk{display:inline-flex;align-items:center;justify-content:center;min-height:42px;min-width:42px;padding:0 12px;border-radius:8px;border:1px solid #3a5a80;background:#15212f;color:#9cc6ff;font-size:13.5px;font-weight:600;text-decoration:none}
+.tk-hdiv{display:flex;align-items:center;justify-content:flex-end;min-height:42px;padding:0 12px;background:#111;color:#ffd400;font-weight:800;font-size:13px;letter-spacing:.03em;text-transform:uppercase;text-decoration:none;white-space:nowrap;border-top:1px solid #333}
+.tk-hdiv[hidden]{display:none}
 #ticker{margin:10px 0 8px}
 @media(max-width:520px){#ticker{margin-left:-12px;margin-right:-12px}#ticker .tk-card{border-radius:0}}
 #ticker:empty{display:none;margin:0}
@@ -514,7 +517,7 @@ function renderPre(D){
   else if(!pl.items.length)c.appendChild(el('p','none','No planned closures start in the next 12 hours.'));
   else{const rows=pl.items.map(x=>{const lab=x.full?'FULL CLOSURE':x.kind=='shoulder'?'Hard shoulder':x.kind=='slip'?'Slip road':'Lanes';
    const m=[x.location+(x.more?' (+'+x.more+' more)':''),(!x.full&&x.lanes.length)?'closed: '+x.lanes.join(', '):'','starts '+setTime(x.start),'ends '+setTime(x.end)].filter(Boolean).join(' \u00b7 ');
-   const li=pli(x.full?'closure':'minor',lab,'',x.road+(x.direction?' '+x.direction:''),m);mapLink(li,x);camLink(li,x);addIcon(li,x);if(x.lat!=null&&x.lon!=null){const a=el('a','cambtn','one.network');a.href='https://one.network/?tm=GB&lat='+(+x.lat).toFixed(5)+'&lon='+(+x.lon).toFixed(5)+'&zoom=15';a.target='_blank';a.rel='noopener noreferrer';a.setAttribute('aria-label','Open this closure location on one.network');a.addEventListener('click',e=>e.stopPropagation());let bar=li.querySelector('.cambar');if(!bar){bar=el('div','cambar');li.classList.add('camh');li.appendChild(bar)}bar.appendChild(a)}infoBtn(li,x,'planned');addCamThumb(li,x);return li});
+   const li=pli(x.full?'closure':'minor',lab,'',x.road+(x.direction?' '+x.direction:''),m);mapLink(li,x);camLink(li,x);addIcon(li,x);if(x.lat!=null&&x.lon!=null){const a=el('a','cambtn','one.network');a.href='https://one.network/?tm=GB&lat='+(+x.lat).toFixed(5)+'&lon='+(+x.lon).toFixed(5)+'&zoom=15';a.target='_blank';a.rel='noopener noreferrer';a.setAttribute('aria-label','Open this closure location on one.network');a.addEventListener('click',e=>e.stopPropagation());let bar=li.querySelector('.cambar');if(!bar){bar=el('div','cambar');li.classList.add('camh');li.appendChild(bar)}bar.appendChild(a)}infoBtn(li,x,'planned');addCamThumb(li,x);divAddToCard(li,x);return li});
    c.appendChild(ulOf(rows.slice(0,8)));
    if(rows.length>8){const d=el('details');d.appendChild(el('summary',null,'Show the other '+(rows.length-8)+(pl.total>rows.length?' (of '+pl.total+')':'')));d.appendChild(ulOf(rows.slice(8)));c.appendChild(d)}}
   c.appendChild(el('div','src2','National Highways planned closures, in start-time order. Anything already in force is under Lane closures above.'))}
@@ -746,6 +749,108 @@ const TICKER_TAIL=[
 let TK_CLOCK=null;
 function tkClockText(){try{return new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date())}catch(e){return ''}}
 function tkTickClock(){document.querySelectorAll('.tk-hm').forEach(s=>{s.textContent=tkClockText()})}
+
+// Diversion links: full closures link to the matching published diversion route on /diversions/
+let DIVIDX=null;
+function divDL(d){d=(d||'').toLowerCase();if(d.startsWith('north'))return 'N';if(d.startsWith('south'))return 'S';if(d.startsWith('east'))return 'E';if(d.startsWith('west'))return 'W';if(d.startsWith('anti'))return 'A';if(d.startsWith('clock'))return 'C';return ''}
+function divNorm(s){return (s||'').toLowerCase().replace(/junctions?|jcts?|jct/g,'j').replace(/[^a-z0-9]+/g,' ').trim()}
+function divJ(s){const out=[];const re=/\bJ(?:unction|ct)?\s*(\d+\s*[A-Za-z]?)\b/gi;let m;while((m=re.exec(s||'')))out.push('j'+m[1].replace(/\s+/g,'').toLowerCase());return out}
+function divJN(j){const m=/^j(\d+)/.exec(j||'');return m?+m[1]:null}
+function divKm(a,b,c,d){const R=6371,p1=a*Math.PI/180,p2=c*Math.PI/180,dp=p2-p1,dl=(d-b)*Math.PI/180;const h=Math.sin(dp/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+// same rules as the /diversions page live matcher: exact junction pair first, then nearest route on the same road/direction
+function divMatch(x){
+ if(!DIVIDX)return null;
+ const roads=String(x.road||'').split(/\s*,\s*/).map(s=>s.trim()).filter(Boolean);
+ let fromJ=[],toJ=[];
+ if(x.src==='TomTom'){fromJ=divJ(x.from);toJ=divJ(x.to)}
+ else{const jt=divJ(x.location);fromJ=jt.slice(0,1);toJ=jt.slice(-1)}
+ const dl=divDL(x.direction);
+ const cands=DIVIDX.filter(e=>roads.includes(e.road));
+ const scored=[];
+ cands.forEach(e=>{
+  let sc=0;
+  const ef=divNorm(e.from).replace(/ /g,''),et=divNorm(e.to).replace(/ /g,'');
+  const f=fromJ[0],t=toJ[toJ.length-1];
+  if(f&&t){if(ef===f&&et===t)sc+=10;else if(ef===t&&et===f)sc+=6;else if(ef===f||et===t||ef===t||et===f)sc+=2}
+  else if(f||t){const j=f||t;if(ef===j||et===j)sc+=2}
+  const edl=divDL(e.dir);
+  if(dl){if(edl===dl)sc+=3;else sc-=3}
+  let dist=null;
+  if(x.lat!=null&&x.lon!=null&&e.ends&&e.ends.length){dist=Math.min(...e.ends.map(c=>divKm(x.lat,x.lon,c[1],c[0])));if(dist<3)sc+=3;else if(dist>12)sc-=4}
+  if(e.src==='he2021')sc-=0.5;
+  scored.push({e,sc,dist,edl});
+ });
+ scored.sort((a,b)=>b.sc-a.sc||(a.e.no-b.e.no));
+ const top=scored.length?scored[0].sc:0;
+ const best=scored.filter(s=>s.sc>=6&&s.sc>=top-1);
+ if(best.length)return best[0].e;
+ const f=fromJ[0],t=toJ[toJ.length-1];
+ const fb=[];
+ if(f||t){
+  scored.forEach(s=>{
+   const e=s.e;
+   if(dl&&s.edl&&s.edl!==dl)return;
+   if(/\blink\b/i.test(e.desc||''))return;
+   const ef=divNorm(e.from).replace(/ /g,''),et=divNorm(e.to).replace(/ /g,'');
+   const ends=[ef,et],cj=[f,t].filter(Boolean);
+   let kind=0,span=99;
+   if(cj.some(j=>ends.includes(j)))kind=1;
+   const a=divJN(ef),b=divJN(et),cf=divJN(f),ct=divJN(t);
+   if(a!=null&&b!=null){
+    const lo=Math.min(a,b),hi=Math.max(a,b);span=hi-lo;
+    if(cf!=null&&ct!=null){const clo=Math.min(cf,ct),chi=Math.max(cf,ct);if(lo<=clo&&hi>=chi)kind=Math.max(kind,3);else if(lo<=chi&&hi>=clo)kind=Math.max(kind,2)}
+    else{const c=cf!=null?cf:ct;if(c!=null&&lo<=c&&hi>=c)kind=Math.max(kind,2)}
+   }
+   if(!kind)return;
+   let order=0;
+   if(!dl&&f&&t){if(ef===f||et===t)order=1;if(ef===t||et===f)order=-1;
+    if(!order){const a2=divJN(ef),b2=divJN(et),c1=divJN(f),c2=divJN(t);if(a2!=null&&b2!=null&&c1!=null&&c2!=null&&a2!==b2&&c1!==c2)order=Math.sign(b2-a2)===Math.sign(c2-c1)?1:-1}}
+   fb.push({e,kind,order,span,sc:s.sc,dist:s.dist});
+  });
+  fb.sort((a,b)=>b.kind-a.kind||b.order-a.order||a.span-b.span||b.sc-a.sc||((a.dist==null?99:a.dist)-(b.dist==null?99:b.dist))||(a.e.no-b.e.no));
+ }
+ return fb.length?fb[0].e:null;
+}
+function divHrefFor(x){
+ const e=divMatch(x);
+ if(e)return 'diversions/#'+encodeURIComponent(e.id);
+ const road=String(x.road||'').split(/\s*,\s*/)[0].trim();
+ return 'diversions/'+(road?'?q='+encodeURIComponent(road):'');
+}
+function divLinkForClosure(x){
+ const a=el('a','divlnk','Diversion');
+ a.href=divHrefFor(x);
+ a.title='Published diversion route for this closure';
+ a.setAttribute('aria-label','Diversion route for the '+x.road+' closure');
+ a.addEventListener('click',ev=>ev.stopPropagation());
+ return a;
+}
+function divAddToCard(li,x){
+ if(!x.full)return;
+ let bar=li.querySelector(':scope > .cambar');
+ if(!bar){bar=el('div','cambar');li.classList.add('camh');li.appendChild(bar)}
+ bar.appendChild(divLinkForClosure(x));
+}
+// ticker red item -> closure-like object
+function divTickerClosure(r,D){
+ const t=r.text||'';
+ const isClosure=(r.source==='NH'&&(r.label==='NH CLOSURE'||r.label==='NH PLANNED'))||r.label==='ROAD CLOSED'||(/\bclosed\b/i.test(t)&&r.severity==='red'&&(r.source==='NH'||r.source==='TomTom'));
+ if(!isClosure)return null;
+ const m=t.match(/^\s*([AM]\d+[A-Z]?(?:\(M\))?)/i);
+ const road=m?m[1].toUpperCase():'';
+ if(!road)return null;
+ const lanes=((D&&D.lanes)||[]).filter(x=>x.full&&String(x.road||'').split(/\s*,\s*/).map(s=>s.trim()).includes(road));
+ const cm=String(r.url||'').match(/center=(-?\d+\.\d+),(-?\d+\.\d+)/);
+ let pick=lanes[0]||null;
+ if(lanes.length>1&&cm){let bd=1e9;lanes.forEach(x=>{if(x.lat==null)return;const d=divKm(+cm[1],+cm[2],x.lat,x.lon);if(d<bd){bd=d;pick=x}})}
+ if(pick)return pick;
+ return {src:'NH',road,direction:'',location:t,lat:cm?+cm[1]:null,lon:cm?+cm[2]:null};
+}
+function divHrefForTicker(r,D){
+ const x=divTickerClosure(r,D);
+ if(!x)return null;
+ return divHrefFor(x);
+}
 function tkHeadline(it){
  const t=it.text||'';
  if((it.source==='NH'&&(it.label==='NH CLOSURE'||it.label==='NH PLANNED'))||it.label==='ROAD CLOSED'){const m=t.match(/^\s*([A-Z]\d+[A-Z]?(?:\(M\))?)/);return (m?m[1]+' ':'ROAD ')+'CLOSED'}
@@ -775,10 +880,12 @@ function renderTicker(D,X){
   const hb=el('a','tk-hred');hb.target='_blank';hb.rel='noopener noreferrer';
   const hl=el('span','tk-hl');hb.appendChild(el('span','tk-hsq'));hb.appendChild(hl);
   const cnt=reds.length>1?el('span','tk-hcnt'):null;if(cnt)hb.appendChild(cnt);hd.appendChild(hb);
-  const hx=el('a','tk-hdet');hx.target='_blank';hx.rel='noopener noreferrer';hd.appendChild(hx);card.appendChild(hd);
+  const dv=el('a','tk-hdiv','Diversion route ›');dv.hidden=true;dv.title='Published diversion route';
+  const hx=el('a','tk-hdet');hx.target='_blank';hx.rel='noopener noreferrer';hd.appendChild(hx);card.appendChild(hd);card.appendChild(dv);
   const rm=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let idx=0;
   const show=i=>{const r=reds[i];hb.href=hx.href=r.url||'#';hl.textContent=tkHeadline(r);if(cnt)cnt.textContent=(i+1)+'/'+reds.length;
+   try{const dh=divHrefForTicker(r,D);if(dh){dv.href=dh;dv.hidden=false;dv.setAttribute('aria-label','Diversion route: '+tkHeadline(r))}else{dv.hidden=true}}catch(e){dv.hidden=true}
    hx.textContent='';const tx=el('span','tk-hdtxt');const mv=el('span','tk-hmove');mv.appendChild(el('span','tk-hseg',r.text||''));tx.appendChild(mv);hx.appendChild(tx);
    if(r.time){const t=fmt(r.time,{hour:'2-digit',minute:'2-digit'});if(t)hx.appendChild(el('span','tk-time',t))}
    if(window.__tkAlign)window.__tkAlign();
@@ -867,7 +974,7 @@ function render(D,X){
   top.appendChild(el('b',null,x.road+(x.direction?' '+x.direction:'')));top.appendChild(el('span','src2',' \u00b7 '+(x.src=='NH'?'National Highways, '+(x.planned?'planned':'unplanned'):'TomTom')));li.appendChild(top);
   let where=x.location||'';if(x.src=='TomTom')where=(x.from&&x.to&&x.from!=x.to?x.from+' \u2192 '+x.to:(x.from||x.to||''));
   const m=[where,(x.lanes&&x.lanes.length&&!x.full)?'closed: '+x.lanes.join(', '):'',x.src=='TomTom'&&x.events?x.events.join(', '):'',x.delay_s?'delay '+Math.max(1,Math.round(x.delay_s/60))+' min':'',x.start?'from '+setTime(x.start):'',x.end?'until '+setTime(x.end):''].filter(Boolean).join(' \u00b7 ');
-  if(m)li.appendChild(el('div','meta',m));mapLink(li,x);camLink(li,x);addIcon(li,x);infoBtn(li,x,'lane');addCamThumb(li,x);u.appendChild(li)});L.appendChild(u)}
+  if(m)li.appendChild(el('div','meta',m));mapLink(li,x);camLink(li,x);addIcon(li,x);infoBtn(li,x,'lane');addCamThumb(li,x);divAddToCard(li,x);u.appendChild(li)});L.appendChild(u)}
  const inc=$('inc');if(!D.incidents.length)inc.appendChild(el('p','none',D.status.tomtom=='ok'?'No incidents reported in scope.':'TomTom incidents unavailable right now.'));
  else{const u=el('ul','l'),u2=el('ul','l');unplannedFirst(D.incidents,ttPlanned).forEach((i,n)=>{const li=el('li',i.mag>=4||i.type=='Road closed'?'closure':i.mag>=3?'major':i.mag<=1?'minor':'');const top=el('div');top.appendChild(el('span','tag',i.type));top.appendChild(el('b',null,i.roads.join(', ')));li.appendChild(top);
   const w=(i.from&&i.to&&i.from!=i.to?i.from+' \u2192 '+i.to:(i.from||i.to));const m=[w,i.events.join(', '),i.delay_s?'delay '+Math.max(1,Math.round(i.delay_s/60))+' min':'',i.length_m?(i.length_m>=1000?(i.length_m/1000).toFixed(1)+' km':i.length_m+' m'):''].filter(Boolean).join(' \u00b7 ');li.appendChild(el('div','meta',m));mapLink(li,i);camLink(li,i);addIcon(li,i);infoBtn(li,i,'tomtom');addCamThumb(li,i);(n<25?u:u2).appendChild(li)});inc.appendChild(u);if(u2.children.length){const d=el('details');d.appendChild(el('summary',null,'Show '+u2.children.length+' more (mostly minor roadworks)'));d.appendChild(u2);inc.appendChild(d)}}
@@ -881,5 +988,5 @@ function render(D,X){
   x.appendChild(el('div','meta',[s.kind=='signals'?'set by roadside signals':'roadworks',s.mandatory?'mandatory':'advisory',s.comment,s.ends?'until '+fmt(s.ends,{day:'2-digit',month:'short',year:'numeric'}):''].filter(Boolean).join(' \u00b7 ')));li.appendChild(x);u.appendChild(li)});P.appendChild(u)}
  try{extIconPass(document.body)}catch(e){}
 }
-Promise.all([fetch('data.json?'+Date.now()).then(r=>r.json()),fetch('cameras.json').then(r=>r.ok?r.json():null).catch(()=>null),fetch('x_ticker.json?'+Date.now()).then(r=>r.ok?r.json():null).catch(()=>null)]).then(([D,K,X])=>{if(K&&K.cameras){CAMS=K.cameras;CAMDEAD=new Set(Array.isArray(D.cameras_dead)?D.cameras_dead:(K.dead_fallback||[]))}render(D,X)}).catch(e=>{$('upd').textContent='Could not load data.json ('+e+')'});
+Promise.all([fetch('data.json?'+Date.now()).then(r=>r.json()),fetch('cameras.json').then(r=>r.ok?r.json():null).catch(()=>null),fetch('x_ticker.json?'+Date.now()).then(r=>r.ok?r.json():null).catch(()=>null),fetch('diversions/data/index.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null)]).then(([D,K,X,DV])=>{DIVIDX=Array.isArray(DV)?DV:null;if(K&&K.cameras){CAMS=K.cameras;CAMDEAD=new Set(Array.isArray(D.cameras_dead)?D.cameras_dead:(K.dead_fallback||[]))}render(D,X)}).catch(e=>{$('upd').textContent='Could not load data.json ('+e+')'});
 </script></body></html>

@@ -1,0 +1,48 @@
+name: Update diversion routes
+on:
+  schedule:
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: update-diversions
+  cancel-in-progress: false
+jobs:
+  diversions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install shapely pyproj
+      - name: Rebuild diversion data
+        run: python scripts/diversions.py
+      - name: Commit if changed
+        id: commit
+        run: |
+          # ignore the "generated" timestamp: only commit when the routes or source date changed
+          if python3 scripts/diversions_changed.py; then changed=yes; else changed=no; fi
+          if [ "$changed" = "yes" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add diversions/data/diversions.json diversions/data/index.json
+            git commit -m "Update diversion routes $(date -u +%Y-%m-%dT%H:%MZ)"
+            for i in 1 2 3 4 5; do
+              if git push; then break; fi
+              git pull --rebase origin main || { git rebase --abort; exit 1; }
+              sleep $((i*3))
+            done
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No diversion data changes"
+          fi
+      - name: Trigger Pages build
+        if: steps.commit.outputs.changed == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST repos/${{ github.repository }}/pages/builds

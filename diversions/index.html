@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>South East diversion routes - National Highways</title>
+<meta name="description" content="Published National Highways diversion routes for full closures on the South East strategic road network, listed by road, with maps.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:#0b0f14;color:#e6edf3;font:15px/1.45 -apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:10px 12px 40px}
+a{color:#7fb3ff}
+.topbar{display:flex;align-items:center;gap:8px;margin:2px 0 6px}
+a.backbtn{display:inline-flex;align-items:center;min-height:42px;padding:0 12px;border-radius:8px;border:1px solid #26384d;background:#15212f;color:#7fb3ff;text-decoration:none;font-size:14px;font-weight:600}
+h1{font-size:22px;margin:4px 0 4px}
+h2{font-size:18px;margin:22px 0 8px;border-bottom:1px solid #223040;padding-bottom:4px}
+h3.road{font-size:17px;margin:20px 0 4px;color:#ffb000}
+h4.dir{font-size:14px;margin:10px 0 4px;color:#c9d6e2;text-transform:capitalize}
+.sub,.src{color:#9fb0c0;font-size:13px}
+.snap{background:#111923;border:1px solid #223040;border-left:4px solid #ffb000;border-radius:8px;padding:8px 10px;margin:10px 0}
+.snap b{display:block;font-size:15px}
+.snap span{display:block;color:#c9d6e2;font-size:13px;margin-top:2px}
+.search{display:flex;gap:6px;margin:10px 0}
+.search input{flex:1 1 auto;min-width:0;min-height:44px;font:inherit;font-size:16px;padding:0 12px;border-radius:8px;border:1px solid #31445a;background:#0e1620;color:#e6edf3}
+.search button{min-height:44px;min-width:44px;padding:0 12px;border-radius:8px;border:1px solid #31445a;background:#1b2735;color:#e6edf3;font:inherit;cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
+.chips a{display:inline-flex;align-items:center;justify-content:center;min-height:42px;min-width:48px;padding:0 10px;border-radius:8px;border:1px solid #26384d;background:#15212f;text-decoration:none;font-weight:600;font-size:14px}
+.none{color:#9fb0c0;font-style:italic}
+.ent{background:#111923;border:1px solid #223040;border-radius:8px;margin:6px 0;overflow:hidden}
+.ent.live{border-color:#ff4b4b;border-left:4px solid #ff4b4b}
+.ent.target{outline:2px solid #ffb000}
+.ent>button.hd{display:flex;gap:10px;align-items:flex-start;width:100%;min-height:42px;text-align:left;background:transparent;border:0;color:inherit;font:inherit;padding:8px 10px;cursor:pointer}
+.ent>button.hd:hover,.ent>button.hd:focus-visible{background:#17222e;outline:none}
+.sym{flex:0 0 40px;width:40px;height:40px;display:block}
+.hb{flex:1 1 auto;min-width:0}
+.ttl{font-weight:700}
+.ttl .rn{font-weight:400;color:#9fb0c0;font-size:13px}
+.route{margin-top:3px;font-size:14px}
+.route .lab{color:#9fb0c0}
+.meta{font-size:12.5px;color:#9fb0c0;margin-top:3px}
+.lim{color:#ffcf5a}
+.tag{display:inline-block;font-size:11px;font-weight:700;border-radius:4px;padding:0 6px;margin-left:6px;background:#2a3441;color:#e6edf3;vertical-align:1px}
+.tag.old{background:#5a4a1a;color:#ffe7a3}
+.tag.live{background:#ff4b4b;color:#fff}
+.chev{flex:0 0 auto;color:#7fb3ff;font-size:13px;align-self:center;white-space:nowrap}
+.bd{display:none;border-top:1px solid #223040;padding:8px 10px 10px}
+.ent.open .bd{display:block}
+.map{height:300px;border-radius:8px;background:#aad3df;margin-top:6px}
+@media(min-width:700px){.map{height:400px}}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12.5px;color:#c9d6e2;margin-top:6px}
+.legend i{display:inline-block;width:22px;height:5px;border-radius:3px;margin-right:5px;vertical-align:2px}
+.dsteps{margin:6px 0 0;padding-left:20px;font-size:14px}
+.dsteps li{margin:1px 0}
+.lnk{display:inline-flex;align-items:center;min-height:42px;margin-right:14px;font-size:13.5px}
+.endmk{background:#fff;border:2px solid #111;border-radius:50%;width:14px!important;height:14px!important;margin:-7px 0 0 -7px!important}
+.liveline{font-size:13px;color:#ffb1b1;margin:2px 0 4px}
+.nearnote{font-size:13px;color:#ffcf5a;margin:2px 0 4px}.tag.near{background:#5a4a1a;color:#ffe7a3}
+.src{font-size:12px;margin-top:26px}
+footer{margin-top:24px}
+</style></head>
+<body><div class="wrap">
+<div class="topbar"><a class="backbtn" href="../">&larr; Live sitrep</a></div>
+<h1>South East diversion routes</h1>
+<div class="sub">Published diversion routes for full closures on National Highways South East roads. Tap a route for its map.</div>
+<div class="snap" id="snap"><b>Loading diversion data&hellip;</b></div>
+<div class="search" role="search"><input id="q" type="search" placeholder="Search road or junction, e.g. M3 J12" aria-label="Search by road or junction" autocomplete="off"><button type="button" id="qclear" aria-label="Clear search">Clear</button></div>
+
+<section id="live-sec"><h2>Live closures</h2><div id="live"><p class="none">Checking live closures&hellip;</p></div></section>
+
+<h2 id="list-h">All diversion routes by road</h2>
+<div class="chips" id="chips" aria-label="Jump to road"></div>
+<div id="list"><p class="none">Loading&hellip;</p></div>
+
+<footer>
+<div class="src">Sources: National Highways <a href="https://opendata.nationalhighways.co.uk/datasets/dcf7f6b642924f00a5410acbbb56b15b" target="_blank" rel="noopener noreferrer">Diversion Routes Public View</a> and Highways England <a href="https://www.data.gov.uk/dataset/2f4c6b0e-agreed" target="_blank" rel="noopener noreferrer" id="oldsrc">Agreed Diversion Routes</a> (2021 dataset, used only where the 2026 set has no route), both Open Government Licence v3.0, &copy; Crown copyright and database rights, contains OS data. Route roads in plain words are matched from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> (&copy; OpenStreetMap contributors, ODbL). Live closures: National Highways and TomTom, from the live sitrep. Map: &copy; OpenStreetMap contributors.</div>
+<div class="src" style="margin-top:6px">Powered by National Highways' Transport Data Feeds.</div>
+<div class="src" style="margin-top:6px;font-size:0.85em;opacity:0.8">* Unofficial personal project, not a National Highways service. Created using publicly available data.</div>
+</footer>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+const $=id=>document.getElementById(id);
+function el(t,c,txt){const e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e}
+document.getElementById('oldsrc').href='https://www.data.gov.uk/dataset/highways-england-agreed-diversion-routes';
+let DATA=null, ENTRIES=[], LIVE=[], IDXMAP=new Map();
+
+// Diversion symbols: black symbol on yellow, as used on diversion signs.
+function symSVG(sym){
+ const s=(sym||'').toLowerCase();
+ let shape='';
+ const solid=s.includes('solid'), fill=solid?'#000':'#ffc000', sw=solid?0:7;
+ if(s.startsWith('triangle')) shape='<polygon points="50,17 86,80 14,80" fill="'+fill+'" stroke="#000" stroke-width="'+sw+'" stroke-linejoin="round"/>';
+ else if(s.startsWith('square')) shape='<rect x="21" y="21" width="58" height="58" fill="'+fill+'" stroke="#000" stroke-width="'+sw+'"/>';
+ else if(s.startsWith('diamond')) shape='<polygon points="50,11 89,50 50,89 11,50" fill="'+fill+'" stroke="#000" stroke-width="'+sw+'" stroke-linejoin="round"/>';
+ else if(s.startsWith('circle')) shape='<circle cx="50" cy="50" r="33" fill="'+fill+'" stroke="#000" stroke-width="'+(solid?0:9)+'"/>';
+ else shape='<text x="50" y="62" text-anchor="middle" font-size="40" font-weight="700" fill="#000">?</text>';
+ return '<svg class="sym" viewBox="0 0 100 100" role="img" aria-label="Diversion symbol: '+(sym||'not given').replace(/"/g,'')+'"><rect x="2" y="2" width="96" height="96" rx="6" fill="#ffc000" stroke="#000" stroke-width="3"/>'+shape+'</svg>';
+}
+function roadLabel(r){if(r.u)return 'unnamed link';if(r.r)return r.r+(r.n?' ('+r.n+')':'');return r.n||''}
+function closedText(e){
+ if(e.fromN||e.toN) return e.road+' '+e.dir.toLowerCase()+', '+(e.fromN||'?')+' to '+(e.toN||'?');
+ return e.road+' '+e.dir.toLowerCase()+(e.desc?': '+e.desc:'');
+}
+function titleText(e){
+ if(e.fromN||e.toN) return (e.fromN||'?')+' \u2192 '+(e.toN||'?');
+ return e.desc||e.rid;
+}
+function routeSentence(e){
+ const rs=e.roads||[];
+ if(!rs.length) return null;
+ const labs=rs.map(roadLabel);
+ const start=e.road, end=e.road;
+ let mid=labs.slice();
+ const startsOnRoad=mid.length&&(rs[0].r===start);
+ const endsOnRoad=mid.length>1&&(rs[rs.length-1].r===end);
+ if(startsOnRoad) mid=mid.slice(1);
+ if(endsOnRoad && mid.length) mid=mid.slice(0,-1);
+ const leaveAt=e.fromN?' at '+e.fromN:'';
+ const rejoinAt=e.toN?' at '+e.toN:'';
+ if(!mid.length) return 'Follow the diversion route shown on the map.';
+ let s='Leave the '+start+(e.dir?' '+e.dir.toLowerCase():'')+leaveAt;
+ s+=', follow '+joinList(mid)+', then rejoin the '+end+rejoinAt+'.';
+ return s;
+}
+function joinList(a){if(a.length<=1)return a.join('');return a.slice(0,-1).join(', ')+' and '+a[a.length-1]}
+function limitText(l){
+ const t={height:'Height limit',width:'Width limit',weight:'Weight limit',length:'Length limit'}[l.t]||l.t;
+ const v=(Math.round(l.v*100)/100);
+ return t+' '+v+(l.u==='t'?' t':' '+(l.u||''));
+}
+function metaText(e){
+ const m=[];
+ if(e.mi!=null)m.push(e.mi+' miles'+(e.src==='he2021'?' (measured along route)':''));
+ if(e.min!=null)m.push('about '+e.min+' min');
+ if(e.cls)m.push('class '+e.cls);
+ if(e.sym)m.push('symbol: '+e.sym.toLowerCase());
+ return m.join(' \u00b7 ');
+}
+
+function entryEl(e, live){
+ const box=el('div','ent'+(live?' live':''));box.id=live?null:e.id;box.dataset.id=e.id;
+ const b=el('button','hd');b.type='button';b.setAttribute('aria-expanded','false');
+ const sym=el('span');sym.innerHTML=symSVG(e.sym);b.appendChild(sym.firstChild);
+ const hb=el('div','hb');
+ const t=el('div','ttl');
+ t.appendChild(document.createTextNode(live?closedText(e):titleText(e)));
+ if(e.no>1)t.appendChild(el('span','rn',' \u00b7 route '+e.no));
+ if(live)t.appendChild(el('span','tag live','LIVE CLOSURE'));
+ if(e.src==='he2021')t.appendChild(el('span','tag old','older (Highways England 2021 dataset)'));
+ hb.appendChild(t);
+ if(!live&&(e.fromN||e.toN)&&e.desc)hb.appendChild(el('div','meta',e.desc));
+ if(live&&e.desc)hb.appendChild(el('div','meta','Diversion for: '+e.desc));
+ const r=el('div','route');r.appendChild(el('span','lab','Route: '));
+ const rs=routeSentence(e);
+ r.appendChild(document.createTextNode(rs||'No road names matched; see the map.'));
+ hb.appendChild(r);
+ const mt=el('div','meta',metaText(e));hb.appendChild(mt);
+ if(e.lims&&e.lims.length){const l=el('div','meta lim',e.lims.map(limitText).join(' \u00b7 '));hb.appendChild(l)}
+ b.appendChild(hb);
+ b.appendChild(el('span','chev','Map \u25be'));
+ box.appendChild(b);
+ const bd=el('div','bd');box.appendChild(bd);
+ b.addEventListener('click',()=>toggle(box,e));
+ return box;
+}
+function toggle(box,e,force){
+ const open=force!=null?force:!box.classList.contains('open');
+ box.classList.toggle('open',open);
+ box.querySelector('button.hd').setAttribute('aria-expanded',open?'true':'false');
+ box.querySelector('.chev').textContent=open?'Hide \u25b4':'Map \u25be';
+ if(open)showMap(box,e);
+}
+const MAPS=new Map();
+function showMap(box,e){
+ const bd=box.querySelector('.bd');
+ if(bd.dataset.done){const m=MAPS.get(bd);if(m)setTimeout(()=>m.invalidateSize(),50);return}
+ bd.dataset.done='1';
+ const rs=e.roads||[];
+ if(rs.length){const ol=el('ol','dsteps');rs.forEach(r=>ol.appendChild(el('li',null,roadLabel(r))));bd.appendChild(el('div','meta','Roads used, in order (from the route line):'));bd.appendChild(ol)}
+ const md=el('div','map');bd.appendChild(md);
+ const lg=el('div','legend');lg.innerHTML='<span><i style="background:#e00000"></i>Closed stretch</span><span><i style="background:#1f5fbf"></i>Diversion route</span>'+((e.pts&&e.pts.length)?'<span>\u26a0 restriction point</span>':'');bd.appendChild(lg);
+ const lk=el('div');const a=el('a','lnk','Link to this entry');a.href='#'+e.id;lk.appendChild(a);bd.appendChild(lk);
+ if(!window.L){md.textContent='Map library could not load.';return}
+ const map=L.map(md,{scrollWheelZoom:false});MAPS.set(bd,map);
+ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);
+ const all=[];
+ (e.line||[]).forEach(p=>{const ll=p.map(c=>[c[1],c[0]]);all.push(...ll);L.polyline(ll,{color:'#1f5fbf',weight:5,opacity:.9}).addTo(map)});
+ const closed=e.closed||[];
+ if(closed.length){closed.forEach(p=>{const ll=p.map(c=>[c[1],c[0]]);all.push(...ll);L.polyline(ll,{color:'#e00000',weight:7,opacity:.9}).addTo(map)})}
+ else if(e.ends){e.ends.forEach(c=>{all.push([c[1],c[0]]);L.marker([c[1],c[0]],{icon:L.divIcon({className:'endmk'})}).addTo(map).bindTooltip('End of diversion route (closed stretch between the ends)')})}
+ (e.pts||[]).forEach(p=>{const t={height:'Height',width:'Width',weight:'Weight',length:'Length'}[p.t]||p.t;L.marker([p.c[1],p.c[0]],{icon:L.divIcon({className:'',html:'<div style="background:#ffc000;border:2px solid #000;border-radius:4px;font:700 11px sans-serif;color:#000;padding:0 3px;white-space:nowrap">'+t[0]+' '+p.v+(p.u==='t'?'t':'m')+'</div>',iconSize:null})}).addTo(map).bindTooltip(t+' restriction '+p.v+' '+(p.u||''))});
+ if(all.length)map.fitBounds(L.latLngBounds(all).pad(0.08));else map.setView([51.2,-0.5],9);
+ setTimeout(()=>map.invalidateSize(),80);
+}
+
+// ---------- search
+function norm(s){return (s||'').toLowerCase().replace(/junctions?|jcts?|jct/g,'j').replace(/[^a-z0-9]+/g,' ').trim()}
+function matches(e,q){
+ if(!q)return true;
+ const hay=norm([e.road,e.dir,e.from,e.to,e.fromN,e.toN,e.desc,e.rid,(e.roads||[]).map(roadLabel).join(' ')].join(' '));
+ const hw=' '+hay+' ';
+ return q.split(' ').every(tk=>{
+  if(/^j\d+[a-z]?$/.test(tk)) return hw.includes(' '+tk+' ');
+  if(/^[am]\d+/.test(tk)) return hw.includes(' '+tk+' ')||hw.includes(' '+tk);
+  return hay.includes(tk)});
+}
+function renderList(){
+ const q=norm($('q').value);
+ const L=$('list');L.textContent='';
+ const chips=$('chips');chips.textContent='';
+ const shown=ENTRIES.filter(e=>matches(e,q));
+ $('list-h').textContent=q?('Matching diversion routes ('+shown.length+')'):('All diversion routes by road ('+ENTRIES.length+')');
+ if(!shown.length){L.appendChild(el('p','none','No diversion routes match that search.'));return}
+ let road=null,dir=null,sec=null;
+ shown.forEach(e=>{
+  if(e.road!==road){road=e.road;dir=null;const h=el('h3','road',road);h.id='road-'+road.replace(/[^A-Za-z0-9]/g,'');L.appendChild(h);
+   if(!q){const c=el('a',null,road);c.href='#road-'+road.replace(/[^A-Za-z0-9]/g,'');chips.appendChild(c)}}
+  if(e.dir!==dir){dir=e.dir;L.appendChild(el('h4','dir',e.road+' '+dir.toLowerCase()))}
+  L.appendChild(entryEl(e,false));
+ });
+ chips.style.display=q?'none':'flex';
+}
+
+// ---------- live closures
+function jtokens(s){const out=[];const re=/\bJ(?:unction|ct)?\s*(\d+\s*[A-Za-z]?)\b/gi;let m;while((m=re.exec(s||'')))out.push('j'+m[1].replace(/\s+/g,'').toLowerCase());return out}
+function dirLetter(d){d=(d||'').toLowerCase();if(d.startsWith('north'))return 'N';if(d.startsWith('south'))return 'S';if(d.startsWith('east'))return 'E';if(d.startsWith('west'))return 'W';if(d.startsWith('anti'))return 'A';if(d.startsWith('clock'))return 'C';return ''}
+function km(a,b,c,d){const R=6371,p1=a*Math.PI/180,p2=c*Math.PI/180,dp=p2-p1,dl=(d-b)*Math.PI/180;const h=Math.sin(dp/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+function liveClosures(D){
+ const out=[];
+ (D.lanes||[]).forEach(x=>{if(x.full&&!x.planned)out.push(x)});
+ return out;
+}
+function matchLive(x){
+ const roads=String(x.road||'').split(/\s*,\s*/).map(s=>s.trim()).filter(Boolean);
+ let fromJ=[],toJ=[],text='';
+ if(x.src==='TomTom'){fromJ=jtokens(x.from);toJ=jtokens(x.to);text=(x.from||'')+' '+(x.to||'')}
+ else{const jt=jtokens(x.location);fromJ=jt.slice(0,1);toJ=jt.slice(-1);text=x.location||''}
+ const dl=dirLetter(x.direction);
+ const cands=ENTRIES.filter(e=>roads.includes(e.road));
+ const scored=[];
+ cands.forEach(e=>{
+  let sc=0;
+  const ef=norm(e.from).replace(/ /g,''), et=norm(e.to).replace(/ /g,'');
+  const f=fromJ[0], t=toJ[toJ.length-1];
+  if(f&&t){
+   if(ef===f&&et===t)sc+=10; else if(ef===t&&et===f)sc+=6;
+   else if(ef===f||et===t||ef===t||et===f)sc+=2;
+  } else if(f||t){const j=f||t;if(ef===j||et===j)sc+=2}
+  if(dl){if(e.dl===dl)sc+=3;else sc-=3}
+  // direction from junction order: if exact reversed match, lower
+  let dist=null;
+  if(x.lat!=null&&x.lon!=null){
+   const pts=[].concat(...(e.closed&&e.closed.length?e.closed:e.line||[]));
+   if(pts.length){dist=Math.min(...pts.map(c=>km(x.lat,x.lon,c[1],c[0])))}
+   if(dist!=null&&dist<3)sc+=3; else if(dist!=null&&dist>12)sc-=4;
+  }
+  if(e.src==='he2021')sc-=0.5;
+  scored.push({e,sc,dist});
+ });
+ scored.sort((a,b)=>b.sc-a.sc||(a.e.no-b.e.no));
+ const top=scored.length?scored[0].sc:0;
+ const best=scored.filter(s=>s.sc>=6&&s.sc>=top-1);
+ if(best.length) return {best:best.map(s=>s.e),roads,text,nearest:false};
+ // Fallback: same road (and direction, if known) whose closed stretch contains or overlaps the closed junctions
+ const f=fromJ[0], t=toJ[toJ.length-1];
+ const jn=j=>{const m=/^j(\d+)/.exec(j||'');return m?+m[1]:null};
+ const fb=[];
+ if(f||t){
+  scored.forEach(s=>{
+   const e=s.e;
+   if(dl&&e.dl&&e.dl!==dl)return;
+   if(/\blink\b/i.test(e.desc||''))return; // junction-to-junction motorway links are not a diversion for the main carriageway
+   const ef=norm(e.from).replace(/ /g,''), et=norm(e.to).replace(/ /g,'');
+   const ends=[ef,et], cj=[f,t].filter(Boolean);
+   let kind=0, span=99;
+   if(cj.some(j=>ends.includes(j))) kind=1;
+   const a=jn(ef), b=jn(et), cf=jn(f), ct=jn(t);
+   if(a!=null&&b!=null){
+    const lo=Math.min(a,b), hi=Math.max(a,b); span=hi-lo;
+    if(cf!=null&&ct!=null){const clo=Math.min(cf,ct), chi=Math.max(cf,ct);
+     if(lo<=clo&&hi>=chi) kind=Math.max(kind,3); else if(lo<=chi&&hi>=clo) kind=Math.max(kind,2);
+    } else {const c=cf!=null?cf:ct; if(c!=null&&lo<=c&&hi>=c) kind=Math.max(kind,2)}
+   }
+   if(!kind)return;
+   // direction unknown: prefer the route whose junction order follows the closure (from -> to)
+   let order=0;
+   if(!dl&&f&&t){
+    if(ef===f||et===t)order=1; if(ef===t||et===f)order=-1;
+    if(!order){const a2=jn(ef),b2=jn(et),c1=jn(f),c2=jn(t); if(a2!=null&&b2!=null&&c1!=null&&c2!=null&&a2!==b2&&c1!==c2)order=Math.sign(b2-a2)===Math.sign(c2-c1)?1:-1}
+   }
+   fb.push({e,kind,order,span,sc:s.sc,dist:s.dist});
+  });
+  fb.sort((x,y)=>y.kind-x.kind||y.order-x.order||x.span-y.span||y.sc-x.sc||((x.dist==null?99:x.dist)-(y.dist==null?99:y.dist))||(x.e.no-y.e.no));
+ }
+ if(fb.length){
+  const b0=fb[0];
+  const same=fb.filter(x=>x.kind===b0.kind&&x.e.dl===b0.e.dl&&norm(x.e.from)===norm(b0.e.from)&&norm(x.e.to)===norm(b0.e.to));
+  return {best:same.map(x=>x.e),roads,text,nearest:true};
+ }
+ return {best:[],roads,text,nearest:false};
+
+}
+function renderLive(D){
+ const host=$('live');host.textContent='';
+ const cs=liveClosures(D);
+ LIVE=[];
+ if(!cs.length){host.appendChild(el('p','none','No full road closures reported right now.'));return}
+ cs.forEach(x=>{
+  const m=matchLive(x);
+  const where=x.src==='TomTom'?((x.from&&x.to)?x.from+' \u2192 '+x.to:(x.from||x.to||'')):(x.location||'');
+  const head=el('div','liveline','FULL CLOSURE \u00b7 '+x.road+(x.direction?' '+x.direction:'')+(where?' \u00b7 '+where:'')+' \u00b7 '+(x.src==='TomTom'?'TomTom':'National Highways')+(x.events&&x.events.length?' \u00b7 '+x.events.join(', '):''));
+  host.appendChild(head);
+  if(m.best.length){
+   if(m.nearest)host.appendChild(el('p','nearnote','Nearest published route (no route matches this closure exactly):'));
+   m.best.forEach(e=>{LIVE.push(e.id);const c=entryEl(e,true);c.id='live-'+e.id;if(m.nearest)c.querySelector('.ttl').appendChild(el('span','tag near','nearest published route'));host.appendChild(c)})}
+  else{
+   const p=el('p','none','No published diversion route matches this closure exactly. ');
+   const a=el('a',null,'Search '+m.roads.join(', ')+' diversions');a.href='?q='+encodeURIComponent(m.roads[0]||'');a.addEventListener('click',ev=>{ev.preventDefault();$('q').value=m.roads[0]||'';renderList();$('list').scrollIntoView({behavior:'smooth'})});
+   p.appendChild(a);host.appendChild(p)}
+ });
+}
+window.DIVMATCH={matchLive,liveClosures};
+
+function openHash(){
+ const h=decodeURIComponent((location.hash||'').slice(1));
+ if(!h)return;
+ let id=h.replace(/^live-/,'');
+ const e=IDXMAP.get(id);if(!e)return;
+ if($('q').value){$('q').value='';renderList()}
+ const box=document.getElementById(id);if(!box)return;
+ toggle(box,e,true);
+ document.querySelectorAll('.ent.target').forEach(x=>x.classList.remove('target'));
+ box.classList.add('target');
+ setTimeout(()=>box.scrollIntoView({behavior:'smooth',block:'start'}),120);
+}
+
+async function main(){
+ try{
+  const r=await fetch('data/diversions.json',{cache:'no-cache'});DATA=await r.json();
+ }catch(err){$('snap').innerHTML='';$('snap').appendChild(el('b',null,'Diversion data could not be loaded.'));return}
+ ENTRIES=DATA.entries||[];ENTRIES.forEach(e=>IDXMAP.set(e.id,e));
+ const m=DATA.meta||{};
+ const sn=$('snap');sn.textContent='';
+ sn.appendChild(el('b',null,'Diversion data last updated: '+(m.source_modified_label||m.source_modified||'unknown')+' (National Highways publication)'));
+ sn.appendChild(el('span',null,'Published NH diversion routes (snapshot). Check against the current diversion plan before quoting on a live incident.'));
+ const c=m.counts||{};
+ sn.appendChild(el('span',null,(c.nh2026||0)+' routes from the 2026 National Highways dataset'+(c.he2021?', plus '+c.he2021+' older routes from the Highways England 2021 dataset where the 2026 set has none':'')+'.'));
+ const qp=new URLSearchParams(location.search).get('q');if(qp)$('q').value=qp;
+ renderList();
+ openHash();
+ try{const r=await fetch('../data.json',{cache:'no-cache'});renderLive(await r.json())}catch(e){$('live').textContent='';$('live').appendChild(el('p','none','Live closures unavailable right now.'))}
+}
+$('q').addEventListener('input',renderList);
+$('qclear').addEventListener('click',()=>{$('q').value='';renderList();$('q').focus()});
+window.addEventListener('hashchange',openHash);
+main();
+</script>
+</body></html>
