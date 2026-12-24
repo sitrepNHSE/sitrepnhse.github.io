@@ -69,6 +69,25 @@ button.copy{min-height:42px;padding:0 12px;border-radius:8px;border:1px solid #3
 .nlegend i{display:inline-block;width:11px;height:11px;border-radius:50%;border:1.5px solid #fff;margin-right:5px;vertical-align:-1px}
 .nlegend i.sq{border-radius:3px;background:#ffd400;border:2px solid #0a0a0a}
 .nlegend .hint{flex-basis:100%;color:#9fb0c0}
+.abadge{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:700;border-radius:6px;padding:3px 9px;border:2px solid #9fb0c0;background:#1b2735;color:#e6edf3;white-space:nowrap}
+.abadge small{font-weight:500;color:#c9d6e2}
+.leaflet-tooltip.blab{pointer-events:none;background:#0b0f14;border:2px solid #ffd400;color:#fff;font:700 11px/14px -apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;padding:1px 5px;border-radius:4px;box-shadow:0 1px 4px rgba(0,0,0,.6);white-space:nowrap;opacity:1}
+.leaflet-tooltip.blab:before{display:none}
+.leaflet-tooltip.a34lab{pointer-events:none;background:#7b2cbf;border:2px solid #fff;color:#fff;font:700 11px/14px -apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;padding:1px 5px;border-radius:4px;white-space:nowrap;opacity:1}
+.leaflet-tooltip.a34lab:before{display:none}
+.bpin{width:16px!important;height:16px!important;margin:-8px 0 0 -8px!important;background:#ffd400;border:2.5px solid #0b0f14;transform:rotate(45deg);box-shadow:0 0 0 1.5px #fff,0 1px 4px rgba(0,0,0,.6)}
+.nlegend i.ar{background:transparent;border:3px solid #9fb0c0}
+.nlegend i.bd{border-radius:2px;background:#ffd400;border:2px solid #0b0f14;transform:rotate(45deg);width:10px;height:10px}
+.nlegend i.ln{border-radius:2px;width:18px;height:6px;border:1px solid #fff;background:#7b2cbf}
+.areabar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+button.atog{min-height:42px;padding:0 12px;border-radius:8px;border:1px solid #3a5a80;background:#15212f;color:#9cc6ff;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+button.atog[aria-pressed="true"]{background:#ffd400;color:#0a0a0a;border-color:#ffd400}
+.blist{margin-top:6px}
+.blist summary{min-height:42px;display:flex;align-items:center;cursor:pointer;color:#9cc6ff;font-weight:600;font-size:14px}
+.blist ul{list-style:none;margin:0;padding:0}
+.blist li button{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;width:100%;text-align:left;min-height:42px;padding:4px 8px;background:transparent;border:0;border-bottom:1px solid #1a2633;color:#e6edf3;font:inherit;font-size:14px;cursor:pointer}
+.blist li .d{color:#9fb0c0;font-size:12.5px}
+.anote{font-size:12.5px;color:#9fb0c0;margin-top:4px}
 footer{margin-top:24px}
 .subnav{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}.subnav a{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 14px;border:1px solid #3a5a80;border-radius:8px;background:#15212f;color:#9cc6ff;text-decoration:none;font-size:13.5px;font-weight:600}
 </style></head>
@@ -103,6 +122,15 @@ function el(t,c,txt){const e=document.createElement(t);if(c)e.className=c;if(txt
 const LINK={"SWANLEY":1,"MERSTHAM":1,"THORPE":1,"CHILWORTH":1,"PITSEA":1};
 const LINK_OF={"SWANLEY":["M25","M20"],"MERSTHAM":["M25","M23"],"THORPE":["M25","M3"],"CHILWORTH":["M27","M3"],"PITSEA":["M27","M275"]};
 let DATA=null, GAZ=[], DIV=[], POSTS=[], BYROAD={}, ROADIDS=[];
+let BOUNDS=[], A34=null, SHOW_ALL_AREAS=false;
+// Area codes as published in the marker post data. Area 34 is the A249 DBFO stretch (Stockbury M2 J5 to Sheerness).
+const AREA_COLOURS={"3":"#ff9f1c","4":"#2ec4b6","5":"#f72585","34":"#c77dff"};
+function areaCode(ix){const a=(DATA.meta.areas||[])[ix];return a?a.replace(/^AREA/,""):""}
+function areaName(ix){const c=areaCode(ix);return c?"Area "+c:""}
+function postAreaName(p){return p.area==null?"":areaName(p.area)}
+function boundAreas(b){return b[2].map(x=>x==="34"?"Area 34":areaName(x))}
+function boundLabel(b){return boundAreas(b).join(" | ")}
+function boundWhere(b){const r=b[3]||"";if(r==="M2/A249")return "M2 J5 Stockbury, where the A249 starts";return r.split("/").join(" / ")}
 const LT_TXT={WITHIN_JUNCTION:"within a junction",SLIP:"slip road",TUNNEL:"tunnel",SERVICES:"services",JUNCTION:"junction"};
 
 function hav(a,b,c,d){const R=6371000,p1=a*Math.PI/180,p2=c*Math.PI/180,dp=p2-p1,dl=(d-b)*Math.PI/180;const h=Math.sin(dp/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
@@ -124,10 +152,11 @@ function indexPosts(){
  POSTS=[];BYROAD={};
  for(const road of Object.keys(DATA.roads)){
   const R=DATA.roads[road];const arr=[];
-  R.p.forEach((a,i)=>{const p={road,ref:a[0],lat:a[1],lon:a[2],tn:R.tn[a[3]],lt:DATA.meta.lt[a[4]],pi:a[5],pts:R.pts,i};p.letter=letterOf(p.ref);p.km=kmOf(p.ref);arr.push(p);POSTS.push(p)});
+  R.p.forEach((a,i)=>{const p={road,ref:a[0],lat:a[1],lon:a[2],tn:R.tn[a[3]],lt:DATA.meta.lt[a[4]],pi:a[5],pts:R.pts,i};p.letter=letterOf(p.ref);p.km=kmOf(p.ref);p.area=a.length>6?a[6]:null;arr.push(p);POSTS.push(p)});
   BYROAD[road]=arr;
  }
  ROADIDS=DATA.meta.roads.map(r=>r.id);
+ BOUNDS=(DATA.bounds||[]).slice();
  OUTM25=(DATA.out_m25||[]).map(a=>({road:"M25",ref:a[0],km:kmOf(a[0]),letter:letterOf(a[0]),tn:a[1]}));
 }
 function kmOf(ref){const m=/^P(\d+)\/(\d)[A-Z]$/.exec(ref);return m?parseInt(m[1],10)*10+parseInt(m[2],10):null}
@@ -299,25 +328,26 @@ const CW_COLOURS=["#1f6feb","#e8590c","#2f9e44","#9c36b5","#0c8599","#c2255c","#
 function cwKey(p){return p.road+"|"+(p.letter||"-")}
 function shortRef(p){return p.ref?p.ref.replace(/^P/,""):"?"}
 function nearbyAlongRoad(p){
- // about 1 km each way along the same road (posts are 100 m apart), both carriageways
+ // about 3 km each way along the same road (posts are 100 m apart), both carriageways
  const out=[];
  const same=BYROAD[p.road]||[];
  for(const q of same){
   if(q===p)continue;
   const d=hav(p.lat,p.lon,q.lat,q.lon);
-  if(d>1300)continue; // also separates repeated post numbers on the A3
-  if(p.km!=null && q.km!=null){ if(Math.abs(q.km-p.km)<=10) out.push(q); }
-  else if(d<=1000) out.push(q);
+  if(d>3400)continue; // also separates repeated post numbers on the A3
+  if(p.km!=null && q.km!=null){ if(Math.abs(q.km-p.km)<=30) out.push(q); }
+  else if(d<=3000) out.push(q);
  }
  return out;
 }
 function nearbyOfPoint(lat,lon){
  const out=[];
- for(const q of POSTS){ if(hav(lat,lon,q.lat,q.lon)<=1000) out.push(q); }
+ for(const q of POSTS){ if(hav(lat,lon,q.lat,q.lon)<=3000) out.push(q); }
  return out;
 }
 let NEAR={dots:[],main:null};
-function labelStep(z){return z>=15.75?1:(z>=14.75?2:(z>=13.75?3:5))}
+let LASTDRAW=null;
+function labelStep(z){return z>=15.75?1:(z>=14.75?2:(z>=14?4:(z>=13.25?5:10)))}
 // label slots: beside the dot, or further out above/below with a short leader line
 const LAB_SLOTS={
  right:{dir:"right",off:[3,0]}, left:{dir:"left",off:[-3,0]},
@@ -398,6 +428,7 @@ function drawNearby(opts){
  LAYER.clearLayers();
  clearLeaders();
  NEAR={dots:[],main:null};
+ LASTDRAW={opts};
  const mains=opts.main||[];
  const mainSet=new Set(mains);
  const posts=(opts.posts||[]).filter(q=>!mainSet.has(q));
@@ -418,7 +449,8 @@ function drawNearby(opts){
    side[k]=roadNS?(c[1]>=m[1]?"right":"left"):(byLat?(c[0]>=m[0]?"top":"bottom"):(c[1]>=m[1]?"bottom":"top"))});
  } else keyOrder.forEach(k=>side[k]="top");
  posts.slice().sort((a,b)=>(a.km||0)-(b.km||0)).forEach((q,i)=>{
-  const m=L.circleMarker([q.lat,q.lon],{renderer,radius:6,weight:1.5,color:"#ffffff",fillColor:colour.get(cwKey(q)),fillOpacity:1});
+  const ac=q.area!=null?AREA_COLOURS[areaCode(q.area)]:null;
+  const m=L.circleMarker([q.lat,q.lon],{renderer,radius:ac?7:6,weight:ac?3:1.5,color:ac||"#ffffff",fillColor:colour.get(cwKey(q)),fillOpacity:1});
   m.bindTooltip(shortRef(q),{permanent:true,direction:"top",offset:LAB_SLOTS.top.off,className:"nlab",opacity:1});
   m.on("click",()=>showPost(q,{keepScroll:true}));
   m.addTo(LAYER);
@@ -432,6 +464,8 @@ function drawNearby(opts){
  });
  if(opts.centre){L.marker(opts.centre,{icon:L.divIcon({className:"",html:'<div class="gpl"></div>',iconSize:null}),zIndexOffset:900}).addTo(LAYER).bindTooltip(opts.centreLabel||"",{permanent:false});fit.push(opts.centre)}
  posts.forEach(q=>fit.push([q.lat,q.lon]));
+ // include area boundary points close to the shown posts so the boundary stays in view
+ if(!SHOW_ALL_AREAS){const shownAll=mains.concat(posts);BOUNDS.forEach(b=>{if(shownAll.some(q=>hav(b[0],b[1],q.lat,q.lon)<=3300)||(opts.centre&&hav(b[0],b[1],opts.centre[0],opts.centre[1])<=3300))fit.push([b[0],b[1]])})}
  if(opts.fitPts) opts.fitPts.forEach(x=>fit.push(x));
  NEAR.fit=fit;
  MAP.invalidateSize();
@@ -439,8 +473,130 @@ function drawNearby(opts){
  NEAR.mainBoxes=mains.map(p=>[p.lat,p.lon]); if(opts.centre)NEAR.mainBoxes.push(opts.centre);
  MAP.off("zoomend moveend",refreshLabels);
  MAP.on("zoomend moveend",refreshLabels);
- setTimeout(()=>{MAP.invalidateSize();fitNearby();refreshLabels()},80);
+ MAP.off("zoomend moveend",refreshBoundLabels);
+ MAP.on("zoomend moveend",refreshBoundLabels);
+ drawAreas(mains.concat(posts),opts);
+ setTimeout(()=>{MAP.invalidateSize();if(SHOW_ALL_AREAS)fitAllAreas();else fitNearby();refreshLabels();refreshBoundLabels()},80);
  return {colour,keyOrder};
+}
+
+// ---------------------------------------------------------------- area team boundaries
+let ALAYER=null, BLABELS=[];
+function boundaryMarker(b,i){
+ const mk=L.marker([b[0],b[1]],{icon:L.divIcon({className:"",html:'<div class="bpin"></div>',iconSize:null}),zIndexOffset:800,keyboard:true,title:boundLabel(b)+" boundary, "+boundWhere(b),alt:boundLabel(b)+" boundary"});
+ const names=boundAreas(b);
+ const cols=b[2].map(x=>AREA_COLOURS[x==="34"?"34":areaCode(x)]||"#fff");
+ mk.bindTooltip('<span style="color:'+cols[0]+'">'+names[0]+'</span> | <span style="color:'+cols[1]+'">'+names[1]+'</span>',{permanent:true,direction:i%2?"bottom":"top",offset:[0,i%2?8:-8],className:"blab",opacity:1});
+ mk.bindPopup("<b>"+boundLabel(b)+" boundary</b><br>"+boundWhere(b)+(b[3]==="M2/A249"?"<br>Area 34 is the A249 from Stockbury (M2 J5) to Sheerness.":""));
+ return mk;
+}
+function drawArea34(){
+ if(!A34||!A34.lines)return;
+ A34.lines.forEach(line=>{
+  const ll=line.map(c=>[c[0],c[1]]);
+  L.polyline(ll,{color:"#ffffff",weight:9,opacity:.9,interactive:false}).addTo(ALAYER);
+  L.polyline(ll,{color:"#7b2cbf",weight:5,opacity:1}).addTo(ALAYER).bindPopup("<b>"+(A34.name||"Area 34 \u2013 A249 Stockbury (M2 J5) to Sheerness")+"</b><br>DBFO stretch run by Sheppey Route Ltd. No marker posts on the A249 in the marker post data; line from OpenStreetMap, ends approximate.");
+ });
+ if(A34.label_at)L.marker(A34.label_at,{opacity:0,interactive:false,keyboard:false}).addTo(ALAYER).bindTooltip(A34.name||"Area 34 \u2013 A249 Stockbury (M2 J5) to Sheerness",{permanent:true,direction:"top",offset:[0,-4],className:"a34lab",opacity:1});
+}
+function drawAreas(shown,opts){
+ if(ALAYER){ALAYER.remove();ALAYER=null}
+ BLABELS=[];
+ ALAYER=L.layerGroup().addTo(MAP);
+ const bs=SHOW_ALL_AREAS?BOUNDS.map((b,i)=>[b,i]):BOUNDS.map((b,i)=>[b,i]).filter(([b])=>shown.some(q=>hav(b[0],b[1],q.lat,q.lon)<=3600)||(opts&&opts.centre&&hav(b[0],b[1],opts.centre[0],opts.centre[1])<=3600));
+ bs.forEach(([b,i])=>{const mk=boundaryMarker(b,i).addTo(ALAYER);BLABELS.push({mk,b})});
+ if(SHOW_ALL_AREAS)drawArea34();
+}
+const BDIRS={top:{direction:"top",offset:[0,-8]},bottom:{direction:"bottom",offset:[0,8]},right:{direction:"right",offset:[8,0]},left:{direction:"left",offset:[-8,0]}};
+function setBDir(o,d){
+ if(o.dir===d)return;
+ o.dir=d;
+ const t=o.mk.getTooltip(); const html=t?t.getContent():"";
+ o.mk.unbindTooltip();
+ o.mk.bindTooltip(html,{permanent:true,direction:BDIRS[d].direction,offset:BDIRS[d].offset,className:"blab",opacity:1});
+}
+function refreshBoundLabels(){
+ // place each boundary label where it fits: not over another label, the selected-post label or a boundary diamond,
+ // and inside the map (shifted back in if it would stick out). If nowhere fits, hide the label; the diamond and its popup stay.
+ if(!MAP||!BLABELS.length&&!document.querySelector(".a34lab"))return;
+ const mr=MAP.getContainer().getBoundingClientRect();
+ const placed=[];
+ document.querySelectorAll("#map .mpl").forEach(e=>{const r=e.getBoundingClientRect();placed.push({x1:r.left,y1:r.top,x2:r.right,y2:r.bottom})});
+ const pins=[...document.querySelectorAll("#map .bpin")].map(e=>{const r=e.getBoundingClientRect();return {x1:r.left-2,y1:r.top-2,x2:r.right+2,y2:r.bottom+2}});
+ const hit=(a,b)=>!(a.x2<b.x1-2||a.x1>b.x2+2||a.y2<b.y1-2||a.y1>b.y2+2);
+ BLABELS.forEach(o=>{
+  const order=o.dir?[o.dir].concat(["top","bottom","right","left"].filter(d=>d!==o.dir)):["top","bottom","right","left"];
+  let done=false;
+  for(const d of order){
+   setBDir(o,d);
+   const t=o.mk.getTooltip();const e=t&&t.getElement();if(!e)continue;
+   e.style.display=""; e.style.marginLeft=""; e.style.marginTop="";
+   let r=e.getBoundingClientRect();
+   let dx=0,dy=0;
+   if(r.left<mr.left+2)dx=mr.left+2-r.left; else if(r.right>mr.right-2)dx=mr.right-2-r.right;
+   if(r.top<mr.top+2)dy=mr.top+2-r.top; else if(r.bottom>mr.bottom-2)dy=mr.bottom-2-r.bottom;
+   if(dx)e.style.marginLeft=dx+"px";
+   if(dy)e.style.marginTop=dy+"px";
+   r=e.getBoundingClientRect();
+   const box={x1:r.left,y1:r.top,x2:r.right,y2:r.bottom};
+   const own=o.mk.getElement(); const or_=own&&own.getBoundingClientRect();
+   if(placed.some(q=>hit(box,q)))continue;
+   if(pins.some(q=>hit(box,q)&&!(or_&&hit(q,{x1:or_.left-3,y1:or_.top-3,x2:or_.right+3,y2:or_.bottom+3}))))continue;
+   placed.push(box); done=true; break;
+  }
+  if(!done){const t=o.mk.getTooltip();const e=t&&t.getElement();if(e)e.style.display="none"}
+ });
+  const lab=document.querySelector(".a34lab");
+  if(lab){
+   lab.style.display=""; lab.style.marginLeft="";
+   let r=lab.getBoundingClientRect();
+   let dx=0;
+   if(r.right>mr.right-2)dx=mr.right-2-r.right;
+   if(r.left+dx<mr.left+2)dx=mr.left+2-r.left;
+   if(dx)lab.style.marginLeft=dx+"px";
+   r=lab.getBoundingClientRect();
+   const box={x1:r.left,y1:r.top,x2:r.right,y2:r.bottom};
+   if(placed.some(q=>hit(box,q))||r.top<mr.top)lab.style.display="none";
+  }
+ }
+function fitAllAreas(){
+ if(!MAP)return;
+ const pts=BOUNDS.map(b=>[b[0],b[1]]);if(A34&&A34.lines)A34.lines.forEach(l=>l.forEach(c=>pts.push([c[0],c[1]])));
+ if(pts.length)MAP.fitBounds(L.latLngBounds(pts),{padding:[30,30],animate:false});
+ setTimeout(refreshBoundLabels,100);
+}
+function areaLegend(){
+ const d=el("div","nlegend");d.style.marginTop="4px";
+ const codes=[...new Set(POSTS.map(p=>p.area).filter(x=>x!=null))].sort((a,b)=>areaCode(a).localeCompare(areaCode(b),undefined,{numeric:true}));
+ codes.forEach(ix=>{const sp=el("span");const i=el("i","ar");i.style.borderColor=AREA_COLOURS[areaCode(ix)]||"#fff";sp.appendChild(i);sp.appendChild(document.createTextNode(areaName(ix)+" (ring)"));d.appendChild(sp)});
+ {const sp=el("span");sp.appendChild(el("i","bd"));sp.appendChild(document.createTextNode("area boundary"));d.appendChild(sp)}
+ if(A34){const sp=el("span");sp.appendChild(el("i","ln"));sp.appendChild(document.createTextNode(A34.name||"Area 34 \u2013 A249 Stockbury (M2 J5) to Sheerness"));d.appendChild(sp)}
+ return d;
+}
+function areaControls(){
+ const w=el("div");
+ const bar=el("div","areabar");
+ const t=el("button","atog",SHOW_ALL_AREAS?"Hide all area boundaries":"Show all area boundaries");t.type="button";t.setAttribute("aria-pressed",SHOW_ALL_AREAS?"true":"false");
+ t.addEventListener("click",()=>{
+  SHOW_ALL_AREAS=!SHOW_ALL_AREAS;
+  t.textContent=SHOW_ALL_AREAS?"Hide all area boundaries":"Show all area boundaries";t.setAttribute("aria-pressed",SHOW_ALL_AREAS?"true":"false");
+  if(!LASTDRAW)return;
+  drawNearby(LASTDRAW.opts);
+  if(SHOW_ALL_AREAS)fitAllAreas(); else if(MAP)MAP.getContainer().scrollIntoView({behavior:"smooth",block:"center"});
+ });
+ bar.appendChild(t);w.appendChild(bar);
+ if(BOUNDS.length){
+  const det=el("details","blist");det.appendChild(el("summary",null,"Area boundary list ("+BOUNDS.length+")"));
+  const ul=el("ul");
+  BOUNDS.forEach((b,i)=>{const li=el("li");const bt=el("button");bt.type="button";bt.appendChild(el("b",null,boundLabel(b)));bt.appendChild(el("span","d",boundWhere(b)));
+   bt.addEventListener("click",()=>{if(!MAP)return;MAP.setView([b[0],b[1]],15,{animate:false});setTimeout(refreshBoundLabels,100);MAP.getContainer().scrollIntoView({behavior:"smooth",block:"center"})});
+   li.appendChild(bt);ul.appendChild(li)});
+  det.appendChild(ul);
+  const odd=(DATA.meta.area_notes||[]);
+  det.appendChild(el("div","anote","Boundaries are where the area changes between neighbouring marker posts"+(A34?". Area 34 has no marker posts in the data, so it is shown as the A249 line (OpenStreetMap, ends approximate).":".")));
+  w.appendChild(det);
+ }
+ return w;
 }
 function legendEl(info, opts){
  const d=el("div","nlegend");
@@ -449,7 +605,7 @@ function legendEl(info, opts){
   sp.appendChild(document.createTextNode((DATA.meta.roads.length>1&&opts&&opts.multiRoad?road+" ":"")+(L_==="-"?"carriageway not given":"carriageway "+cwLabel(dummy))));d.appendChild(sp)});
  if(opts&&opts.centre){const sp=el("span");const i=el("i");i.style.background="#ff4b4b";sp.appendChild(i);sp.appendChild(document.createTextNode(opts.centre));d.appendChild(sp)}
  else {const sp=el("span");sp.appendChild(el("i","sq"));sp.appendChild(document.createTextNode("selected post"));d.appendChild(sp)}
- d.appendChild(el("span","hint","Nearby marker posts within about 1 km"+(opts&&opts.centre?" of this point":" each way along the road")+". Tap a dot to open that post."));
+ d.appendChild(el("span","hint","Nearby marker posts within about 3 km"+(opts&&opts.centre?" of this point":" each way along the road")+". Tap a dot to open that post."));
  return d;
 }
 function drawPosts(list, centre, centreLabel){
@@ -458,6 +614,8 @@ function drawPosts(list, centre, centreLabel){
  list.forEach(p=>nearbyAlongRoad(p).forEach(q=>{if(!seen.has(q)){seen.add(q);near.push(q)}}));
  return drawNearby({main:list,posts:near,centre,centreLabel});
 }
+
+function nearestBoundary(p){let best=null;BOUNDS.forEach(b=>{const d=hav(p.lat,p.lon,b[0],b[1]);if(!best||d<best.d)best={b,d}});return best}
 
 // ---------------------------------------------------------------- rendering
 function copyBtn(p){
@@ -469,12 +627,16 @@ function postCard(p,opts){
  opts=opts||{};
  const c=el("div","card main");
  const rr=el("div","refrow");rr.appendChild(el("span","ref",p.ref?ctrl(p):p.road+" (post with no reference in the data)"));if(p.ref)rr.appendChild(copyBtn(p));c.appendChild(rr);
+ if(postAreaName(p)){const br=el("div","refrow");br.style.marginTop="6px";const bg=el("span","abadge",postAreaName(p));bg.style.borderColor=AREA_COLOURS[areaCode(p.area)]||"#9fb0c0";bg.title="Area team from the Area column of the marker post data";br.appendChild(bg);rr.parentNode.insertBefore(br,rr.nextSibling)}
  if(opts.note)c.appendChild(el("div","note",opts.note));
  const dl=el("dl","dl");
  const add=(k,v)=>{dl.appendChild(el("dt",null,k));const dd=el("dd");if(typeof v==="string")dd.textContent=v;else dd.appendChild(v);dl.appendChild(dd)};
  add("Road",roadName(p.road));
  add("Carriageway",cwLabel(p)+(ltText(p)?", "+ltText(p):""));
  add("Junction range",rangeText(p.tn)||"not given");
+ if(postAreaName(p))add("Area team",postAreaName(p)+" (area "+areaCode(p.area)+" in the marker post data)");
+ const nb=nearestBoundary(p);
+ if(nb&&nb.d<=3000){const sp=el("span",null,boundLabel(nb.b)+" boundary "+fmtDist(nb.d)+" away, "+boundWhere(nb.b)+" ");const bt=el("button","copy","Show on map");bt.type="button";bt.style.minHeight="42px";bt.addEventListener("click",()=>{if(MAP){MAP.setView([nb.b[0],nb.b[1]],15,{animate:false});setTimeout(refreshBoundLabels,100);MAP.getContainer().scrollIntoView({behavior:"smooth",block:"center"})}});sp.appendChild(bt);add("Nearest boundary",sp)}
  const np=nearestPointName(p);if(np)add("Nearest junction",/^J\d/.test(np)?p.road+" "+np+" (nearest named point in the marker post data)":np+" (nearest named point in the marker post data)");
  const ll=el("span",null,p.lat.toFixed(5)+", "+p.lon.toFixed(5));add("Latitude, longitude",ll);
  c.appendChild(dl);
@@ -510,6 +672,7 @@ function showPost(p,opts){
  ensureMap(card.querySelector(".map")?card:card); // map appended inside card
  const info=drawNearby({main:[p],posts:nearbyAlongRoad(p)});
  card.appendChild(legendEl(info,{multiRoad:false}));
+ card.appendChild(areaLegend());card.appendChild(areaControls());
  setHash(ctrl(p));
  if(!opts.keepScroll)res.scrollIntoView({behavior:"smooth",block:"start"});
 }
@@ -522,6 +685,7 @@ function showPostsChoice(list,note,withRoad){
  const mh=el("div");c.appendChild(mh);ensureMap(c);
  const info=drawPosts(list);
  c.appendChild(legendEl(info,{multiRoad:new Set(list.map(p=>p.road)).size>1}));
+ c.appendChild(areaLegend());c.appendChild(areaControls());
  res.scrollIntoView({behavior:"smooth",block:"start"});
 }
 function showNearest(lat,lon,title,sub){
@@ -553,11 +717,12 @@ function showNearest(lat,lon,title,sub){
   res.appendChild(c);
  }
  const mc=el("div","card");res.appendChild(mc);ensureMap(mc);
- // posts within 1 km of the point; if none (point far from the network), the nearest post on each carriageway
+ // posts within 3 km of the point; if none (point far from the network), the nearest post on each carriageway
  let near=nearbyOfPoint(lat,lon);
  if(!near.length){for(const [road,groups] of byRoad)groups.forEach(g=>near.push(g.list[0][1]))}
  const info=drawNearby({main:[],posts:near,centre:[lat,lon],centreLabel:title});
  mc.appendChild(legendEl(info,{multiRoad:new Set(near.map(p=>p.road)).size>1,centre:title}));
+ mc.appendChild(areaLegend());mc.appendChild(areaControls());
  setHash("@"+lat.toFixed(5)+","+lon.toFixed(5)+","+encodeURIComponent(title));
  res.scrollIntoView({behavior:"smooth",block:"start"});
 }
@@ -662,8 +827,8 @@ function openHash(){
 }
 async function main(){
  try{
-  const [a,b,c]=await Promise.all([fetch("data/posts.json").then(r=>r.json()),fetch("data/gazetteer.json").then(r=>r.json()),fetch("../diversions/data/index.json").then(r=>r.json()).catch(()=>[])]);
-  DATA=a;GAZ=b.g||[];DIV=Array.isArray(c)?c:[];
+  const [a,b,c,a34]=await Promise.all([fetch("data/posts.json").then(r=>r.json()),fetch("data/gazetteer.json").then(r=>r.json()),fetch("../diversions/data/index.json").then(r=>r.json()).catch(()=>[]),fetch("data/area34_a249.json").then(r=>r.ok?r.json():null).catch(()=>null)]);
+  DATA=a;GAZ=b.g||[];DIV=Array.isArray(c)?c:[];A34=a34;
  }catch(e){$("snap").innerHTML="";$("snap").appendChild(el("b",null,"Marker post data could not be loaded."));return}
  indexPosts();
  const sn=$("snap");sn.textContent="";

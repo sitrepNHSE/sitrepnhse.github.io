@@ -153,6 +153,127 @@ def build_posts(rows):
     return by_road
 
 
+
+# ------------------------------------------------------------------ area teams
+# Area code from the CSV "Area" column, kept as published (AREA3, AREA4, AREA5 ...).
+# Area 34 is the A249 DBFO (Stockbury M2 J5 to Sheerness); the marker post data has no A249 posts,
+# so it is drawn from OpenStreetMap geometry in markerposts/data/area34_a249.json.
+AREA34_FILE = os.path.join(OUT_DIR, "area34_a249.json")
+
+
+def letter_of(ref):
+    m = REF_RE.match(ref)
+    return m.group(3) if m else "".join(c for c in ref if c.isalpha())
+
+
+def km_key(ref):
+    m = REF_RE.match(ref)
+    return int(m.group(1)) * 10 + int(m.group(2)) if m else None
+
+
+def area_boundaries(by_road):
+    """Points where the area changes between neighbouring posts on the same road and carriageway,
+    or where a road ends at another road whose posts are in a different area.
+    Returns (boundaries, odd_posts). odd_posts: single posts whose area differs from both neighbours."""
+    posts = []
+    for road, xs in by_road.items():
+        for x in xs:
+            ref = x["BD"].strip().upper()
+            posts.append({"road": road, "ref": ref, "lat": x["lat"], "lon": x["lon"], "area": x["Area"].strip().upper(),
+                          "L": letter_of(ref), "k": km_key(ref)})
+    grid = collections.defaultdict(list)
+    for i, p in enumerate(posts):
+        grid[(int(p["lat"] * 250), int(p["lon"] * 150))].append(i)
+
+    def neigh(i, rad):
+        p = posts[i]
+        gi, gj = int(p["lat"] * 250), int(p["lon"] * 150)
+        out = []
+        for di in (-1, 0, 1):
+            for dj in (-1, 0, 1):
+                for j in grid.get((gi + di, gj + dj), []):
+                    if j == i:
+                        continue
+                    d = hav(p["lat"], p["lon"], posts[j]["lat"], posts[j]["lon"])
+                    if d <= rad:
+                        out.append((d, j))
+        return sorted(out)
+
+    NB = [neigh(i, 450) for i in range(len(posts))]
+    groups = collections.defaultdict(list)
+    for i, p in enumerate(posts):
+        groups[(p["road"], p["L"])].append(i)
+    odd = set()
+    for idx in groups.values():
+        for i in idx:
+            p = posts[i]
+            if p["k"] is None:
+                continue
+            near = [j for d, j in NB[i] if posts[j]["road"] == p["road"] and posts[j]["L"] == p["L"] and posts[j]["k"] is not None and d > 3]
+            before = [j for j in near if posts[j]["k"] < p["k"]]
+            after = [j for j in near if posts[j]["k"] > p["k"]]
+            if not before or not after:
+                continue
+            b = max(before, key=lambda j: posts[j]["k"])
+            a = min(after, key=lambda j: posts[j]["k"])
+            if posts[b]["area"] == posts[a]["area"] != p["area"] and p["k"] - posts[b]["k"] <= 3 and posts[a]["k"] - p["k"] <= 3:
+                odd.add(i)
+    cands = []
+    for i, p in enumerate(posts):
+        for d, j in NB[i]:
+            if j < i:
+                continue
+            q = posts[j]
+            if q["road"] != p["road"] or q["L"] != p["L"] or q["area"] == p["area"] or d < 3:
+                continue
+            if p["k"] is not None and q["k"] is not None and abs(p["k"] - q["k"]) > 3:
+                continue
+            if i in odd or j in odd:
+                continue
+            cands.append((i, j, d))
+
+    def xy(a, b):
+        return ((b["lon"] - a["lon"]) * math.cos(math.radians(a["lat"])) * 111320, (b["lat"] - a["lat"]) * 110540)
+
+    ends = []
+    for i, p in enumerate(posts):
+        same = [(d, j) for d, j in NB[i] if d > 3 and posts[j]["road"] == p["road"] and posts[j]["L"] == p["L"]]
+        if not same:
+            continue
+        angs = [math.atan2(xy(p, posts[j])[0], xy(p, posts[j])[1]) for d, j in same]
+        if any(abs((angs[a] - angs[b] + math.pi) % (2 * math.pi) - math.pi) > math.radians(100)
+               for a in range(len(angs)) for b in range(a + 1, len(angs))):
+            continue  # neighbours on both sides: not an end of this carriageway
+        other = [(d, j) for d, j in NB[i] if posts[j]["road"] != p["road"] and posts[j]["area"] != p["area"]]
+        if other:
+            ends.append((i, other[0][1], other[0][0]))
+    pts = []
+    for i, j, d in cands:
+        p, q = posts[i], posts[j]
+        pts.append({"roads": [p["road"]], "lat": (p["lat"] + q["lat"]) / 2, "lon": (p["lon"] + q["lon"]) / 2,
+                    "areas": sorted([p["area"], q["area"]]), "refs": [p["ref"], q["ref"]], "kind": "along"})
+    for i, j, d in ends:
+        p, q = posts[i], posts[j]
+        pts.append({"roads": sorted([p["road"], q["road"]]), "lat": (p["lat"] + q["lat"]) / 2, "lon": (p["lon"] + q["lon"]) / 2,
+                    "areas": sorted([p["area"], q["area"]]), "refs": [p["ref"], q["ref"]], "kind": "end"})
+    clusters = []
+    for c in sorted(pts, key=lambda c: c["kind"] != "along"):
+        for cl in clusters:
+            if cl["areas"] == c["areas"] and hav(cl["lat"], cl["lon"], c["lat"], c["lon"]) < 350:
+                cl["members"].append(c)
+                break
+        else:
+            clusters.append({"areas": c["areas"], "lat": c["lat"], "lon": c["lon"], "members": [c]})
+    out = []
+    for cl in clusters:
+        along = [m for m in cl["members"] if m["kind"] == "along"] or cl["members"]
+        la = sum(m["lat"] for m in along) / len(along)
+        lo = sum(m["lon"] for m in along) / len(along)
+        roads = sorted({r for m in cl["members"] for r in m["roads"]})
+        out.append({"lat": round(la, 5), "lon": round(lo, 5), "areas": cl["areas"], "roads": roads})
+    return out, sorted(posts[i]["ref"] + "," + posts[i]["road"] for i in odd)
+
+
 def road_sort_key(r):
     order = {"M": 0, "A": 1}
     if r in LINK_ROADS:
@@ -169,6 +290,7 @@ def main():
     roads = sorted(by_road, key=road_sort_key)
 
     posts_out, dirs_out, meta_roads = {}, {}, []
+    area_ix = {}  # area code -> index stored as the 7th item of each post
     all_posts = []  # (road, ref, lat, lon, letter, tn)
     for road in roads:
         xs = by_road[road]
@@ -207,9 +329,10 @@ def main():
                 if d < bd:
                     best, bd = i, d
             lt = x["LocationType"]
-            arr.append([ref, round(x["lat"], 5), round(x["lon"], 5), tn_ix[tn], LT.index(lt) if lt in LT else 0, best])
+            arr.append([ref, round(x["lat"], 5), round(x["lon"], 5), tn_ix[tn], LT.index(lt) if lt in LT else 0, best,
+                        area_ix.setdefault(x["Area"].strip().upper(), len(area_ix))])
             all_posts.append((road, ref, x["lat"], x["lon"], letter, tn))
-        arr.sort(key=lambda a: (not a[0].startswith("P"), a[0]))
+        arr.sort(key=lambda a: (not a[0].startswith("P"), a[0], a[1], a[2]))
         posts_out[road] = {"tn": tns, "pts": [nice_point(road, p) for p in pnames],
                            "ptll": [[round(a, 5), round(b, 5)] for a, b in ppos], "p": arr}
         d = dict(DIR.get(road, {}))
@@ -255,6 +378,27 @@ def main():
         seen_o.add((ref, tn))
         out_m25.append([ref, tn])
     out["out_m25"] = out_m25
+    # area teams: area code per post (7th item), boundary points, and the Area 34 / Area 4 boundary at M2 J5 Stockbury
+    areas = [a for a, i in sorted(area_ix.items(), key=lambda kv: kv[1])]
+    bounds, odd = area_boundaries(by_road)
+    bl = []
+    for b in bounds:
+        bl.append([b["lat"], b["lon"], [areas.index(a) for a in b["areas"]], "/".join(b["roads"])])
+    j5 = None
+    for g in gaz["g"]:
+        if g[0] == "M2 J5":
+            j5 = g
+            break
+    if j5 is not None and "AREA4" in areas:
+        m2 = [q for q in all_posts if q[0] == "M2"]
+        near = min(m2, key=lambda q: hav(j5[3], j5[4], q[2], q[3])) if m2 else None
+        lat, lon = (near[2], near[3]) if near and hav(j5[3], j5[4], near[2], near[3]) < 800 else (j5[3], j5[4])
+        bl.append([round(lat, 5), round(lon, 5), [areas.index("AREA4"), "34"], "M2/A249"])
+    bl.sort(key=lambda b: (b[3], b[1]))
+    out["meta"]["areas"] = areas
+    out["bounds"] = bl
+    print("areas", area_ix, "odd", odd)
+    print("bounds", [(b[3], areas[b[2][0]] if isinstance(b[2][0], int) else b[2][0], b[2][1] if b[2][1] == "34" else areas[b[2][1]]) for b in bl])
     with open(os.path.join(OUT_DIR, "posts.json"), "w") as f:
         json.dump(out, f, separators=(",", ":"), ensure_ascii=False)
     print("out_m25", len(out_m25))
