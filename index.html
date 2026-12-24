@@ -55,7 +55,7 @@ ul.l li.ap-ok{border-left-color:#1f6f3f}ul.l li.ap-na{border-left-color:#4a5868}
 .wxmeta{font-size:11.5px;color:#8a98b3;line-height:1.35}
 .wxst{font-size:11px;color:#73849e;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:620px){.wxcards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.wxcard{padding:10px 11px}.wxtemp{font-size:1.35rem}}
-.ticon{float:left;display:block;width:28px;height:28px;margin:0 8px 2px 0}.ticon svg,.ticon img{width:28px;height:28px;display:block;object-fit:contain}.cambar{clear:both}
+.ticon{float:left;display:block;width:28px;height:28px;margin:0 8px 2px 0}.ticon svg,.ticon img{width:28px;height:28px;display:block;object-fit:contain}.cambar{clear:both}@media(max-width:520px){.cambar.cam5{gap:5px}.cambar.cam5 a.cambtn{padding:0 6px;gap:3px;font-size:12px}.cambar.cam5 a.cambtn svg{width:16px;height:16px}}
 .infobtn{float:right;display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;margin:-8px 0 -8px 0;padding:0;border:0;background:none;color:#9fb6d6;cursor:pointer;border-radius:8px}
 .infobtn svg{width:21px;height:21px;display:block}.infobtn:hover,.infobtn:focus-visible{color:#cfe2ff;background:#17222e;outline:none}
 .infobtn[aria-expanded=true]{color:#ffd27a;background:#1d2a3a}
@@ -339,15 +339,18 @@ function rowCams(o){
  if(!near)return null;
  const c0=near[1],road=c0[1],axis=roadAxis(road,c0[4],c0[5],o.direction||'');
  const cosL=Math.cos(c0[4]*Math.PI/180),KM=111.32;
- let up=null,dn=null;
+ const ups=[],dns=[];
  for(const t of live){
   const c=t[1];if(c[0]===c0[0]||c[1]!==road)continue;
   const dx=(c[5]-c0[5])*cosL*KM,dy=(c[4]-c0[4])*KM,d0=Math.hypot(dx,dy);
   if(d0>10)continue;
   const along=dx*axis.ux+dy*axis.uy;
   if(Math.abs(along)<0.2)continue;
-  if(along<0){if(!up||d0<up[0])up=[d0,c]}else{if(!dn||d0<dn[0])dn=[d0,c]}}
- return{up,near,dn,axis}}
+  (along<0?ups:dns).push([d0,c,Math.abs(along)])}
+ // Andrew 24 Dec: two cameras each side (within 10 km) to see queues on the approach; drop near-duplicates (<0.3 km apart along the road)
+ const pick=a=>{a.sort((x,y)=>x[2]-y[2]);const o=[];for(const t of a){if(o.length&&Math.abs(t[2]-o[o.length-1][2])<0.3)continue;o.push(t);if(o.length===2)break}return o};
+ const upL=pick(ups),dnL=pick(dns);
+ return{up:upL[0]||null,up2:upL[1]||null,near,dn:dnL[0]||null,dn2:dnL[1]||null,axis}}
 function camDist(km){return km<1?Math.round(km*1000)+' m':km.toFixed(1)+' km'}
 function camBtn(t,kind,shortLab,fullLab){
  const c=t[1],a=el('a','cambtn'+(kind==='near'?' near':''));
@@ -356,18 +359,21 @@ function camBtn(t,kind,shortLab,fullLab){
  const loc=[c[1],c[2],c[3]].filter(Boolean).join(' ');
  const tip=fullLab+' ('+loc+', '+camDist(t[0])+')';
  a.title=tip;a.setAttribute('aria-label',tip);
- if(kind==='up')a.appendChild(el('span','camarr','◀'));
+ if(kind==='up'||kind==='up2')a.appendChild(el('span','camarr',kind==='up2'?'◀◀':'◀'));
  const ico=el('span');ico.innerHTML=ICON_CAM;a.appendChild(ico.firstChild);
  a.appendChild(el('span',null,shortLab));
- if(kind==='dn')a.appendChild(el('span','camarr','▶'));
+ if(kind==='dn'||kind==='dn2')a.appendChild(el('span','camarr',kind==='dn2'?'▶▶':'▶'));
  a.addEventListener('click',e=>e.stopPropagation());
  return a}
 function camLink(li,o){
  const r=rowCams(o);if(!r)return;
  const bar=el('div','cambar');
+ bar.classList.add('cam5');
+ if(r.up2)bar.appendChild(camBtn(r.up2,'up2',r.axis.short[0],r.axis.full[0]+' (further)'));
  if(r.up)bar.appendChild(camBtn(r.up,'up',r.axis.short[0],r.axis.full[0]));
  bar.appendChild(camBtn(r.near,'near','Nearest','Nearest camera'));
  if(r.dn)bar.appendChild(camBtn(r.dn,'dn',r.axis.short[1],r.axis.full[1]));
+ if(r.dn2)bar.appendChild(camBtn(r.dn2,'dn2',r.axis.short[1],r.axis.full[1]+' (further)'));
  li.classList.add('camh');li.appendChild(bar)}
 const THUMB_VIS=new Set();
 let THUMB_TIMER=null;
