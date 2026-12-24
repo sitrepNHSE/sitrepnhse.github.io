@@ -187,7 +187,7 @@ a.xlink:hover{background:#1d2c3d;border-color:#4b74a3}
 a.xlink.ext,a.xlink.fwd,a.typ-all.ext,a.typ-all.fwd{display:inline-flex;align-items:center}
 .wx-links{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:6px 0 14px;width:100%}.wx-links .cambtn{margin:0!important;width:100%;box-sizing:border-box;justify-content:center;text-align:center;min-height:42px;line-height:1.2}
 @media(min-width:700px){.wx-links{grid-template-columns:repeat(4,1fr)}}
-.tk-hdet .tk-hdtxt{flex:1 1 auto;min-width:0;position:relative}.tk-hmove{display:inline-flex;white-space:nowrap}.tk-hseg{white-space:nowrap}.tk-hdtxt.scroll{text-overflow:clip;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 10px,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(90deg,transparent 0,#000 10px,#000 calc(100% - 14px),transparent)}.tk-hdtxt.scroll .tk-hseg{padding-right:48px}.tk-hdtxt.scroll .tk-hmove{animation:tkhscroll linear infinite;animation-delay:1.5s;will-change:transform}.tk-head:hover .tk-hdtxt.scroll .tk-hmove{animation-play-state:paused}@keyframes tkhscroll{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}.tk-hdtxt.wrapall,.tk-hdtxt.wrapall .tk-hmove,.tk-hdtxt.wrapall .tk-hseg{white-space:normal;overflow:visible;text-overflow:clip}.tk-hdet .tk-time{flex:0 0 auto}
+.tk-hdet .tk-hdtxt{flex:1 1 auto;min-width:0;position:relative}.tk-hmove{display:inline-flex;white-space:nowrap}.tk-hseg{white-space:nowrap}.tk-hdtxt.scroll{text-overflow:clip;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 10px,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(90deg,transparent 0,#000 10px,#000 calc(100% - 14px),transparent)}.tk-hdtxt.scroll .tk-hseg{padding-right:48px}.tk-hdtxt.scroll .tk-hmove{animation:tkhscroll linear infinite;animation-delay:1.5s;will-change:transform}.tk-head:hover .tk-hdtxt.scroll .tk-hmove{animation-play-state:paused}@keyframes tkhscroll{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}.tk-hdtxt.wrapall,.tk-hdtxt.wrapall .tk-hmove,.tk-hdtxt.wrapall .tk-hseg{white-space:normal;overflow:visible;text-overflow:clip}.tk-hdet .tk-time{flex:0 0 auto}.tk-hl{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;min-width:0}.tk-hred .tk-hcnt{flex:0 0 auto;overflow:visible;margin-left:auto;padding-left:2px;font-size:12px;font-weight:700;opacity:.85;letter-spacing:0;font-variant-numeric:tabular-nums}.tk-head .tk-hl,.tk-head .tk-hdtxt,.tk-head .tk-time{transition:opacity .25s}.tk-head.tk-hfade .tk-hl,.tk-head.tk-hfade .tk-hdtxt,.tk-head.tk-hfade .tk-time{opacity:0}@media (prefers-reduced-motion:reduce){.tk-head .tk-hl,.tk-head .tk-hdtxt,.tk-head .tk-time{transition:none}}
 </style></head><!-- Traffic sign images: Crown copyright, Open Government Licence, via Wikimedia Commons (UK traffic signs 7001 road works, 584 queues likely, 562 other danger, 616 no entry). -->
 <body><div class="wrap">
 <h1>South East Region Situation Report</h1>
@@ -768,15 +768,24 @@ function renderTicker(D,X){
  const seq=live.concat(TICKER_TAIL);
  const card=el('div','tk-card');card.setAttribute('role','region');card.setAttribute('aria-label','South East travel news ticker');
  // Red headline strip: only when a red-severity item (e.g. unplanned full closure) is live
- const red=live.find(it=>it.severity==='red');
+ const reds=live.filter(it=>it.severity==='red');const red=reds[0];
+ if(window.TK_HROT){clearTimeout(window.TK_HROT);window.TK_HROT=null}
  if(red){
   const hd=el('div','tk-head');
-  const hb=el('a','tk-hred');hb.href=red.url||'#';hb.target='_blank';hb.rel='noopener noreferrer';
-  hb.appendChild(el('span','tk-hsq'));hb.appendChild(el('span',null,tkHeadline(red)));hd.appendChild(hb);
-  const hx=el('a','tk-hdet');hx.href=red.url||'#';hx.target='_blank';hx.rel='noopener noreferrer';
-  const tx=el('span','tk-hdtxt');const mv=el('span','tk-hmove');mv.appendChild(el('span','tk-hseg',red.text||''));tx.appendChild(mv);hx.appendChild(tx);requestAnimationFrame(()=>requestAnimationFrame(()=>{const seg=mv.firstChild;if(!seg||seg.offsetWidth<=tx.clientWidth+2)return;if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){tx.classList.add('wrapall');return}const c=seg.cloneNode(true);c.setAttribute('aria-hidden','true');mv.appendChild(c);tx.classList.add('scroll');const w=seg.offsetWidth+48;const ph=window.matchMedia('(max-width:699px)').matches;mv.style.animationDuration=Math.max(6,w/(ph?40:60))+'s'}));
-  if(red.time){const t=fmt(red.time,{hour:'2-digit',minute:'2-digit'});if(t)hx.appendChild(el('span','tk-time',t))}
-  hd.appendChild(hx);card.appendChild(hd);
+  const hb=el('a','tk-hred');hb.target='_blank';hb.rel='noopener noreferrer';
+  const hl=el('span','tk-hl');hb.appendChild(el('span','tk-hsq'));hb.appendChild(hl);
+  const cnt=reds.length>1?el('span','tk-hcnt'):null;if(cnt)hb.appendChild(cnt);hd.appendChild(hb);
+  const hx=el('a','tk-hdet');hx.target='_blank';hx.rel='noopener noreferrer';hd.appendChild(hx);card.appendChild(hd);
+  const rm=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let idx=0;
+  const show=i=>{const r=reds[i];hb.href=hx.href=r.url||'#';hl.textContent=tkHeadline(r);if(cnt)cnt.textContent=(i+1)+'/'+reds.length;
+   hx.textContent='';const tx=el('span','tk-hdtxt');const mv=el('span','tk-hmove');mv.appendChild(el('span','tk-hseg',r.text||''));tx.appendChild(mv);hx.appendChild(tx);
+   if(r.time){const t=fmt(r.time,{hour:'2-digit',minute:'2-digit'});if(t)hx.appendChild(el('span','tk-time',t))}
+   if(window.__tkAlign)window.__tkAlign();
+   requestAnimationFrame(()=>requestAnimationFrame(()=>{let dwell=7000;const seg=mv.firstChild;
+    if(seg&&seg.offsetWidth>tx.clientWidth+2){if(rm){tx.classList.add('wrapall')}else{const c=seg.cloneNode(true);c.setAttribute('aria-hidden','true');mv.appendChild(c);tx.classList.add('scroll');const w=seg.offsetWidth+48;const ph=window.matchMedia('(max-width:699px)').matches;const dur=Math.max(6,w/(ph?40:60));mv.style.animationDuration=dur+'s';dwell=Math.max(7000,1500+dur*1000)}}
+    if(reds.length>1)window.TK_HROT=setTimeout(()=>{if(hd.matches(':hover')){window.TK_HROT=setTimeout(()=>show(idx),2000);return}idx=(idx+1)%reds.length;hd.classList.add('tk-hfade');setTimeout(()=>{show(idx);hd.classList.remove('tk-hfade')},rm?0:250)},dwell)}))};
+  show(0);
  }
  const wrap=el('div','tk-wrap');
  const clock=el('button','tk-clock');clock.type='button';clock.title='Tap to pause or resume ticker';clock.setAttribute('aria-label','Pause or resume travel ticker');
@@ -821,7 +830,7 @@ function renderTicker(D,X){
  wrap.appendChild(btn);
  card.appendChild(wrap);
  host.appendChild(card);
- {const hb=card.querySelector('.tk-hred');if(hb){const al=()=>{const w=wrap.querySelector('.tk-label').getBoundingClientRect().right-hb.getBoundingClientRect().left;if(w>0){hb.style.width=w+'px';hb.style.maxWidth='none';hb.style.boxSizing='border-box';const sp=hb.querySelector('span:not(.tk-hsq)');if(sp){sp.style.fontSize='';let f=parseFloat(getComputedStyle(hb).fontSize);while(sp.scrollWidth>sp.clientWidth+1&&f>11){f-=1;sp.style.fontSize=f+'px'}}}};al();if(window.__tkAlign)window.removeEventListener('resize',window.__tkAlign);window.__tkAlign=al;window.addEventListener('resize',al);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(al)}}
+ {const hb=card.querySelector('.tk-hred');if(hb){const al=()=>{const w=wrap.querySelector('.tk-label').getBoundingClientRect().right-hb.getBoundingClientRect().left;if(w>0){hb.style.width=w+'px';hb.style.maxWidth='none';hb.style.boxSizing='border-box';const sp=hb.querySelector('.tk-hl');if(sp){sp.style.fontSize='';let f=parseFloat(getComputedStyle(hb).fontSize);while(sp.scrollWidth>sp.clientWidth+1&&f>11){f-=1;sp.style.fontSize=f+'px'}}}};al();if(window.__tkAlign)window.removeEventListener('resize',window.__tkAlign);window.__tkAlign=al;window.addEventListener('resize',al);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(al)}}
  if(!TK_CLOCK)TK_CLOCK=setInterval(tkTickClock,15000);
  const startScroll=()=>{
   let safety=0;
