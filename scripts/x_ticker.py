@@ -232,11 +232,28 @@ def _build_items(cached_posts, now):
         selected.append((c, exp))
 
     if not pod_included:
-        for c in classified:
-            if c["is_pod"] and c["age_h"] <= POD_FALLBACK_MAX_AGE_H:
-                exp = c["created_dt"] + dt.timedelta(hours=POD_FALLBACK_MAX_AGE_H)
-                selected.append((c, exp))
-                break
+        # Fallback: show only Port of Dover's NEWEST post, so an old disruption post never
+        # outlives later updates (24 Dec 2026: PoD now often posts image-only updates).
+        newest = None
+        for p in cached_posts:
+            if str(p.get("author_id") or "") != POD_ID:
+                continue
+            created = _parse_iso(p.get("created_at"))
+            if created and (newest is None or created > newest[0]):
+                newest = (created, p)
+        if newest and (now - newest[0]).total_seconds() / 3600.0 <= POD_FALLBACK_MAX_AGE_H:
+            created, p = newest
+            c = next((x for x in classified if x["is_pod"] and x["id"] == str(p["id"])), None)
+            if c is None:
+                full_text = ((p.get("note_tweet") or {}).get("text") or p.get("text") or "").strip()
+                txt = _clean_text(_focus_dover(full_text, POD_ID), 140)
+                if len(re.sub(r"\W+", "", txt)) < 12:
+                    txt = "Latest traffic update posted as an image, tap to view"
+                c = {"id": str(p["id"]), "label": AUTHORS[POD_ID][1], "severity": "ok", "text": txt,
+                     "time": _iso(created), "url": "https://x.com/%s/status/%s" % (AUTHORS[POD_ID][0], p["id"]),
+                     "created_dt": created}
+            exp = created + dt.timedelta(hours=DISRUPTION_MAX_AGE_H)
+            selected.append((c, exp))
 
     sev_rank = {"red": 0, "amber": 1, "ok": 2}
     selected.sort(key=lambda pair: (sev_rank.get(pair[0]["severity"], 1), -pair[0]["created_dt"].timestamp()))
