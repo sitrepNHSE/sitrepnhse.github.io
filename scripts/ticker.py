@@ -8,6 +8,7 @@ Sources (free, public, no sign-ups):
 4. BBC News county RSS (Kent, Sussex, Surrey, Hampshire, Berkshire), <6 h old, travel-keyword filtered,
    false-positive filtered, deduped across feeds, 10-min cache.
 5. National Rail severe/major disruption (travel-updates list + severe disruption alerts), South East operators or network-wide, 10-min cache.
+6. Significant South East planned engineering works from the travel-updates list (RAIL WORKS), in effect now or starting within 12 h.
 """
 import datetime as dt
 import email.utils
@@ -629,14 +630,21 @@ def _nr_page_alerts():
 def _fetch_national_rail(now, old_cache):
     """National Rail severe/major disruption for SE operators or network-wide. 10-min cache, never raises."""
     if isinstance(old_cache, dict) and _age_min(old_cache.get("checked", ""), now) < TICKER_CACHE_MIN:
-        return list(old_cache.get("items") or []), old_cache, []
+        cached = list(old_cache.get("items") or [])
+        sel = _nr_select_works(old_cache.get("works"), cached, now)
+        return cached + [w["item"] for w in sel], old_cache, []
     errs = []
     found = []
     ok = False
+    updates_ok = False
+    planned = []
     try:
         d = _nr_get_json(NR_UPDATES_URL)
-        found += _nr_from_updates(d.get("results") if isinstance(d, dict) else None)
+        results = d.get("results") if isinstance(d, dict) else None
+        found += _nr_from_updates(results)
+        planned = [x for x in (results or []) if isinstance(x, dict) and x.get("type") == "PlannedIncident"]
         ok = True
+        updates_ok = True
     except BaseException as ex:
         errs.append("nr_updates: %s" % (str(ex)[:50] or type(ex).__name__))
     alerts = None
@@ -658,7 +666,9 @@ def _fetch_national_rail(now, old_cache):
     if not ok:
         # Every source failed: keep the last good rail items for a while, otherwise show none.
         if isinstance(old_cache, dict) and _age_min(old_cache.get("ok_at", ""), now) < NR_STALE_KEEP_MIN:
-            return list(old_cache.get("items") or []), old_cache, errs
+            cached = list(old_cache.get("items") or [])
+            sel = _nr_select_works(old_cache.get("works"), cached, now)
+            return cached + [w["item"] for w in sel], old_cache, errs
         return [], old_cache if isinstance(old_cache, dict) else {}, errs
 
     items, seen_ids, seen_txt = [], set(), set()
@@ -674,8 +684,158 @@ def _fetch_national_rail(now, old_cache):
         items.append(it)
     items.sort(key=lambda x: x.get("time") or "", reverse=True)
     items = items[:NR_MAX_ITEMS]
-    cache = {"checked": _iso(now), "ok_at": _iso(now), "items": items, "errors": []}
-    return items, cache, errs
+
+    # Planned engineering works: only from the travel-updates list; keep the last set if that list failed.
+    if updates_ok:
+        priorities = {}
+        if any(_nr_se_only(x.get("operatorsAffected")) for x in planned):
+            try:
+                priorities = _nr_works_priorities()
+            except BaseException as ex:
+                errs.append("nr_works_priority: %s" % (str(ex)[:40] or type(ex).__name__))
+        works = _nr_planned_works(planned, priorities, now)
+    else:
+        works = list(old_cache.get("works") or []) if isinstance(old_cache, dict) else []
+    cache = {"checked": _iso(now), "ok_at": _iso(now), "items": items, "works": works, "errors": []}
+    sel = _nr_select_works(works, items, now)
+    return items + [w["item"] for w in sel], cache, errs
+
+
+# 25 Dec 2026: significant South East planned engineering works ("RAIL WORKS")
+NR_WORKS_PAGE_URL = NR_SITE + "/engineering-works/"   # same planned works, but carries the priority field
+NR_WORKS_MAX = 4
+NR_WORKS_LOOKAHEAD_H = 12
+NR_WORKS_SIG_RX = re.compile(
+    r"bus(?:es)?\s+replac\w*\s+(?:the\s+)?trains?|trains?\s+(?:are\s+|will\s+be\s+)?replaced\s+by\s+bus|"
+    r"replacement\s+bus|rail\s+replacement|bustitution|"
+    r"line\s+(?:is\s+|will\s+be\s+)?closed|lines\s+(?:are\s+|will\s+be\s+)?closed|clos(?:ed|ure\s+of)\s+(?:the\s+)?line|"
+    r"line\s+closure|railway\s+(?:is\s+|will\s+be\s+)?closed|"
+    r"no\s+trains?\b|no\s+(?:train\s+)?services?\s+(?:between|from|to|through|at|via)|"
+    r"all\s+lines\s+(?:are\s+)?closed|route\s+(?:is\s+|will\s+be\s+)?closed",
+    re.I)
+NR_WORKS_MINOR_RX = re.compile(
+    r"reduced\s+(?:train\s+)?service|fewer\s+trains|ticket\s+office|\blifts?\b|escalators?|"
+    r"station\s+(?:entrance|building|concourse)|car\s+park|waiting\s+room|toilets?",
+    re.I)
+
+
+def _nr_parse_dt(s):
+    try:
+        t = dt.datetime.fromisoformat(str(s).replace("Z", "+00:00"))
+        if t.tzinfo is None:
+            t = t.replace(tzinfo=UTC)
+        return t.astimezone(UTC)
+    except Exception:
+        return None
+
+
+def _nr_se_only(ops):
+    names, codes = _nr_norm_ops(ops)
+    return bool(names & NR_SE_NAMES or codes & NR_SE_CODES)
+
+
+def _nr_works_priorities():
+    """Priority of planned works from the engineering-works page, keyed by id and slug. {} on failure."""
+    req = urllib.request.Request(NR_WORKS_PAGE_URL, headers={"User-Agent": NR_BROWSER_UA, "Accept": "text/html"})
+    with urllib.request.urlopen(req, timeout=15) as r:
+        html = r.read(4_000_000).decode("utf-8", "replace")
+    m = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', html, re.S)
+    if not m:
+        raise ValueError("no __NEXT_DATA__")
+    d = json.loads(m.group(1))
+    out = {}
+    for w in (d["props"]["pageProps"].get("data") or {}).get("engineeringWorks") or []:
+        pr = _nr_prio(w.get("priority"))
+        if pr is None:
+            continue
+        wid = str(((w.get("sys") or {}).get("id")) or w.get("id") or "")
+        if wid:
+            out[wid] = pr
+        if w.get("slug"):
+            out["slug:" + str(w["slug"])] = pr
+    return out
+
+
+def _nr_works_rank(pr, text):
+    if pr == 0:
+        return 0
+    if pr == 1:
+        return 1
+    if re.search(r"line\s+(?:is\s+|will\s+be\s+)?closed|lines\s+(?:are\s+|will\s+be\s+)?closed|line\s+closure|clos(?:ed|ure\s+of)\s+(?:the\s+)?line|railway\s+(?:is\s+|will\s+be\s+)?closed|all\s+lines|route\s+(?:is\s+|will\s+be\s+)?closed", text, re.I):
+        return 2
+    if re.search(r"no\s+trains?\b|no\s+(?:train\s+)?services?", text, re.I):
+        return 3
+    return 4  # buses replace trains
+
+
+def _nr_planned_works(results, priorities, now):
+    """Significant SE planned works in effect now or starting within 12 h. Returns sortable tuples."""
+    out = []
+    horizon = now + dt.timedelta(hours=NR_WORKS_LOOKAHEAD_H)
+    for x in results or []:
+        if not isinstance(x, dict) or x.get("type") != "PlannedIncident":
+            continue
+        if not _nr_se_only(x.get("operatorsAffected")):
+            continue
+        start = _nr_parse_dt(x.get("startDateTime"))
+        end = _nr_parse_dt(x.get("endDateTime"))
+        if start is None or start > horizon:
+            continue
+        if end is not None and end < now:
+            continue
+        text = "%s %s" % (x.get("name") or "", x.get("summary") or "")
+        wid = str(x.get("id") or "")
+        pr = _nr_prio(x.get("priority"))
+        if pr is None:
+            pr = priorities.get(wid, priorities.get("slug:" + str(x.get("slug") or "")))
+        significant = pr is not None and pr <= 1
+        if not significant:
+            if not NR_WORKS_SIG_RX.search(text):
+                continue
+            # Minor wording only (e.g. lifts, ticket office, reduced service) without a real closure phrase
+            if NR_WORKS_MINOR_RX.search(text) and not re.search(
+                    r"bus(?:es)?\s+replac|replacement\s+bus|line\s+(?:is\s+|will\s+be\s+)?closed|line\s+closure|no\s+trains?\b", text, re.I):
+                continue
+        summary = x.get("summary") or x.get("name")
+        if not summary:
+            continue
+        slug = x.get("slug")
+        day = _nr_london_date(x.get("startDateTime"))
+        url = "/engineering-works/%s-%s/" % (slug, day) if slug and day else NR_SITE + "/engineering-works/"
+        it = _nr_item(summary, url, x.get("lastUpdatedAt"), _iso(end) if end else None)
+        it["label"] = "RAIL WORKS"
+        out.append({"id": wid, "item": it, "rank": _nr_works_rank(pr, text),
+                    "active": start <= now, "start": _iso(start), "end": _iso(end) if end else None})
+    return out
+
+
+def _nr_select_works(works, unplanned, now):
+    """Re-check the time window, dedupe against unplanned rail items, sort most significant first, cap."""
+    horizon = now + dt.timedelta(hours=NR_WORKS_LOOKAHEAD_H)
+    up_ids = set()
+    up_txt = [re.sub(r"\W+", "", (u.get("text") or "").lower()) for u in unplanned or []]
+    up_urls = {_canonical_url(u.get("url")) for u in unplanned or []}
+    keep = []
+    for w in works or []:
+        start, end = _nr_parse_dt(w.get("start")), _nr_parse_dt(w.get("end"))
+        if start is None or start > horizon or (end is not None and end < now):
+            continue
+        it = w["item"]
+        key = re.sub(r"\W+", "", (it.get("text") or "").lower())
+        if key in up_txt or _canonical_url(it.get("url")) in up_urls or (w.get("id") and w["id"] in up_ids):
+            continue
+        if any(key and k and (key in k or k in key) and min(len(k), len(key)) > 25 for k in up_txt):
+            continue
+        keep.append(w)
+    keep.sort(key=lambda w: (w["rank"], 0 if w.get("active") else 1, w.get("start") or ""))
+    out, seen = [], set()
+    for w in keep:
+        key = re.sub(r"\W+", "", (w["item"].get("text") or "").lower())
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(w)
+    return out[:NR_WORKS_MAX]
 
 
 def build_ticker(now, old_ticker, nh, eurotunnel, airports=None, signs=None):
