@@ -7,9 +7,11 @@ Sources (free, public, no sign-ups):
 3. LeShuttle / Eurotunnel live status (reuses preshift._parse_eurotunnel result; shown when delayed/closed).
 4. BBC News county RSS (Kent, Sussex, Surrey, Hampshire, Berkshire), <6 h old, travel-keyword filtered,
    false-positive filtered, deduped across feeds, 10-min cache.
+5. National Rail severe/major disruption (travel-updates list + severe disruption alerts), South East operators or network-wide, 10-min cache.
 """
 import datetime as dt
 import email.utils
+import json
 import re
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -496,28 +498,218 @@ def _fetch_bbc(now, old_cache):
     return fresh[:BBC_MAX_ITEMS], cache, errs
 
 
+# ---------------------------------------------------------------------------
+# 25 Dec 2026: National Rail severe / major disruption (South East operators + network-wide)
+# ---------------------------------------------------------------------------
+NR_BROWSER_UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                 "(KHTML, like Gecko) Chrome/131.0 Safari/537.36")
+NR_UPDATES_URL = "https://nreservices.nationalrail.co.uk/travel-updates"   # fuller list the /disruptions/ page loads
+NR_ALERTS_URL = "https://www.nationalrail.co.uk/nreapi/incidents/alerts/"   # severe disruption banner alerts
+NR_PAGE_URL = "https://www.nationalrail.co.uk/status-and-disruptions/"
+NR_SITE = "https://www.nationalrail.co.uk"
+NR_FALLBACK_URL = NR_SITE + "/disruptions/"
+NR_SE_NAMES = {"southeastern", "southern", "thameslink", "gatwick express", "south western railway"}
+NR_SE_CODES = {"SE", "SN", "TL", "GX", "SW"}
+NR_NETWORK_NAMES = {"national rail"}
+NR_NETWORK_CODES = {"ZN"}
+NR_MAX_ITEMS = 8
+NR_STALE_KEEP_MIN = 60  # if every National Rail source fails, keep the last good items this long
+
+
+def _nr_get_json(url, timeout=12):
+    req = urllib.request.Request(url, headers={
+        "User-Agent": NR_BROWSER_UA,
+        "Accept": "application/json, text/html;q=0.9, */*;q=0.8",
+        "Accept-Language": "en-GB,en;q=0.9",
+    })
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read(3_000_000).decode("utf-8", "replace"))
+
+
+def _nr_london_date(stamp):
+    try:
+        from zoneinfo import ZoneInfo
+        t = dt.datetime.fromisoformat(str(stamp).replace("Z", "+00:00"))
+        if t.tzinfo is None:
+            t = t.replace(tzinfo=UTC)
+        return t.astimezone(ZoneInfo("Europe/London")).strftime("%Y%m%d")
+    except Exception:
+        return ""
+
+
+def _nr_norm_ops(ops):
+    names, codes = set(), set()
+    for o in ops or []:
+        if isinstance(o, dict):
+            names.add(str(o.get("name") or "").strip().lower())
+            codes.add(str(o.get("code") or "").strip().upper())
+        else:
+            names.add(str(o or "").strip().lower())
+    return names, codes
+
+
+def _nr_relevant(ops):
+    names, codes = _nr_norm_ops(ops)
+    return bool(names & NR_SE_NAMES or codes & NR_SE_CODES or names & NR_NETWORK_NAMES or codes & NR_NETWORK_CODES)
+
+
+def _nr_prio(p):
+    try:
+        return int(str(p).strip())
+    except Exception:
+        return None
+
+
+def _nr_item(summary, url, when, expires=None):
+    if url and url.startswith("/"):
+        url = NR_SITE + url
+    return {
+        "source": "NATIONAL RAIL",
+        "label": "RAIL",
+        "severity": "amber",
+        "text": _clean(summary, 220),
+        "url": url or NR_FALLBACK_URL,
+        "time": when or None,
+        "expires": expires,
+    }
+
+
+def _nr_from_updates(results):
+    """Fuller travel-updates list: unplanned incidents that are severe (0) or major (1)."""
+    out = []
+    for x in results or []:
+        if not isinstance(x, dict) or x.get("type") != "UnplannedIncident":
+            continue
+        if x.get("cleared"):
+            continue
+        pr = _nr_prio(x.get("priority"))
+        if pr is None or pr > 1:
+            continue
+        if not _nr_relevant(x.get("operatorsAffected")):
+            continue
+        summary = x.get("summary") or x.get("name")
+        if not summary:
+            continue
+        slug, created = x.get("slug"), x.get("createdDate")
+        day = _nr_london_date(created) if created else ""
+        url = "/disruptions/%s-%s/" % (slug, day) if slug and day else NR_FALLBACK_URL
+        out.append((str(x.get("id") or ""), _nr_item(summary, url, x.get("lastUpdatedAt"))))
+    return out
+
+
+def _nr_from_alerts(alerts):
+    """Severe disruption banner alerts (priority 0/1 by definition)."""
+    out = []
+    for a in alerts or []:
+        if not isinstance(a, dict):
+            continue
+        pr = _nr_prio(a.get("priority"))
+        if pr is not None and pr > 1:
+            continue
+        if not _nr_relevant(a.get("affectedTocs")):
+            continue
+        summary = a.get("summary") or a.get("name")
+        if not summary:
+            continue
+        out.append((str(a.get("id") or ""), _nr_item(summary, a.get("url"), a.get("lastUpdated"))))
+    return out
+
+
+def _nr_page_alerts():
+    req = urllib.request.Request(NR_PAGE_URL, headers={"User-Agent": NR_BROWSER_UA, "Accept": "text/html"})
+    with urllib.request.urlopen(req, timeout=15) as r:
+        html = r.read(4_000_000).decode("utf-8", "replace")
+    m = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', html, re.S)
+    if not m:
+        raise ValueError("no __NEXT_DATA__")
+    d = json.loads(m.group(1))
+    return d["props"]["pageProps"]["layoutData"]["alerts"]["queries"][0]["state"]["data"]
+
+
+def _fetch_national_rail(now, old_cache):
+    """National Rail severe/major disruption for SE operators or network-wide. 10-min cache, never raises."""
+    if isinstance(old_cache, dict) and _age_min(old_cache.get("checked", ""), now) < TICKER_CACHE_MIN:
+        return list(old_cache.get("items") or []), old_cache, []
+    errs = []
+    found = []
+    ok = False
+    try:
+        d = _nr_get_json(NR_UPDATES_URL)
+        found += _nr_from_updates(d.get("results") if isinstance(d, dict) else None)
+        ok = True
+    except BaseException as ex:
+        errs.append("nr_updates: %s" % (str(ex)[:50] or type(ex).__name__))
+    alerts = None
+    try:
+        alerts = _nr_get_json(NR_ALERTS_URL)
+        if not isinstance(alerts, list):
+            raise ValueError("unexpected alerts format")
+    except BaseException as ex:
+        errs.append("nr_alerts: %s" % (str(ex)[:50] or type(ex).__name__))
+        try:
+            alerts = _nr_page_alerts()
+        except BaseException as ex2:
+            errs.append("nr_page: %s" % (str(ex2)[:50] or type(ex2).__name__))
+            alerts = None
+    if alerts is not None:
+        ok = True
+        found += _nr_from_alerts(alerts)
+
+    if not ok:
+        # Every source failed: keep the last good rail items for a while, otherwise show none.
+        if isinstance(old_cache, dict) and _age_min(old_cache.get("ok_at", ""), now) < NR_STALE_KEEP_MIN:
+            return list(old_cache.get("items") or []), old_cache, errs
+        return [], old_cache if isinstance(old_cache, dict) else {}, errs
+
+    items, seen_ids, seen_txt = [], set(), set()
+    for iid, it in found:
+        key = re.sub(r"\W+", "", (it["text"] or "").lower())
+        ukey = _canonical_url(it["url"])
+        if (iid and iid in seen_ids) or key in seen_txt or ukey in seen_ids:
+            continue
+        if iid:
+            seen_ids.add(iid)
+        seen_ids.add(ukey)
+        seen_txt.add(key)
+        items.append(it)
+    items.sort(key=lambda x: x.get("time") or "", reverse=True)
+    items = items[:NR_MAX_ITEMS]
+    cache = {"checked": _iso(now), "ok_at": _iso(now), "items": items, "errors": []}
+    return items, cache, errs
+
+
 def build_ticker(now, old_ticker, nh, eurotunnel, airports=None, signs=None):
     old_ticker = old_ticker if isinstance(old_ticker, dict) else {}
     met_list, met_cache, met_errs = _fetch_met(now, old_ticker.get("met_cache"))
     et_list = _eurotunnel_items(eurotunnel)
     ap_list = _airport_items(airports)
     bbc_list, bbc_cache, bbc_errs = _fetch_bbc(now, old_ticker.get("bbc_cache"))
+    try:
+        rail_list, rail_cache, rail_errs = _fetch_national_rail(now, old_ticker.get("rail_cache"))
+    except BaseException as ex:
+        rail_list, rail_cache, rail_errs = [], old_ticker.get("rail_cache"), ["nr: %s" % (str(ex)[:50] or type(ex).__name__)]
 
     nh_list = _nh_items(nh, signs, bbc_list)
-    items = nh_list + met_list + et_list + ap_list + bbc_list
+    # Drop BBC headlines that repeat a National Rail disruption already shown
+    rail_keys = [re.sub(r"\W+", "", (x.get("text") or "").lower()) for x in rail_list]
+    if rail_keys:
+        bbc_list = [b for b in bbc_list if not any(k and (k in re.sub(r"\W+", "", (b.get("text") or "").lower())) for k in rail_keys)]
+    items = nh_list + met_list + et_list + ap_list + rail_list + bbc_list
     counts = {
         "nh": len(nh_list),
         "met": len(met_list),
         "eurotunnel": len(et_list),
         "airports": len(ap_list),
         "bbc": len(bbc_list),
+        "rail": len(rail_list),
     }
-    errors = met_errs + bbc_errs
+    errors = met_errs + bbc_errs + rail_errs
     return {
         "items": items,
         "counts": counts,
         "met_cache": met_cache,
         "bbc_cache": bbc_cache,
+        "rail_cache": rail_cache,
         "errors": errors,
     }
 
