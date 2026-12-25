@@ -116,6 +116,7 @@ li.hasthumb .cambar .infobtn{float:none;margin:0 0 0 auto;width:42px;height:42px
 #ticker{margin:10px 0 8px}
 @media(max-width:520px){#ticker{margin-left:-12px;margin-right:-12px}#ticker .tk-card{border-radius:0}}
 #ticker:empty{display:none;margin:0}
+#ticker .tk-item.calm{font-weight:700;letter-spacing:.02em;cursor:default}
 .tk-card{display:flex;flex-direction:column;border-radius:4px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.45);font-family:'Helvetica Neue',Helvetica,Arial,'Liberation Sans',sans-serif}
 .tk-head{display:flex;align-items:stretch;min-height:44px;background:#fff}
 .tk-hred{flex:0 0 auto;display:inline-flex;align-items:center;gap:8px;padding:0 12px;background:#d4202a;color:#fff;text-decoration:none;font-weight:900;font-size:17px;letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;min-height:42px;max-width:60%}
@@ -951,8 +952,8 @@ function renderTicker(D,X){
  const raw=nonBbc.concat(xitems,bbc);
  const nowMs=Date.now();
  const live=raw.filter(it=>!it.expires||isNaN(Date.parse(it.expires))||Date.parse(it.expires)>=nowMs);
- if(!live.length)return;
- const seq=live.concat(TICKER_TAIL);
+ const calm=!live.length;
+ const seq=(calm?[{label:'',severity:'calm',text:'NO SIGNIFICANT INCIDENTS TO REPORT',calm:true}]:live).concat(TICKER_TAIL);
  const card=el('div','tk-card');card.setAttribute('role','region');card.setAttribute('aria-label','South East travel news ticker');
  // Red headline strip: only when a red-severity item (e.g. unplanned full closure) is live
  const reds=live.filter(it=>it.severity==='red');const red=reds[0];
@@ -994,7 +995,7 @@ function renderTicker(D,X){
  const track=el('div','tk-track');
  const appendSeq=(g,dup)=>{
   seq.forEach(it=>{
-   const a=el('a',it.tail?'tk-item tail':'tk-item');a.href=it.url||'#';a.target='_blank';a.rel='noopener noreferrer';
+   const a=it.calm?el('span','tk-item calm'):el('a',it.tail?'tk-item tail':'tk-item');if(!it.calm){a.href=it.url||'#';a.target='_blank';a.rel='noopener noreferrer'}
    if(dup)a.tabIndex=-1;
    if(it.severity==='red')a.appendChild(el('span','tk-sq'));
    if(it.label&&!it.tail)a.appendChild(el('span','tk-tag',it.label));
