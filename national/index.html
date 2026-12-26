@@ -110,7 +110,7 @@ li.hasthumb .cambar .infobtn{float:none;margin:0 0 0 auto;width:42px;height:42px
 .camthumb-cap{margin-top:3px;font-size:10.5px;line-height:1.25;color:#9fb0c0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* SE Travel ticker: news-channel lower-third style (no third-party branding), iOS Safari hardened */
-.divlnk{display:inline-flex;align-items:center;justify-content:center;min-height:42px;min-width:42px;padding:0 12px;border-radius:8px;border:1px solid #3a5a80;background:#15212f;color:#9cc6ff;font-size:13.5px;font-weight:600;text-decoration:none}
+.divlnk{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;min-height:42px;min-width:42px;padding:0 12px;border-radius:8px;border:1px solid #3a5a80;background:#15212f;color:#9cc6ff;font-size:13.5px;font-weight:600;text-decoration:none}
 .tk-hdiv{display:flex;align-items:center;justify-content:flex-end;min-height:42px;padding:0 12px;background:#111;color:#fff;font-weight:800;font-size:13px;letter-spacing:.03em;text-transform:uppercase;text-decoration:none;white-space:nowrap;border-bottom:1px solid #333}
 .tk-hdiv[hidden]{display:none}
 #ticker{margin:10px 0 8px}
@@ -235,7 +235,7 @@ details.upc>summary{min-height:42px;display:flex;align-items:center;margin:0;col
 <div id="regs"></div>
 <div id="upcoming"></div>
 <nav class="subnav" aria-label="More pages"><a href="../">&larr; South East Region Situation Report</a><a href="../diversions/">Diversion routes &rarr;</a></nav>
-<div class="src">Sources: National Highways open data (Road and Lane Closures, Developer Portal) and TomTom Traffic Incidents (road closed). Full carriageway and slip road closures on the National Highways network in England, grouped by National Highways region. Diversion routes: National Highways published diversion routes (2026). Updated about every 5 minutes; informational only, not for use while driving.</div>
+<div class="src">Sources: National Highways open data (Road and Lane Closures, Developer Portal). Full carriageway and slip road closures on the National Highways network in England, grouped by National Highways region. Diversion routes: National Highways published diversion routes (2026). Updated about every 5 minutes; informational only, not for use while driving.</div>
 <div class="src" style="margin-top:6px">Powered by National Highways' Transport Data Feeds.</div>
 <div class="src" style="margin-top:6px;font-size:0.85em;opacity:0.8">* Unofficial personal project, not a National Highways service. Created using publicly available data.</div>
 </div>
@@ -282,7 +282,7 @@ function groups(signs){const g=new Map();for(const s of signs){const k=s.road+'|
 function card(g,jt){const c=el('div','grp'+(jt?' jt':'')+(g.sig>=2&&!jt?' alert':''));const p=el('div','pn');p.appendChild(face(g.lines,g.size));c.appendChild(p);
  const d=el('div','gd');const h=el('div');const b=el('b',null,g.lines.join(' / '));h.appendChild(b);h.appendChild(document.createTextNode(' \u00d7'+g.list.length));d.appendChild(h);
  const u=el('ul');g.list.slice().sort((a,b)=>a.location<b.location?-1:1).forEach(s=>{const li=el('li',null,s.location+(s.set_at?' \u00b7 set '+setTime(s.set_at):''));if(!jt)camLink(li,s);infoBtn(li,s,'sign');u.appendChild(li)});d.appendChild(u);c.appendChild(d);return c}
-function mapLink(li,o){ // TomTom items: whole card opens Google Maps (traffic layer) at the incident midpoint, new tab
+function mapLink(li,o){ // items with coordinates: whole card opens Google Maps (traffic layer) at the incident midpoint, new tab
  if(o.lat==null||o.lon==null)return;const a=el('a','tt');a.href='https://www.google.com/maps/@?api=1&map_action=map&center='+o.lat+','+o.lon+'&zoom=15&layer=traffic';
  a.target='_blank';a.rel='noopener noreferrer';a.title='Show on map';a.setAttribute('aria-label','Show on map');while(li.firstChild)a.appendChild(li.firstChild);
  const cue=el('span','mapcue');cue.title='Show on map';cue.innerHTML=ICON_PIN;(a.firstChild||a).appendChild(cue);li.appendChild(a)}
@@ -496,14 +496,14 @@ function infoRows(o,src){
   add('Lanes affected',o.lanes);add('Location',o.location+(o.more?' (+'+o.more+' more)':''));
   add('Marker posts',o.mp);add('Description',o.desc&&o.desc!==o.location?o.desc:'');
   add('Situation ID',o.sid);return R}
- add('Source','TomTom Traffic Incidents');
+ add('Source','National Highways');
  add('Page fetched data',ukt(fetched));
  add('Start',ukt(o.start));add('Expected end',ukt(o.end));
  add('Planned or unplanned',ttPlanned(o)?'planned (roadworks)':'unplanned');
  add('Type',o.type||(o.full?'Road closed':'Lane closed'));add('Cause / events',o.events);add('Roads',o.roads||o.road);
  add('Delay',o.delay_s?Math.max(1,Math.round(o.delay_s/60))+' min':'');add('Severity',o.magnitude);
  add('Length',o.length_m?(o.length_m>=1000?(o.length_m/1000).toFixed(1)+' km':o.length_m+' m'):'');
- add('From',o.from);add('To',o.to);add('TomTom incident ID',o.id);return R}
+ add('From',o.from);add('To',o.to);add('Incident ID',o.id);return R}
 function infoBtn(li,o,src){
  const rows=infoRows(o,src);if(!rows.length)return;
  const id='info'+(++INFO_N);
@@ -558,7 +558,7 @@ function divMatch0(x){
  if(!DIVIDX)return null;
  const roads=String(x.road||'').split(/\s*,\s*/).map(s=>s.trim()).filter(Boolean);
  let fromJ=[],toJ=[];
- if(x.auth||x.src==='TomTom'){fromJ=divJ(x.from);toJ=divJ(x.to)}
+ if(x.auth){fromJ=divJ(x.from);toJ=divJ(x.to)}
  else{const jt=divJ(x.location);fromJ=jt.slice(0,1);toJ=jt.slice(-1)}
  const dl=divMapDir(divDL(x.direction),roads[0],fromJ[0],toJ[toJ.length-1]);
  const cands=DIVIDX.filter(e=>roads.includes(e.road));
@@ -620,21 +620,27 @@ function divHrefFor(x){
 let DIVCARD_N=0;
 function divLinkForClosure(x,li){
  const a=el('a','divlnk','Diversion');
- a.href=divHrefFor(x);
- a.title='Published diversion route for this closure';
+  a.title='Published diversion route for this closure';
  a.setAttribute('aria-label','Diversion route for the '+x.road+' closure');
  const mi=divMatchInfo(x);
  a.addEventListener('click',ev=>{
   ev.stopPropagation();
-  if(!mi||!li)return; // no matched route: follow the link to the /diversions search
-  if(ev.button||ev.metaKey||ev.ctrlKey||ev.shiftKey||ev.altKey)return; // open in new tab etc. still works
+  if(ev.button||ev.metaKey||ev.ctrlKey||ev.shiftKey||ev.altKey)return;
   ev.preventDefault();
+  if(!li)return;
+  // Andrew 26 Dec 2026: always show the diversion inside the card; no link off to the diversions page
+  if(!mi){divToggleNone(li,a);return}
   divToggleInline(li,a,li._divInfo||mi);
  });
- if(mi&&li){
+ if(li){
+  a.removeAttribute('href');a.setAttribute('role','button');a.tabIndex=0;
+  a.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();a.click()}});
   a.setAttribute('aria-expanded','false');
+  if(!mi){li._divLink=a;li.dataset.divcard=(li.closest('#upcoming')?'u':'l')+(DIVCARD_N++)}
+  else{
   li._divInfo=mi;li._divLink=a;li.dataset.divid=mi.e.id;
   li.dataset.divcard=(li.closest('#planned')?'p':'l')+(DIVCARD_N++);
+  }
  }
  return a;
 }
@@ -694,6 +700,17 @@ function divCloseInline(li,focus){
  li.classList.remove('idvopen');
  if(DIVOPEN&&DIVOPEN.card===li.dataset.divcard)DIVOPEN=null;
 }
+function divToggleNone(li,a){
+ const open=li.querySelector(':scope > .idv');
+ document.querySelectorAll('li.idvopen').forEach(o=>divCloseInline(o,false));
+ if(open)return;
+ const p=el('div','idv');p.setAttribute('role','region');p.setAttribute('aria-label','Diversion route for this closure');
+ p.appendChild(el('div','idv-near','No published diversion route found for this closure in the National Highways 2026 diversion routes.'));
+ li.appendChild(p);li.classList.add('idvopen');
+ a.setAttribute('aria-expanded','true');a.classList.add('on');
+ DIVOPEN={card:li.dataset.divcard,id:'none'};
+ divAddClose(p,li);
+}
 function divToggleInline(li,a,mi){
  if(li.querySelector(':scope > .idv')){divCloseInline(li,false);return}
  document.querySelectorAll('li.idvopen').forEach(o=>divCloseInline(o,false));
@@ -711,7 +728,7 @@ function divOpenInline(li,a,mi){
   if(!p.isConnected)return;
   const e=(D.entries||[]).find(x=>x.id===e0.id);
   p.textContent='';
-  if(!e){p.appendChild(el('p','idv-near','This diversion route could not be found in the published data.'));const r=el('div','idv-acts');r.appendChild(full());p.appendChild(r);divAddClose(p,li);return}
+  if(!e){p.appendChild(el('p','idv-near','This diversion route could not be found in the published data.'));const r=el('div','idv-acts');p.appendChild(r);divAddClose(p,li);return}
   if(mi.nearest)p.appendChild(el('div','idv-near','Nearest published route: no published route matches this closure exactly. Check it covers the closed stretch.'));
   const top=el('div','idv-top');
   const sw=el('span','idv-symw');sw.innerHTML=divSymSVG(e.sym);top.appendChild(sw);
@@ -736,14 +753,14 @@ function divOpenInline(li,a,mi){
   note.appendChild(el('b',null,'Diversion data last updated: '+(meta.source_modified_label||meta.source_modified||'unknown')+' (National Highways publication)'));
   note.appendChild(el('span',null,'Published NH diversion routes (snapshot). Check against the current diversion plan before quoting on a live incident.'));
   p.appendChild(note);
-  const acts=el('div','idv-acts');acts.appendChild(full());p.appendChild(acts);
+  const acts=el('div','idv-acts');p.appendChild(acts);
   divAddClose(p,li);
   divDrawMap(p,md,e);
  }).catch(err=>{
   if(!p.isConnected)return;
   p.textContent='';
   p.appendChild(el('p','idv-near','The diversion route could not be loaded right now.'));
-  const acts=el('div','idv-acts');acts.appendChild(full());p.appendChild(acts);divAddClose(p,li);
+  const acts=el('div','idv-acts');p.appendChild(acts);divAddClose(p,li);
  });
 }
 function divAddClose(p,li){
@@ -765,7 +782,7 @@ function divDrawMap(p,md,e){
   (e.pts||[]).forEach(q=>{const t={height:'Height',width:'Width',weight:'Weight',length:'Length'}[q.t]||q.t;L.marker([q.c[1],q.c[0]],{icon:L.divIcon({className:'',html:'<div style="background:#ffc000;border:2px solid #000;border-radius:4px;font:700 11px sans-serif;color:#000;padding:0 3px;white-space:nowrap">'+t[0]+' '+q.v+(q.u==='t'?'t':'m')+'</div>',iconSize:null})}).addTo(map)});
   if(all.length)map.fitBounds(L.latLngBounds(all).pad(0.08));else map.setView([51.2,-0.5],9);
   setTimeout(()=>{if(p.isConnected)map.invalidateSize()},80);
- }).catch(()=>{md.classList.add('idv-nomap');md.textContent='Map could not load. Use "Open full page" to see the route map.'});
+ }).catch(()=>{md.classList.add('idv-nomap');md.textContent='Map could not load.'});
 }
 function divFindCard(id){
  const all=[...document.querySelectorAll('li[data-divid]')].filter(li=>li.dataset.divid===id);
@@ -782,6 +799,7 @@ function divJumpToCard(li){
 function divRestoreOpen(){
  if(!DIVOPEN)return;
  const li=[...document.querySelectorAll('li[data-divcard]')].find(x=>x.dataset.divcard===DIVOPEN.card&&x.dataset.divid===DIVOPEN.id);
+ if(li&&DIVOPEN.id==='none'&&!li.querySelector(':scope > .idv')){divToggleNone(li,li._divLink);return}
  if(!li||!li._divInfo){DIVOPEN=null;return}
  if(!li.querySelector(':scope > .idv'))divOpenInline(li,li._divLink,li._divInfo);
 }
@@ -796,10 +814,10 @@ function closureCard(x,plannedSection){
  top.appendChild(el('span','tag',x.full?'FULL CLOSURE':x.kind==='slip'?'Slip road closed':'Lane closed'));
  if(plannedSection==='upcoming')top.appendChild(el('span','tag amb','PLANNED'));
  top.appendChild(el('b',null,x.road+(x.direction?' '+x.direction:'')));
- top.appendChild(el('span','src2',' · '+(x.src=='NH'?'National Highways, '+(x.planned?'planned':'unplanned'):'TomTom')));
+ top.appendChild(el('span','src2',' · National Highways, '+(x.planned?'planned':'unplanned')));
  li.appendChild(top);
- let where=x.location||'';if(x.src=='TomTom')where=(x.from&&x.to&&x.from!=x.to?x.from+' → '+x.to:(x.from||x.to||''));
- const m=[where,x.src=='TomTom'&&x.events?x.events.join(', '):'',x.delay_s?'delay '+Math.max(1,Math.round(x.delay_s/60))+' min':'',x.start?(plannedSection==='upcoming'?'starts ':'from ')+setTime(x.start):'',x.end?'until '+setTime(x.end):''].filter(Boolean).join(' · ');
+ let where=x.location||'';if(!where&&x.from)where=(x.from&&x.to&&x.from!=x.to?x.from+' → '+x.to:(x.from||x.to||''));
+ const m=[where,x.delay_s?'delay '+Math.max(1,Math.round(x.delay_s/60))+' min':'',x.start?(plannedSection==='upcoming'?'starts ':'from ')+setTime(x.start):'',x.end?'until '+setTime(x.end):''].filter(Boolean).join(' · ');
  if(m)li.appendChild(el('div','meta',m));
  mapLink(li,x);camLink(li,x);addIcon(li,x);infoBtn(li,x,'lane');addCamThumb(li,x);divAddToCard(li,x);
  return li}
@@ -812,7 +830,6 @@ function renderNational(D){
  const st=D.status||{};
  const notes=[];
  if(st.closures&&st.closures!=='ok')notes.push('National Highways closures unavailable right now.');
- if(st.tomtom&&st.tomtom!=='ok')notes.push('TomTom road closures unavailable right now'+(/last result/.test(st.tomtom)?' (showing the last TomTom result)':'')+'.');
  const W=$('warn');W.textContent='';notes.forEach(n=>W.appendChild(el('div','warn',n)));
  const C=D.counts||{},T=$('tiles');T.textContent='';
  [['Full closures',C.closures,'regs'],['Unplanned',C.unplanned,'regs'],['Planned in force',C.planned,'regs'],['Starting in 12 h',C.upcoming,'upcoming']].forEach(([l,v,id])=>{

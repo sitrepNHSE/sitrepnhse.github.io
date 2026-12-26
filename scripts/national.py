@@ -4,11 +4,9 @@
 Full carriageway and slip road closures on the whole National Highways strategic road network in England:
   * National Highways Road and Lane Closures (DATEX II v2): the downloads already made by fetch.py in the same
     update run are reused (no extra NH API calls).
-  * TomTom Traffic Incidents, road closed (iconCategory 8), England covered by bbox tiles. Refreshed at most every
-    TT_REFRESH_MIN minutes; the last result is cached in national/tomtom_state.json (committed by the update workflow).
-NH data takes priority: a TomTom road-closed item on the same road within DEDUPE_KM of an NH full/slip closure is dropped.
+Andrew 26 Dec 2026: National Highways closures feed only; TomTom is not used on the national page (SE page only).
 Called from fetch.py at the end of each update run; a failure here never affects the South East data.json.
-Keys come from env NH_API_KEY / TOMTOM_API_KEY only and are never written anywhere.
+The NH key comes from env NH_API_KEY (or the key file) only and is never written anywhere.
 """
 import json, math, os, re, sys, urllib.request, urllib.parse, datetime as dt
 
@@ -20,20 +18,13 @@ import fetch  # noqa: E402
 
 OUT_DIR = os.path.join(ROOT, "national")
 OUT = os.path.join(OUT_DIR, "data.json")
-TT_STATE = os.path.join(OUT_DIR, "tomtom_state.json")
 CAMS = os.path.join(OUT_DIR, "cameras.json")
 REGIONS_FILE = os.path.join(HERE, "nh_regions.json")
 UTC = dt.timezone.utc
 
 REGIONS = ["North West", "North East / Yorkshire", "Midlands", "East", "South East", "South West"]
-TT_REFRESH_MIN = 30          # national TomTom refresh interval
-TT_RETRY_MIN = 30            # after a failed refresh, wait this long before trying again
-DEDUPE_KM = 3.0
 UPCOMING_HOURS = 12
 
-# England bbox tiles (west, south, east, north), each under TomTom's 10,000 km2 bbox limit; tiles wholly at sea skipped.
-TT_TILE_DLON, TT_TILE_DLAT = 1.0, 1.2
-TT_EXTENT = (-5.8, 49.85, 1.85, 55.9)
 
 # ---------------------------------------------------------------- regions (ONS regions grouped into NH operational regions)
 _REG = None
@@ -148,193 +139,6 @@ def _pick(captured, ctype, hours_ahead=None):
     return None
 
 
-# ---------------------------------------------------------------- TomTom
-def _hav(a, b, c, d):
-    p1, p2 = math.radians(a), math.radians(c)
-    h = math.sin((p2 - p1) / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(math.radians(d - b) / 2) ** 2
-    return 2 * 6371.0 * math.asin(math.sqrt(h))
-
-
-def _seg_hits_box(p, q, b):
-    w, s, e, n = b
-    x1, y1 = p
-    x2, y2 = q
-    dx, dy = x2 - x1, y2 - y1
-    t0, t1 = 0.0, 1.0
-    for pp, qq in ((-dx, x1 - w), (dx, e - x1), (-dy, y1 - s), (dy, n - y1)):
-        if pp == 0:
-            if qq < 0:
-                return False
-        else:
-            t = qq / pp
-            if pp < 0:
-                if t > t1:
-                    return False
-                t0 = max(t0, t)
-            else:
-                if t < t0:
-                    return False
-                t1 = min(t1, t)
-    return True
-
-
-def tt_tiles():
-    regs = _regions()
-    rings = [r for g in regs for r in g["rings"]]
-    W, S, E, N = TT_EXTENT
-    tiles = []
-    lon = W
-    while lon < E - 1e-9:
-        lat = S
-        while lat < N - 1e-9:
-            b = (round(lon, 3), round(lat, 3), round(min(lon + TT_TILE_DLON, E), 3), round(min(lat + TT_TILE_DLAT, N), 3))
-            hit = False
-            for r in rings:
-                if any(b[0] <= x <= b[2] and b[1] <= y <= b[3] for x, y in r):
-                    hit = True
-                    break
-                if any(_seg_hits_box(r[i], r[i + 1], b) for i in range(len(r) - 1)):
-                    hit = True
-                    break
-            if not hit:
-                _, hit = locate((b[1] + b[3]) / 2, (b[0] + b[2]) / 2)
-            if hit:
-                tiles.append(b)
-            lat += TT_TILE_DLAT
-        lon += TT_TILE_DLON
-    return tiles
-
-
-_SRN = None
-
-
-def srn_roads():
-    """Road numbers on the NH network, from the national camera list and the national diversion routes."""
-    global _SRN
-    if _SRN is None:
-        s = set()
-        for path, key in ((CAMS, "cameras"), (os.path.join(OUT_DIR, "diversions_index.json"), None)):
-            try:
-                d = json.load(open(path))
-                rows = d[key] if key else d
-                for r in rows:
-                    s.add(sitrep.norm_road(r[1] if key else r.get("road")))
-            except Exception:
-                pass
-        _SRN = {x for x in s if x}
-    return _SRN
-
-
-def _tt_fetch():
-    key = os.environ["TOMTOM_API_KEY"]
-    fields = "{incidents{type,geometry{type,coordinates},properties{id,iconCategory,magnitudeOfDelay,events{description,code,iconCategory},startTime,endTime,from,to,length,delay,roadNumbers,timeValidity}}}"
-    got, tiles = {}, tt_tiles()
-    calls = 0
-    for w, s, e, n in tiles:
-        q = urllib.parse.urlencode({"key": key, "bbox": "%.3f,%.3f,%.3f,%.3f" % (w, s, e, n), "fields": fields,
-                                    "language": "en-GB", "timeValidityFilter": "present", "categoryFilter": "8"})
-        calls += 1
-        with urllib.request.urlopen("https://api.tomtom.com/traffic/services/5/incidentDetails?" + q, timeout=60) as r:
-            for inc in json.load(r).get("incidents", []):
-                got[inc["properties"]["id"]] = inc
-    srn = srn_roads()
-    out = []
-    for inc in got.values():
-        p, g = inc["properties"], inc.get("geometry") or {}
-        if p.get("iconCategory") != 8:
-            continue
-        co = g.get("coordinates") or []
-        if g.get("type") == "LineString" and co:
-            pts = co
-        elif g.get("type") == "Point" and co:
-            pts = [co]
-        else:
-            continue
-        lon, lat = pts[len(pts) // 2]
-        roads = []
-        for x in p.get("roadNumbers") or []:
-            rr = sitrep.norm_road(x)
-            if rr and rr not in roads and (not srn or rr in srn):
-                roads.append(rr)
-        if not roads:
-            continue
-        region, england = locate(lat, lon)
-        if not england:
-            continue
-        # road closed (iconCategory 8) is kept by the 36 h stale rule, as on the South East page
-        ev = [x.get("description") for x in p.get("events", []) if x.get("description")]
-        out.append({"src": "TomTom", "kind": "full", "full": True, "planned": False, "road": ", ".join(roads), "direction": "",
-                    "location": "", "from": p.get("from") or "", "to": p.get("to") or "", "delay_s": p.get("delay") or 0,
-                    "events": ev, "start": p.get("startTime"), "end": p.get("endTime"), "id": p.get("id"),
-                    "length_m": round(p.get("length") or 0), "magnitude": fetch.MAG.get(p.get("magnitudeOfDelay"), "unknown"),
-                    "lat": round(lat, 4), "lon": round(lon, 4), "region": region or "Other",
-                    "pts": [[round(c[1], 4), round(c[0], 4)] for c in pts[:: max(1, len(pts) // 12)]]})
-    return out, calls, len(tiles)
-
-
-def tomtom_national(now):
-    """Returns (items, info). Uses the cached result unless it is older than TT_REFRESH_MIN."""
-    try:
-        st = json.load(open(TT_STATE))
-    except Exception:
-        st = {}
-    def age_min(iso):
-        try:
-            return (now - dt.datetime.fromisoformat(iso)).total_seconds() / 60
-        except Exception:
-            return 1e9
-    items = st.get("items") or []
-    fetched = st.get("fetched_at")
-    tried = st.get("tried_at")
-    due = age_min(fetched) >= TT_REFRESH_MIN if fetched else True
-    if due and tried and age_min(tried) < TT_RETRY_MIN and st.get("last_error"):
-        due = False
-    info = {"refresh_min": TT_REFRESH_MIN, "fetched_at": fetched, "tiles": st.get("tiles"), "cached": True}
-    if not due:
-        info["status"] = st.get("status") or "ok"
-        if st.get("last_error"):
-            info["status"] = "unavailable (%s), showing last result" % st["last_error"] if fetched else "unavailable (%s)" % st["last_error"]
-        return items, info
-    st["tried_at"] = now.isoformat(timespec="seconds")
-    try:
-        items, calls, ntiles = _tt_fetch()
-        st.update({"items": items, "fetched_at": now.isoformat(timespec="seconds"), "status": "ok", "tiles": ntiles, "calls": calls})
-        st.pop("last_error", None)
-        info.update({"fetched_at": st["fetched_at"], "tiles": ntiles, "cached": False, "status": "ok"})
-    except BaseException as ex:
-        msg = str(ex)[:60] or type(ex).__name__
-        if isinstance(ex, urllib.error.HTTPError) and ex.code == 403:
-            msg = "HTTP 403 (TomTom key refused or out of credits)"
-        st["last_error"] = msg
-        st["status"] = "unavailable"
-        info["status"] = "unavailable (%s)%s" % (msg, ", showing last result" if fetched else "")
-        print("WARN national tomtom", msg, file=sys.stderr)
-    os.makedirs(OUT_DIR, exist_ok=True)
-    json.dump(st, open(TT_STATE, "w"), separators=(",", ":"), ensure_ascii=False)
-    return items, info
-
-
-def dedupe_tt(tt, nh):
-    keep, dropped = [], 0
-    for t in tt:
-        troads = {r.strip() for r in t["road"].split(",")}
-        tpts = t.get("pts") or [[t["lat"], t["lon"]]]
-        dup = False
-        for c in nh:
-            if c.get("lat") is None or c["road"] not in troads:
-                continue
-            if min(_hav(c["lat"], c["lon"], p[0], p[1]) for p in tpts) <= DEDUPE_KM:
-                dup = True
-                break
-        if dup:
-            dropped += 1
-        else:
-            keep.append(t)
-    for t in keep:
-        t.pop("pts", None)
-    return keep, dropped
-
-
 # ---------------------------------------------------------------- cameras
 def cameras_dead_national(prev, body):
     dead = set(prev or [])
@@ -430,11 +234,8 @@ def build(now, captured, se_status=None):
             upcoming = []
     if un_pages is None and pl_pages is None and pl12_pages is None:
         upcoming = old.get("upcoming") or []
-    tt, tt_info = tomtom_national(now)
-    tt_keep, tt_dropped = dedupe_tt([dict(t) for t in tt], closures)
-    status["tomtom"] = tt_info.get("status") or "ok"
-    allc = closures + tt_keep
-    rank = lambda x: (0 if not x["planned"] else 1, x["src"] != "NH", x["road"])
+    allc = closures
+    rank = lambda x: (0 if not x["planned"] else 1, x["road"])
     allc.sort(key=rank)
     upcoming.sort(key=lambda x: (x["start"] or "", x["road"]))
     by_region = {r: {"unplanned": 0, "planned": 0, "upcoming": 0} for r in REGIONS}
@@ -444,12 +245,11 @@ def build(now, captured, se_status=None):
     for c in upcoming:
         by_region.setdefault(c["region"], {"unplanned": 0, "planned": 0, "upcoming": 0})
         by_region[c["region"]]["upcoming"] += 1
-    body = {"region": "National Highways England", "status": status, "tomtom": tt_info,
+    body = {"region": "National Highways England", "status": status,
             "counts": {"closures": len(allc), "unplanned": sum(1 for c in allc if not c["planned"]),
                        "planned": sum(1 for c in allc if c["planned"]),
                        "full": sum(1 for c in allc if c["kind"] == "full"), "slip": sum(1 for c in allc if c["kind"] == "slip"),
-                       "nh": len(closures), "tomtom": len(tt_keep), "tomtom_duplicates_removed": tt_dropped,
-                       "upcoming": len(upcoming)},
+                                              "upcoming": len(upcoming)},
             "by_region": by_region, "closures": allc, "upcoming": upcoming}
     dead, ids = cameras_dead_national(old.get("cameras_dead"), body)
     blank, bcheck = cameras_blank_national(old.get("cameras_blank_check"), body, dead, ids, now)
