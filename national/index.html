@@ -256,7 +256,8 @@ details.upc>summary{min-height:42px;display:flex;align-items:center;margin:0;col
 .cs-btn{flex:1;min-height:46px;border-radius:9px;border:1px solid #3a5a80;background:#1a2a3d;color:#dbeafe;font:inherit;font-size:16px;font-weight:800;cursor:pointer}
 .cs-btn:disabled{opacity:.35;cursor:default}
 .cs-ext{display:inline-flex;align-items:center;min-height:42px;margin-top:4px;color:#7fb3ff;font-size:14px}
-</style></head>
+.impl-slip{margin-top:4px;font-size:12.5px;line-height:1.35;color:#ffc266;border-left:3px solid #ff9f1a;padding:1px 0 1px 7px}
+</style><script src="../implied_slips.js"></script></head>
 <body><!-- Traffic sign images: Crown copyright, Open Government Licence, via Wikimedia Commons. -->
 <div class="wrap">
 <div class="nbanner"><span class="sq" aria-hidden="true"></span><span>National</span><a class="back" href="../">South East page &larr;</a></div>
@@ -885,12 +886,14 @@ function closureCard(x,plannedSection){
  let where=x.location||'';if(!where&&x.from)where=(x.from&&x.to&&x.from!=x.to?x.from+' → '+x.to:(x.from||x.to||''));
  const m=[where,x.from_signs&&x.sign_text?'sign reads: '+x.sign_text:'',x.delay_s?'delay '+Math.max(1,Math.round(x.delay_s/60))+' min':'',x.start?(plannedSection==='upcoming'?'starts ':'from ')+setTime(x.start):'',x.end?'until '+setTime(x.end):''].filter(Boolean).join(' · ');
  if(m)li.appendChild(el('div','meta',m));
+ if(window.ImpliedSlips)ImpliedSlips.addLines(li,x);
  mapLink(li,x);camLink(li,x);addIcon(li,x);infoBtn(li,x,'lane');addCamThumb(li,x);divAddToCard(li,x);
  return li}
 function roadKey(r){const m=/^([MA])(d+)/.exec(r||'');return[m&&m[1]=='M'?0:1,m?+m[2]:999,r||'']}
 function byRoad(a,b){const x=roadKey(a.road),y=roadKey(b.road);return x[0]-y[0]||x[1]-y[1]||(x[2]<y[2]?-1:x[2]>y[2]?1:0)}
 function renderNational(D){
- window.LIVEDATA=D;DIVCARD_N=0;INFO_D=D;
+ window.LIVEDATA=D;
+ if(window.ImpliedSlips)ImpliedSlips.compute((D.closures||[]).concat(D.upcoming||[]),(D.closures||[]).concat(D.upcoming||[]));DIVCARD_N=0;INFO_D=D;
  const when=D.updated_at?fmt(D.updated_at,{weekday:'short',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})+' (UK time)':'unknown';
  $('upd').textContent='Updated '+when+'. National Highways data checked about every 5 minutes.';
  const st=D.status||{};

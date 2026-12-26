@@ -126,6 +126,15 @@ li.idvopen{scroll-margin-top:8px}
 .inc-txt{flex:1;min-width:0}.inc-txt small{color:#b7c5d3}
 .inc-sw{width:12px;height:12px;border-radius:50%;flex:0 0 auto}
 .inc-del{color:#ff9a9a}
+.inc-reloc{display:flex;gap:6px;align-items:center;justify-content:space-between;background:#facc15;color:#0f172a;font-weight:700;border-radius:8px;padding:4px 6px 4px 10px;font-size:14px}
+.inc-reloc.hidden,.inc-locres.hidden{display:none}
+.inc-loc{position:relative}
+.inc-loc input{width:100%;box-sizing:border-box}
+.inc-locres{display:flex;flex-direction:column;border:1px solid #3a5a80;border-radius:8px;overflow:hidden;margin-top:4px}
+.inc-locitem{display:flex;justify-content:space-between;gap:8px;align-items:center;min-height:42px;padding:4px 10px;background:#0b1118;color:#e8eef5;border:0;border-bottom:1px solid #24384d;font:inherit;font-size:13px;text-align:left;cursor:pointer}
+.inc-locitem small{color:#9fb3c8;white-space:nowrap}
+.inc-item{flex-wrap:wrap}.inc-txt{flex:1 1 120px;min-width:0}
+.jpoint-dot{cursor:pointer}
 .inc-ctr{display:inline-flex;align-items:center;gap:4px;background:#0b1118;color:#fff;border:2px solid #facc15;border-radius:6px;padding:1px 6px;font:700 12px/20px sans-serif;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.6)}
 .inc-ctr span{width:8px;height:8px;border-radius:50%}
 .inc-ctr.sel{outline:2px solid #fff}
@@ -167,7 +176,10 @@ body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
 .mapwrap #map{flex:1 1 auto}
 #layers{top:8px}
 @media(min-width:800px){.mapwrap{grid-column:2;grid-row:2}}
-</style></head>
+.impl-slip{margin-top:4px;font-size:12.5px;line-height:1.35;color:#ffc266;border-left:3px solid #ff9f1a;padding:1px 0 1px 7px}
+.impl-mk{width:18px;height:18px;margin:12px;border-radius:50%;background:#1b1f24;border:4px solid #ff9f1a;box-sizing:border-box;box-shadow:0 0 0 2px rgba(0,0,0,.55)}
+.impl-pop b{color:#b35c00}.impl-pop span{color:#444;font-size:12px}
+</style><script src="../implied_slips.js"></script></head>
 <body>
 <div class="topbar">
  <a class="mbtn" href="../" aria-label="Back to South East Region Situation Report">←</a>
@@ -851,6 +863,8 @@ function showDetails(o,src,opts){
  sheetHead((o.road||'')+(o.direction?' '+o.direction:''),kind,(opts.nat?'nat ':'')+cls);
  if(src==='lane'&&o.planned===false){const up=el('div','sheet-unpl');const pill=el('span','unpl','UNPLANNED');up.appendChild(pill);sheet.appendChild(up)}
  if(src!=='sign'&&o.location)sheet.appendChild(el('div',null,o.location));
+ if(src==='lane'&&window.ImpliedSlips)ImpliedSlips.addLines(sheet,o);
+ if(src==='lane'&&o._impliedListedFor)sheet.appendChild(el('div','impl-slip','Entry slip closed by implication of the full closure: '+(o._impliedListedFor._src.road||'')+' '+(o._impliedListedFor._src.direction||'')+(o._impliedListedFor._src.location?' · '+o._impliedListedFor._src.location:'')));
  if(src==='sign')sheet.appendChild(el('div',null,(o.lines||[]).join(' / ')));
  const dl=document.createElement('dl');detailRows(o,src).forEach(([k,v])=>{dl.appendChild(el('dt',null,k));dl.appendChild(el('dd',null,v))});sheet.appendChild(dl);
  const acts=el('div','sheet-acts');
@@ -932,7 +946,7 @@ function drawData(){
   groups[k].addLayer(m);if(s.journey)nj++;else nv++;
  });
  counts.full=nf;counts.lane=nl;counts.tt=nt;counts.vms=nv;counts.jt=nj;
- drawCams();drawNational();drawPosts();renderLayerPanel();
+ drawCams();drawNational();if(!NAT)drawImplied();drawPosts();renderLayerPanel();
 }
 function drawCams(){
  groups.cam.clearLayers();
@@ -958,12 +972,34 @@ function openCamera(c){
  sheet.classList.add('open');
  csOpen(o,sheet,c[0]);
 }
+// Andrew 26 Dec 2026: implied entry slip closures. A full carriageway closure between junctions also closes
+// the entry slip at its start junction; show a small amber marker there (unless NH lists that slip separately).
+let IMPL_READY=false;
+function drawImplied(){
+ if(!window.ImpliedSlips)return;
+ if(!IMPL_READY){IMPL_READY=true;ImpliedSlips.loadJunctions('../').then(()=>drawImplied());}
+ ['full','nat'].forEach(k=>groups[k].eachLayer(l=>{if(l._impliedMk)groups[k].removeLayer(l)}));
+ const add=(layer,c,all)=>{
+  (c._implied||[]).forEach(i=>{
+   if(i.listed)return;
+   const p=ImpliedSlips.locate(i,c);if(!p)return;
+   const m=L.marker([p.lat,p.lon],{icon:L.divIcon({className:'',html:ImpliedSlips.markerHtml(),iconSize:[42,42],iconAnchor:[21,21]}),keyboard:true,title:i.label+' closed (implied by full closure)',zIndexOffset:200});
+   m.bindPopup(ImpliedSlips.popupHtml(i),{maxWidth:280});
+   m._impliedMk=true;groups[layer].addLayer(m);
+  });
+ };
+ const L0=(SE&&SE.lanes)||[];
+ ImpliedSlips.compute(L0,L0);
+ L0.forEach(c=>add('full',c));
+ if(NAT){const N=(NAT.closures||[]);ImpliedSlips.compute(N,N);N.forEach(c=>{if(c.region!=='South East'||!L0.some(x=>x.sid&&x.sid===c.sid&&x.location===c.location))add('nat',c)})}
+}
 function drawNational(){
  groups.nat.clearLayers();
  if(!NAT){counts.nat=null;return}
  let n=0;
  (NAT.closures||[]).forEach(x=>{if(addPoint('nat',x,'lane',{nat:true}))n++});
  counts.nat=n;
+ drawImplied();
 }
 let natLoaded=false;
 function loadNational(){
@@ -1064,6 +1100,7 @@ function clPlanned(x){return x.src==='NH'?!!x.planned:/road ?works/i.test((x.typ
 function renderClosureList(){
  const body=document.getElementById('clistBody');if(!body)return;
  body.textContent='';
+ if(window.ImpliedSlips)ImpliedSlips.compute((SE&&SE.lanes)||[],(SE&&SE.lanes)||[]);
  const items=((SE&&SE.lanes)||[]).map((x,n)=>[x,n]).sort((p,q)=>(clPlanned(p[0])?1:0)-(clPlanned(q[0])?1:0)||p[1]-q[1]).map(p=>p[0]);
  document.getElementById('clistN').textContent=items.length?'('+items.length+')':'';
  const nu=items.filter(x=>!clPlanned(x)).length;
@@ -1082,6 +1119,7 @@ function renderClosureList(){
   let where=x.location||'';if(x.src==='TomTom')where=(x.from&&x.to&&x.from!==x.to?x.from+' → '+x.to:(x.from||x.to||''));
   const meta=[where,x.from_signs&&x.sign_text?'sign reads: '+x.sign_text:'',(x.lanes&&x.lanes.length&&!x.full)?'closed: '+x.lanes.join(', '):'',x.src==='TomTom'&&x.events?x.events.join(', '):''].filter(Boolean).join(' · ');
   if(meta)b.appendChild(el('div','cl-meta',meta));
+  if(window.ImpliedSlips)ImpliedSlips.addLines(b,x);
   b.addEventListener('click',()=>{
    if(x.lat==null||x.lon==null)return;
    useSEDivs();
@@ -1129,6 +1167,8 @@ const login=mk('incLogin','inc-modal','<form class="inc-card" id="incForm" autoc
 const panel=mk('incPanel','','<div class="inc-head"><b>Incident tool</b><span id="incDeskLbl"></span><button type="button" class="mbtn" id="incHide" aria-label="Hide incident tool">Hide</button><button type="button" class="mbtn" id="incOut">Sign out</button></div>'+
  '<div class="inc-row"><select id="incCS" aria-label="Call sign"></select><select id="incType" aria-label="Vehicle type">'+TYPES.map(t=>'<option value="'+t[0]+'">'+t[1]+'</option>').join('')+'</select></div>'+
  '<div class="inc-row"><input id="incNew" type="text" maxlength="20" placeholder="Or type a call sign" aria-label="New call sign"><button type="button" class="mbtn inc-primary" id="incPlace">Place</button></div>'+
+ '<div class="inc-reloc hidden" id="incRelocBar" role="status"><span>Tap new position, or Cancel</span><button type="button" class="mbtn" id="incRelocCancel">Cancel</button></div>'+
+ '<div class="inc-loc"><input id="incLoc" type="text" placeholder="Find post or junction point, e.g. M25 J5 roundabout" aria-label="Find a marker post or junction point" autocomplete="off" spellcheck="false"><div id="incLocResults" class="inc-locres hidden"></div></div>'+
  '<div id="incMsg" class="inc-note" role="status"></div><div id="incList"></div>'+
  '<div class="inc-row"><a class="mbtn" href="../incident-map/" target="_blank" rel="noopener">Full incident map ↗</a></div>');
 
@@ -1189,8 +1229,10 @@ async function showOverlay(){
  unsub=store.subscribe(u=>{units=u;draw()});
  unsubCS=store.subscribeCallSigns(c=>{callSigns=c;fillCS()});
  fillCS();draw();
+ jLayer.addTo(map);Promise.all([loadPosts(),loadJpts()]).then(drawJpts);
 }
 function hideOverlay(){
+ relocId=null;document.getElementById('incRelocBar').classList.add('hidden');jLayer.clearLayers();map.removeLayer(jLayer);
  on=false;placing=false;selected=null;btn.classList.remove('active');btn.setAttribute('aria-pressed','false');
  panel.classList.remove('open');layer.clearLayers();map.removeLayer(layer);leaderLayer.clearLayers();map.removeLayer(leaderLayer);badgeMarkers=[];markersById.clear();expandedClusters.clear();
  if(unsub){unsub();unsub=null}if(unsubCS){unsubCS();unsubCS=null}
@@ -1198,6 +1240,18 @@ function hideOverlay(){
  document.getElementById('incList').innerHTML='';document.getElementById('incCS').innerHTML='';
 }
 document.getElementById('incHide').addEventListener('click',hideOverlay);
+document.getElementById('incRelocCancel').addEventListener('click',cancelRelocate);
+document.getElementById('incLoc').addEventListener('input',renderLocResults);
+document.getElementById('incLocResults').addEventListener('click',async e=>{
+ const b=e.target.closest('button[data-i]');if(!b||!on)return;
+ const m=locMatches[Number(b.dataset.i)];if(!m)return;
+ document.getElementById('incLocResults').classList.add('hidden');
+ map.setView([m.lat,m.lon],Math.max(map.getZoom(),16));
+ if(relocId){await finishRelocate(m.snap());document.getElementById('incLoc').value='';return}
+ if(placing){await placeAt(m.snap());document.getElementById('incLoc').value='';return}
+ msg(m.title+'. Press Place to add a counter, or Relocate on a counter, then pick it again to use this point.');
+});
+
 document.getElementById('incOut').addEventListener('click',async()=>{
  hideOverlay();
  try{await store.signOut()}catch(e){}
@@ -1218,8 +1272,100 @@ document.getElementById('incPlace').addEventListener('click',()=>{
  placing=!placing;
  document.getElementById('incPlace').textContent=placing?'Cancel':'Place';
  document.getElementById('map').classList.toggle('inc-placing',placing);
- msg(placing?'Tap the map where the counter goes. It snaps to the nearest marker post.':'');
+ msg(placing?'Tap the map where the counter goes, or search for a post or junction point. It snaps to the nearest marker post or junction point.':'');
 });
+// ---------- Junction plot points (roundabouts / junction centres / entry & exit slips), OpenStreetMap ----------
+let JPTS=null,JPTS_P=null;
+function loadJpts(){
+ if(JPTS_P)return JPTS_P;
+ JPTS_P=fetch('../incident-map/data/junction_points.json').then(r=>r.ok?r.json():null).then(d=>{JPTS=(d&&d.p)||[]}).catch(()=>{JPTS=[]});
+ return JPTS_P;
+}
+const jLayer=L.layerGroup();
+function dm(a,b,c,d){const dy=(c-a)*111320,dx=(d-b)*111320*Math.cos((a+c)*Math.PI/360);return Math.hypot(dx,dy)}
+function jSnap(p){const slip=p[3]==='entry'||p[3]==='exit';return {lat:p[6],lon:p[7],road:p[0]||'',junction:p[1]||'',postRef:p[8]||'',locationLabel:p[5],snapKind:slip?'slip':'junction'}}
+function postSnap(p){return {lat:p.lat,lon:p.lon,road:p.road,junction:'',postRef:p.ref,locationLabel:[p.road,p.ref,p.cw].filter(Boolean).join(' '),snapKind:'post'}}
+// Same rule as /incident-map/: a junction point within 45 m wins unless a marker post is within 15 m; otherwise nearest marker post.
+function snapTarget(ll){
+ let jp=null,jd=45;
+ for(const p of (JPTS||[])){const d=dm(ll.lat,ll.lng,p[6],p[7]);if(d<jd){jd=d;jp=p}}
+ const np=nearestPost(ll);
+ if(jp){let pd=Infinity;if(POSTS)for(const p of POSTS){const d=dm(ll.lat,ll.lng,p.lat,p.lon);if(d<pd)pd=d}
+  if(pd>15)return jSnap(jp)}
+ return np?postSnap(np):{lat:ll.lat,lon:ll.lng,road:'',junction:'',postRef:'',locationLabel:'',snapKind:'map'};
+}
+function drawJpts(){
+ jLayer.clearLayers();
+ if(!on||!JPTS||map.getZoom()<14)return;
+ const b=map.getBounds().pad(0.1);
+ for(const p of JPTS){
+  if(!b.contains([p[6],p[7]]))continue;
+  const centre=p[3]==='roundabout'||p[3]==='junction';
+  const m=L.circleMarker([p[6],p[7]],{radius:map.getZoom()>=16?6:5,color:centre?'#c4b5fd':'#7dd3fc',weight:1.5,fillColor:'#fff',fillOpacity:0.35,opacity:0.7,className:'jpoint-dot'});
+  m.bindPopup('<b>'+esc(p[5])+'</b>'+(p[9]?'<br>'+esc(p[9]):'')+'<br><small>Junction plot point (OpenStreetMap)</small>');
+  m.on('click',ev=>{L.DomEvent.stopPropagation(ev);if(relocId){finishRelocate(jSnap(p));return}if(placing){placeAt(jSnap(p));return}m.openPopup()});
+  jLayer.addLayer(m);
+ }
+}
+map.on('moveend zoomend',()=>drawJpts());
+let relocId=null;
+function startRelocate(id){
+ const u=units.find(x=>x.id===id);if(!u)return;
+ placing=false;document.getElementById('incPlace').textContent='Place';
+ relocId=id;selected=id;
+ document.getElementById('map').classList.add('inc-placing');
+ document.getElementById('incRelocBar').classList.remove('hidden');
+ msg('Relocating '+u.callSign+'.');draw();
+}
+function cancelRelocate(){
+ if(!relocId)return;
+ relocId=null;document.getElementById('map').classList.remove('inc-placing');
+ document.getElementById('incRelocBar').classList.add('hidden');msg('');
+}
+async function finishRelocate(snap){
+ const id=relocId;if(!id)return;
+ const u=units.find(x=>x.id===id);
+ relocId=null;document.getElementById('map').classList.remove('inc-placing');
+ document.getElementById('incRelocBar').classList.add('hidden');
+ if(!u)return;
+ msg('Moving '+u.callSign+'…');
+ // Same update call the incident map uses when a counter is dragged: position fields plus desk and time.
+ try{await store.update(id,{...snap,updatedBy:desk(),updatedAt:Date.now()});units=await store.load();draw();msg(u.callSign+' moved to '+(snap.locationLabel||'new position'))}catch(x){msg('Could not move: '+((x&&x.message)||x))}
+}
+async function placeAt(snap){
+ const cs=chosenCS();if(!cs){msg('Choose or type a call sign first.');return}
+ placing=false;document.getElementById('incPlace').textContent='Place';document.getElementById('map').classList.remove('inc-placing');
+ msg('Placing '+cs+'…');
+ const u={id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2)),callSign:cs,type:document.getElementById('incType').value,
+  ...snap,isDemo:/^DEMO/i.test(cs),updatedBy:desk(),updatedAt:Date.now()};
+ try{await store.add(u);units=await store.load();draw();msg(cs+' placed'+(snap.locationLabel?' at '+snap.locationLabel:''))}catch(x){msg('Could not place: '+((x&&x.message)||x))}
+ document.getElementById('incNew').value='';
+}
+function locSearch(q){
+ q=(q||'').trim().toUpperCase();if(!q)return [];
+ const toks=q.split(/\s+/).filter(Boolean),out=[];
+ for(const p of (JPTS||[])){
+  const hay=(p[5]+' '+(p[9]||'')).toUpperCase();
+  const hay2=hay.replace(/\bCW\b/g,'CLOCKWISE').replace(/\bACW\b/g,'ANTI-CLOCKWISE');
+  if(toks.every(t=>hay.includes(t)||hay2.includes(t)))out.push({kind:p[3]==='entry'?'Entry slip':p[3]==='exit'?'Exit slip':p[3]==='roundabout'?'Roundabout':'Junction',title:p[5]+(p[9]&&!p[5].includes(p[9])?' · '+p[9]:''),lat:p[6],lon:p[7],snap:()=>jSnap(p)});
+  if(out.length>=8)break;
+ }
+ let n=0;
+ for(const p of (POSTS||[])){
+  const hay=(p.road+' '+p.ref+' '+(p.tn||'')).toUpperCase();
+  if(toks.every(t=>hay.includes(t))){out.push({kind:'Post',title:p.road+' '+p.ref+(p.cw?' · '+p.cw:''),lat:p.lat,lon:p.lon,snap:()=>postSnap(p)});if(++n>=6)break}
+ }
+ return out;
+}
+let locMatches=[];
+async function renderLocResults(){
+ const inp=document.getElementById('incLoc'),box=document.getElementById('incLocResults');
+ await Promise.all([loadPosts(),loadJpts()]);
+ locMatches=locSearch(inp.value);
+ if(!locMatches.length){box.classList.add('hidden');box.innerHTML='';return}
+ box.innerHTML=locMatches.map((m,i)=>'<button type="button" class="inc-locitem" data-i="'+i+'"><span>'+esc(m.title)+'</span><small>'+esc(m.kind)+'</small></button>').join('');
+ box.classList.remove('hidden');
+}
 function nearestPost(ll){
  if(!POSTS||!POSTS.length)return null;
  const kx=Math.cos(ll.lat*Math.PI/180);let best=null,bd=Infinity;
@@ -1227,16 +1373,12 @@ function nearestPost(ll){
  return bd<Math.pow(0.02,2)?best:null; // within ~2 km
 }
 map.on('click',async e=>{
- if(!on||!placing||!session)return;
+ if(!on||!session)return;
+ if(relocId){await Promise.all([loadPosts(),loadJpts()]);await finishRelocate(snapTarget(e.latlng));return}
+ if(!placing)return;
  const cs=chosenCS();if(!cs)return;
- placing=false;document.getElementById('incPlace').textContent='Place';document.getElementById('map').classList.remove('inc-placing');
- msg('Placing '+cs+'…');
- await loadPosts();
- const p=nearestPost(e.latlng);
- const u={id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2)),callSign:cs,type:document.getElementById('incType').value,
-  lat:p?p.lat:e.latlng.lat,lon:p?p.lon:e.latlng.lng,road:p?p.road:'',junction:'',postRef:p?p.ref:'',locationLabel:p?[p.road,p.ref,p.cw].filter(Boolean).join(' '):'',snapKind:p?'post':'map',isDemo:/^DEMO/i.test(cs),updatedBy:desk(),updatedAt:Date.now()};
- try{await store.add(u);units=await store.load();draw();msg(cs+' placed'+(p?' at '+u.locationLabel:''))}catch(x){msg('Could not place: '+((x&&x.message)||x))}
- document.getElementById('incNew').value='';
+ await Promise.all([loadPosts(),loadJpts()]);
+ await placeAt(snapTarget(e.latlng));
 });
 function ukhm(t){try{return new Date(t).toLocaleTimeString('en-GB',{timeZone:'Europe/London',hour:'2-digit',minute:'2-digit'})}catch(e){return ''}}
 // ---------- Fan-out of overlapping counters (ported from /incident-map/, 21 Dec). Display only. ----------
@@ -1383,13 +1525,14 @@ function draw(){
   layer.addLayer(m);markersById.set(u.id,m);
  });
  const list=document.getElementById('incList');
- list.innerHTML=units.length?units.map(u=>{const t=TYPE[u.type]||TYPE.patrol;return '<div class="inc-item'+(selected===u.id?' sel':'')+'" data-id="'+esc(u.id)+'"><span class="inc-sw" style="background:'+t[2]+'"></span><div class="inc-txt"><b>'+esc(u.callSign)+'</b> · '+esc(t[1])+'<br><small>'+esc(u.locationLabel||[u.road,u.postRef].filter(Boolean).join(' ')||'Map position')+' · '+esc(u.updatedBy||'')+' '+ukhm(u.updatedAt)+'</small></div><button type="button" class="mbtn" data-go="'+esc(u.id)+'">Go</button><button type="button" class="mbtn inc-del" data-del="'+esc(u.id)+'" aria-label="Remove '+esc(u.callSign)+'">Remove</button></div>'}).join(''):'<div class="inc-note">No counters placed.</div>';
+ list.innerHTML=units.length?units.map(u=>{const t=TYPE[u.type]||TYPE.patrol;return '<div class="inc-item'+(selected===u.id?' sel':'')+'" data-id="'+esc(u.id)+'"><span class="inc-sw" style="background:'+t[2]+'"></span><div class="inc-txt"><b>'+esc(u.callSign)+'</b> · '+esc(t[1])+'<br><small>'+esc(u.locationLabel||[u.road,u.postRef].filter(Boolean).join(' ')||'Map position')+' · '+esc(u.updatedBy||'')+' '+ukhm(u.updatedAt)+'</small></div><button type="button" class="mbtn" data-go="'+esc(u.id)+'">Go</button><button type="button" class="mbtn" data-reloc="'+esc(u.id)+'" aria-label="Relocate '+esc(u.callSign)+'">Relocate</button><button type="button" class="mbtn inc-del" data-del="'+esc(u.id)+'" aria-label="Remove '+esc(u.callSign)+'">Remove</button></div>'}).join(''):'<div class="inc-note">No counters placed.</div>';
  layoutCounters();
 }
 document.getElementById('incList').addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b||!on)return;
- const id=b.dataset.go||b.dataset.del;const u=units.find(x=>x.id===id);if(!u)return;
+ const id=b.dataset.go||b.dataset.del||b.dataset.reloc;const u=units.find(x=>x.id===id);if(!u)return;
  if(b.dataset.go){selected=id;map.setView([u.lat,u.lon],Math.max(map.getZoom(),13));draw();return}
+ if(b.dataset.reloc){startRelocate(id);return}
  if(!confirm('Remove counter '+u.callSign+'?'))return;
  try{await store.remove(id);units=await store.load();draw()}catch(x){msg('Could not remove: '+((x&&x.message)||x))}
 });
