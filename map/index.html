@@ -57,7 +57,7 @@ ul.l li.unplanned,li.unplanned{border-color:#ff4b4b;box-shadow:0 0 0 1px rgba(25
 .sign-ico.jt{border-color:#7fb3ff;color:#7fb3ff}
 .foot{position:absolute;left:0;right:0;bottom:0;z-index:900;background:rgba(11,15,20,.85);color:#b7c5d3;font-size:11px;padding:3px 8px;pointer-events:none}
 .foot div{line-height:1.3}
-#sheet.open ~ .foot{display:none}
+body:has(#sheet.open) .foot{display:none}
 .leaflet-bottom{bottom:34px}
 .idv{clear:both;margin:10px -4px 0;padding:10px 10px 12px;background:#0c141d;border:2px solid #ffb000;border-radius:10px;color:#e6edf3}
 .idv-load{padding:14px 4px;color:#c9d6e2;font-size:15px}
@@ -132,9 +132,35 @@ li.idvopen{scroll-margin-top:8px}
 #map.inc-placing{cursor:crosshair}
 
 @media (max-width:520px){.topbar{flex-wrap:wrap;row-gap:2px}.topbar .upd{order:5;flex-basis:100%;padding-left:2px}#map .leaflet-top{top:22px}}
+/* Andrew 26 Dec 2026: closures list above the map (phones: list on top, map below; desktop: list beside the map on the left) */
+body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+.topbar{position:relative;flex:none}
+#map{position:relative;inset:auto;flex:1 1 auto;min-height:0}
+.foot{position:relative;flex:none}
+#clist{flex:none;background:#0b0f14;border-bottom:1px solid #223040;display:flex;flex-direction:column;max-height:38dvh}
+#clist .cl-head{display:flex;align-items:center;gap:8px;width:100%;min-height:42px;padding:0 10px;background:#111923;border:0;border-bottom:1px solid #223040;color:#e6edf3;font:inherit;font-weight:800;font-size:14.5px;text-align:left;cursor:pointer}
+#clist .cl-head .cl-n{color:#ffb000}
+#clist .cl-head .cl-sub{font-weight:600;font-size:12.5px;color:#ff8a8a}
+#clist .cl-head .cl-arr{margin-left:auto;color:#9fb0c0;font-size:13px}
+#clist .cl-body{overflow:auto;-webkit-overflow-scrolling:touch;padding:4px 8px 6px}
+#clist.collapsed .cl-body{display:none}
+.cl-item{display:block;width:100%;min-height:42px;margin:4px 0;padding:6px 9px;background:#111923;border:1px solid #223040;border-left:4px solid #ffb000;border-radius:8px;color:#e6edf3;font:inherit;text-align:left;cursor:pointer;box-sizing:border-box}
+.cl-item.closure{border-left-color:#ff4b4b}.cl-item.slip{border-left-color:#ff9f1a}.cl-item.major{border-left-color:#ff7a59}.cl-item.minor{border-left-color:#6fb3ff}
+.cl-item.unplanned{border-color:#ff4b4b;box-shadow:0 0 0 1px rgba(255,75,75,.6),0 0 10px rgba(255,60,60,.3)}
+.cl-item .cl-top{display:flex;flex-wrap:wrap;align-items:center;gap:2px 0}
+.cl-item .cl-road{font-weight:800}
+.cl-item .cl-src{font-size:12px;color:#9fb0c0;margin-left:5px}
+.cl-item .cl-meta{font-size:12.5px;color:#b7c5d3;margin-top:2px;line-height:1.3}
+.cl-tag{display:inline-block;font-size:11px;font-weight:700;border-radius:4px;padding:0 6px;margin-right:6px;background:#2a3441;color:#e6edf3}
+.cl-tag.full{background:#ff4b4b;color:#fff}.cl-tag.slip{background:#ff9f1a;color:#111}
+.cl-none{margin:6px 2px;color:#9fb0c0;font-size:13px}
+@media(min-width:800px){body{display:grid;grid-template-columns:340px 1fr;grid-template-rows:auto 1fr auto}#clist{grid-column:1;grid-row:2;max-height:none;border-bottom:0;border-right:1px solid #223040}#map{grid-column:2;grid-row:2}.topbar{grid-column:1/-1;grid-row:1}.foot{grid-column:1/-1;grid-row:3}#clist .cl-head{cursor:default}#clist.collapsed .cl-body{display:block}#clist .cl-arr{display:none}}
+.mapwrap{position:relative;flex:1 1 auto;min-height:0;display:flex}
+.mapwrap #map{flex:1 1 auto}
+#layers{top:8px}
+@media(min-width:800px){.mapwrap{grid-column:2;grid-row:2}}
 </style></head>
 <body>
-<div id="map" role="application" aria-label="Live map"></div>
 <div class="topbar">
  <a class="mbtn" href="../" aria-label="Back to South East Region Situation Report">←</a>
  <span class="brand">Live map</span>
@@ -142,9 +168,16 @@ li.idvopen{scroll-margin-top:8px}
  <button class="mbtn" id="incBtn" type="button" aria-pressed="false">Incident tool</button>
  <button class="mbtn" id="layersBtn" type="button" aria-expanded="false" aria-controls="layers">Layers</button>
 </div>
+<section id="clist" aria-label="Closures">
+ <button type="button" class="cl-head" id="clistToggle" aria-expanded="true" aria-controls="clistBody"><span>Closures</span><span class="cl-n" id="clistN"></span><span class="cl-sub" id="clistUnpl"></span><span class="cl-arr" id="clistArr" aria-hidden="true">Hide ▴</span></button>
+ <div class="cl-body" id="clistBody"></div>
+</section>
+<div class="mapwrap">
+<div id="map" role="application" aria-label="Live map"></div>
 <div id="layers" role="group" aria-label="Map layers"></div>
 <button class="mbtn" id="locate" type="button" aria-label="Show my location" title="Show my location">◎</button>
 <div id="sheet" role="dialog" aria-label="Details"></div>
+</div>
 <div class="foot"><div>Powered by National Highways' Transport Data Feeds.</div><div style="opacity:.8">* Unofficial personal project, not a National Highways service. Created using publicly available data.</div></div>
 <script>
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
@@ -1009,13 +1042,54 @@ async function loadAll(){
   if(NK&&NK.cameras)NATCAMS=NK.cameras;
   CAMDEAD=new Set(Array.isArray(D.cameras_dead)?D.cameras_dead:(K&&K.dead_fallback)||[]);
   if(LAYERS.nat.on||natLoaded){natLoaded=false;await loadNational()}
-  drawData();syncLayers();
+  drawData();syncLayers();renderClosureList();
   const t=D.updated_at?ukTime(D.updated_at):'';
   let s=t?'Updated '+t+' UK':'';
   if(D.status&&D.status.tomtom&&D.status.tomtom!=='ok')s+=' · TomTom unavailable';
   document.getElementById('upd').textContent=s;
  }catch(e){document.getElementById('upd').textContent='Could not load data'}
 }
+
+// Andrew 26 Dec 2026: compact closures list above the map. Same items as the South East lane closures list,
+// unplanned first, with the UNPLANNED / FULL CLOSURE / SLIP ROAD CLOSED badges. Tap an item to zoom the map to it.
+function clPlanned(x){return x.src==='NH'?!!x.planned:/road ?works/i.test((x.type||'')+' '+(x.events||[]).join(' '))}
+function renderClosureList(){
+ const body=document.getElementById('clistBody');if(!body)return;
+ body.textContent='';
+ const items=((SE&&SE.lanes)||[]).map((x,n)=>[x,n]).sort((p,q)=>(clPlanned(p[0])?1:0)-(clPlanned(q[0])?1:0)||p[1]-q[1]).map(p=>p[0]);
+ document.getElementById('clistN').textContent=items.length?'('+items.length+')':'';
+ const nu=items.filter(x=>!clPlanned(x)).length;
+ document.getElementById('clistUnpl').textContent=nu?nu+' unplanned':'';
+ if(!items.length){body.appendChild(el('p','cl-none',SE?'No lane or road closures reported in scope.':'Closures could not be loaded.'));return}
+ items.forEach(x=>{
+  const planned=clPlanned(x), isSlip=!x.full&&x.kind==='slip', isUnpl=x.src==='NH'&&x.planned===false;
+  const b=el('button','cl-item '+(x.full?'closure':isSlip?'slip':planned?'minor':'major')+(isUnpl?' unplanned':''));b.type='button';
+  const top=el('div','cl-top');
+  if(isUnpl)top.appendChild(el('span','unpl','UNPLANNED'));
+  const tag=x.full?'FULL CLOSURE':x.kind==='shoulder'?'Hard shoulder closed':isSlip?'SLIP ROAD CLOSED':x.src==='TomTom'&&x.kind==='full'?'Road closed':'Lane closed';
+  top.appendChild(el('span','cl-tag'+(x.full?' full':isSlip?' slip':''),tag+(x.from_signs?' (from signs)':'')));
+  top.appendChild(el('span','cl-road',(x.road||'')+(x.direction?' '+x.direction:'')));
+  top.appendChild(el('span','cl-src',x.src==='NH'?'National Highways, '+(x.planned?'planned':'unplanned'):'TomTom'));
+  b.appendChild(top);
+  let where=x.location||'';if(x.src==='TomTom')where=(x.from&&x.to&&x.from!==x.to?x.from+' → '+x.to:(x.from||x.to||''));
+  const meta=[where,x.from_signs&&x.sign_text?'sign reads: '+x.sign_text:'',(x.lanes&&x.lanes.length&&!x.full)?'closed: '+x.lanes.join(', '):'',x.src==='TomTom'&&x.events?x.events.join(', '):''].filter(Boolean).join(' · ');
+  if(meta)b.appendChild(el('div','cl-meta',meta));
+  b.addEventListener('click',()=>{
+   if(x.lat==null||x.lon==null)return;
+   useSEDivs();
+   map.setView([x.lat,x.lon],Math.max(map.getZoom(),14),{animate:false});
+   showDetails(x,x.src==='TomTom'?'tt':'lane');
+  });
+  body.appendChild(b);
+ });
+}
+(function(){
+ const t=document.getElementById('clistToggle'),sec=document.getElementById('clist');
+ try{if(localStorage.getItem('seroc_map_clist')==='collapsed'&&!matchMedia('(min-width:800px)').matches){sec.classList.add('collapsed');t.setAttribute('aria-expanded','false')}}catch(e){}
+ const upd=()=>{document.getElementById('clistArr').textContent=sec.classList.contains('collapsed')?'Show ▾':'Hide ▴';setTimeout(()=>map.invalidateSize(),50)};
+ upd();
+ t.addEventListener('click',()=>{if(matchMedia('(min-width:800px)').matches)return;const c=sec.classList.toggle('collapsed');t.setAttribute('aria-expanded',c?'false':'true');try{localStorage.setItem('seroc_map_clist',c?'collapsed':'open')}catch(e){}upd()});
+})();
 renderLayerPanel();syncLayers();
 loadAll();
 setInterval(loadAll,5*60*1000);
