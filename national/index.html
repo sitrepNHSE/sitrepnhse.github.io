@@ -10,6 +10,7 @@ h1{font-size:22px;margin:4px 0 4px}@media(max-width:699px){h1 .h1a,h1 .h1b{displ
 .tiles{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin:10px 0}
 .tile{background:#111923;border:1px solid #223040;border-radius:10px;padding:6px 8px;min-width:0}.tile .v{font-size:22px;font-weight:700;line-height:1.1;color:#ffb000}.tile .l{font-size:12px;color:#9fb0c0}
 ul.l{list-style:none;padding:0;margin:0}ul.l li{background:#111923;border:1px solid #223040;border-left:4px solid #ffb000;border-radius:8px;padding:7px 10px;margin:6px 0}
+.tag.slip,.sheet-kind.slip{background:#ff9f1a;color:#111}li.slip{border-left-color:#ff9f1a}li.slip .tag{background:#ff9f1a;color:#111}.tile .split{font-size:9.5px;color:#c9d5e0;line-height:1.2;margin-top:2px;white-space:nowrap;letter-spacing:-.01em}@media(max-width:420px){.tile .split{font-size:8.5px}}
 li.closure{border-left-color:#ff4b4b}li.closure .tag{background:#ff4b4b;color:#fff}.src2{font-size:12.5px;color:#9fb0c0}li.major{border-left-color:#ff7a59}li.minor{border-left-color:#6fb3ff}
 .tag{display:inline-block;font-size:11px;font-weight:700;border-radius:4px;padding:0 6px;margin-right:6px;background:#2a3441;color:#e6edf3;vertical-align:1px}
 .meta{font-size:12.5px;color:#9fb0c0}.mph{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border:4px solid #e11;border-radius:50%;background:#fff;color:#000;font-weight:800;font-size:15px;margin-right:8px;flex:none}
@@ -864,9 +865,10 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Escape'){const li=document
 const REGIONS=['North West','North East / Yorkshire','Midlands','East','South East','South West'];
 function rid(r){return 'reg-'+r.toLowerCase().replace(/[^a-z]+/g,'-')}
 function closureCard(x,plannedSection){
- const li=el('li',(x.full||x.kind==='slip')?'closure':x.planned?'minor':'major');
+ const isSlip=!x.full&&x.kind==='slip';
+ const li=el('li',x.full?'closure':isSlip?'slip':x.planned?'minor':'major');
  const top=el('div');
- top.appendChild(el('span','tag',(x.full?'FULL CLOSURE':x.kind==='slip'?'Slip road closed':'Lane closed')+(x.from_signs?' (from signs)':'')));
+ top.appendChild(el('span','tag',(x.full?'FULL CLOSURE':isSlip?'SLIP ROAD CLOSED':'Lane closed')+(x.from_signs?' (from signs)':'')));
  if(plannedSection==='upcoming')top.appendChild(el('span','tag amb','PLANNED'));
  top.appendChild(el('b',null,x.road+(x.direction?' '+x.direction:'')));
  top.appendChild(el('span','src2',' · National Highways, '+(x.planned?'planned':'unplanned')));
@@ -886,9 +888,9 @@ function renderNational(D){
  const notes=[];
  if(st.closures&&st.closures!=='ok')notes.push('National Highways closures unavailable right now.');
  const W=$('warn');W.textContent='';notes.forEach(n=>W.appendChild(el('div','warn',n)));
- const C=D.counts||{},T=$('tiles');T.textContent='';
- [['Full closures',C.closures==null?null:C.closures-(D.closures||[]).filter(c=>c.slip_from_signs).length,'regs'],['Unplanned',C.unplanned,'regs'],['Planned in force',C.planned,'regs'],['Starting in 12 h',C.upcoming,'upcoming']].forEach(([l,v,id])=>{
-  const x=el('a','tile');x.href='#'+id;x.appendChild(el('div','v',v==null?'–':v));x.appendChild(el('div','l',l));T.appendChild(x)});
+ const C=D.counts||{},T=$('tiles');T.textContent='';const all0=(D.closures||[]);
+ [['Closures',C.closures==null?null:C.closures,'regs'],['Unplanned',C.unplanned,'regs'],['Planned in force',C.planned,'regs'],['Starting in 12 h',C.upcoming,'upcoming']].forEach(([l,v,id])=>{
+  const x=el('a','tile');x.href='#'+id;x.appendChild(el('div','v',v==null?'–':v));x.appendChild(el('div','l',l));if(l==='Closures'&&C.closures!=null){const slip=C.slip!=null?C.slip:all0.filter(c=>c.kind==='slip').length;const full=C.full!=null?C.full:all0.filter(c=>c.kind!=='slip').length;if(slip>0)x.appendChild(el('div','split',full+' full · '+slip+' slip'))}T.appendChild(x)});
  const all=(D.closures||[]);
  const regs=REGIONS.concat(Object.keys(D.by_region||{}).filter(r=>!REGIONS.includes(r)));
  const nav=$('regnav');nav.textContent='';

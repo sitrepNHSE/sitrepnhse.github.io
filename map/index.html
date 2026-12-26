@@ -30,6 +30,9 @@ html,body{margin:0;height:100%;background:#0b0f14;color:#e6edf3;font-family:syst
 .sheet-kind.lane{background:#050505;color:#ff2a2a;border:1px solid #3a3d42}
 .sheet-kind.sign{background:#111;color:#ffb000;border:1px solid #ffb000}
 .sheet-kind.nat{background:#0b3d91}
+.sheet-kind.slip{background:#ff9f1a;color:#111}
+.micon.slipmk{outline:3px solid #ff9f1a;outline-offset:1px;border-radius:6px}
+.lg-slip{display:inline-block;width:16px;height:16px;border:3px solid #ff9f1a;border-radius:5px;vertical-align:-5px;margin-right:6px;box-sizing:border-box}
 #sheet dl{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin:8px 0 0;font-size:14px}
 #sheet dt{color:#9fb0c0}#sheet dd{margin:0}
 .sheet-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
@@ -740,6 +743,10 @@ function renderLayerPanel(){
   lab.appendChild(cb);lab.appendChild(el('span',null,LAYERS[k].label));lab.appendChild(el('span','cnt',counts[k]==null?'':String(counts[k])));
   box.appendChild(lab);
  });
+ // legend: slip road closures carry an amber ring (full carriageway closures keep the red no-entry sign)
+ const lg=el('div','layer-legend');lg.style.cssText='font-size:12.5px;color:#c9d5e0;padding:6px 8px 2px;border-top:1px solid #223040;margin-top:2px';
+ lg.innerHTML='<span class="lg-slip" aria-hidden="true"></span>Slip road closed';
+ box.appendChild(lg);
 }
 document.getElementById('layersBtn').addEventListener('click',()=>{const b=document.getElementById('layers');const open=b.classList.toggle('open');document.getElementById('layersBtn').setAttribute('aria-expanded',open?'true':'false')});
 
@@ -751,7 +758,7 @@ function iconHtml(o){
  if(o.kind&&o.kind!=='full'&&!o.full)return LANE_ICON;
  return OFFICIAL?'<img src="../icons/'+OFFICIAL+'.svg" alt="">':k==='info'?INFO_ICON:k==='laneclosed'?LANE_ICON:triIcon(k);
 }
-function ptIcon(o,size){return L.divIcon({className:'micon',html:iconHtml(o),iconSize:[size,size],iconAnchor:[size/2,size/2]})}
+function ptIcon(o,size){const slip=o&&!o.full&&o.kind==='slip';return L.divIcon({className:'micon'+(slip?' slipmk':''),html:iconHtml(o),iconSize:[size,size],iconAnchor:[size/2,size/2]})}
 function ukTime(iso){try{return fmt(iso,{hour:'2-digit',minute:'2-digit'})}catch(e){return ''}}
 
 // ---------- details sheet ----------
@@ -785,8 +792,9 @@ function detailRows(o,src){
 function showDetails(o,src,opts){
  opts=opts||{};
  sheet.innerHTML='';
- const kind=src==='sign'?(o.journey?'Journey-time sign':'Sign set'):src==='tt'?'TomTom incident':(o.full||o.kind==='full'?(o.kind==='slip'?'Slip road closed':'Full closure'):o.kind==='shoulder'?'Hard shoulder closed':o.kind==='slip'?'Slip road closed':'Lane closure')+(src!=='sign'&&o.from_signs?' (from signs)':'');
- const cls=src==='sign'?'sign':(o.full||o.kind==='full'||o.kind==='slip'?'':'lane');
+ const isSlip=src!=='sign'&&src!=='tt'&&!o.full&&o.kind==='slip';
+ const kind=src==='sign'?(o.journey?'Journey-time sign':'Sign set'):src==='tt'?'TomTom incident':(isSlip?'SLIP ROAD CLOSED':o.full||o.kind==='full'?'Full closure':o.kind==='shoulder'?'Hard shoulder closed':'Lane closure')+(src!=='sign'&&o.from_signs?' (from signs)':'');
+ const cls=src==='sign'?'sign':isSlip?'slip':(o.full||o.kind==='full'?'':'lane');
  sheetHead((o.road||'')+(o.direction?' '+o.direction:''),kind,(opts.nat?'nat ':'')+cls);
  if(src!=='sign'&&o.location)sheet.appendChild(el('div',null,o.location));
  if(src==='sign')sheet.appendChild(el('div',null,(o.lines||[]).join(' / ')));
