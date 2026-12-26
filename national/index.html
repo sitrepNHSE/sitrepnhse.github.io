@@ -11,6 +11,12 @@ h1{font-size:22px;margin:4px 0 4px}@media(max-width:699px){h1 .h1a,h1 .h1b{displ
 .tile{background:#111923;border:1px solid #223040;border-radius:10px;padding:6px 8px;min-width:0}.tile .v{font-size:22px;font-weight:700;line-height:1.1;color:#ffb000}.tile .l{font-size:12px;color:#9fb0c0}
 ul.l{list-style:none;padding:0;margin:0}ul.l li{background:#111923;border:1px solid #223040;border-left:4px solid #ffb000;border-radius:8px;padding:7px 10px;margin:6px 0}
 .tag.slip,.sheet-kind.slip{background:#ff9f1a;color:#111}li.slip{border-left-color:#ff9f1a}li.slip .tag{background:#ff9f1a;color:#111}.tile .split{font-size:9.5px;color:#c9d5e0;line-height:1.2;margin-top:2px;white-space:nowrap;letter-spacing:-.01em}@media(max-width:420px){.tile .split{font-size:8.5px}}
+/* Andrew 26 Dec 2026: highlight unplanned closures so they stand out from planned works */
+.unpl{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:800;letter-spacing:.05em;border-radius:999px;padding:1px 8px 1px 6px;margin:0 6px 2px 0;background:#d40000;color:#fff;vertical-align:1px;line-height:1.5}
+.unpl::before{content:"";width:7px;height:7px;border-radius:50%;background:#fff;flex:none;animation:unpldot 1.4s ease-out infinite}
+@keyframes unpldot{0%{box-shadow:0 0 0 0 rgba(255,255,255,.95)}70%{box-shadow:0 0 0 6px rgba(255,255,255,0)}100%{box-shadow:0 0 0 0 rgba(255,255,255,0)}}
+ul.l li.unplanned,li.unplanned{border-color:#ff4b4b;box-shadow:0 0 0 1px rgba(255,75,75,.6),0 0 12px rgba(255,60,60,.35)}
+@media (prefers-reduced-motion:reduce){.unpl::before{animation:none}}
 li.closure{border-left-color:#ff4b4b}li.closure .tag{background:#ff4b4b;color:#fff}.src2{font-size:12.5px;color:#9fb0c0}li.major{border-left-color:#ff7a59}li.minor{border-left-color:#6fb3ff}
 .tag{display:inline-block;font-size:11px;font-weight:700;border-radius:4px;padding:0 6px;margin-right:6px;background:#2a3441;color:#e6edf3;vertical-align:1px}
 .meta{font-size:12.5px;color:#9fb0c0}.mph{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border:4px solid #e11;border-radius:50%;background:#fff;color:#000;font-weight:800;font-size:15px;margin-right:8px;flex:none}
@@ -864,10 +870,13 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Escape'){const li=document
 
 const REGIONS=['North West','North East / Yorkshire','Midlands','East','South East','South West'];
 function rid(r){return 'reg-'+r.toLowerCase().replace(/[^a-z]+/g,'-')}
+function unplPill(){const s=el('span','unpl','UNPLANNED');s.setAttribute('aria-label','Unplanned');return s}
 function closureCard(x,plannedSection){
  const isSlip=!x.full&&x.kind==='slip';
- const li=el('li',x.full?'closure':isSlip?'slip':x.planned?'minor':'major');
+ const isUnpl=plannedSection!=='upcoming'&&x.planned===false;
+ const li=el('li',(x.full?'closure':isSlip?'slip':x.planned?'minor':'major')+(isUnpl?' unplanned':''));
  const top=el('div');
+ if(isUnpl)top.appendChild(unplPill());
  top.appendChild(el('span','tag',(x.full?'FULL CLOSURE':isSlip?'SLIP ROAD CLOSED':'Lane closed')+(x.from_signs?' (from signs)':'')));
  if(plannedSection==='upcoming')top.appendChild(el('span','tag amb','PLANNED'));
  top.appendChild(el('b',null,x.road+(x.direction?' '+x.direction:'')));

@@ -11,6 +11,12 @@ h1{font-size:22px;margin:4px 0 4px}@media(max-width:699px){h1 .h1a,h1 .h1b{displ
 .tile{background:#111923;border:1px solid #223040;border-radius:10px;padding:6px 8px;min-width:0}.tile .v{font-size:22px;font-weight:700;line-height:1.1;color:#ffb000}.tile .l{font-size:12px;color:#9fb0c0}
 ul.l{list-style:none;padding:0;margin:0}ul.l li{background:#111923;border:1px solid #223040;border-left:4px solid #ffb000;border-radius:8px;padding:7px 10px;margin:6px 0}
 .tag.slip,.sheet-kind.slip{background:#ff9f1a;color:#111}li.slip{border-left-color:#ff9f1a}li.slip .tag{background:#ff9f1a;color:#111}.tile .split{font-size:9.5px;color:#c9d5e0;line-height:1.2;margin-top:2px;white-space:nowrap;letter-spacing:-.01em}@media(max-width:420px){.tile .split{font-size:8.5px}}
+/* Andrew 26 Dec 2026: highlight unplanned closures so they stand out from planned works */
+.unpl{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:800;letter-spacing:.05em;border-radius:999px;padding:1px 8px 1px 6px;margin:0 6px 2px 0;background:#d40000;color:#fff;vertical-align:1px;line-height:1.5}
+.unpl::before{content:"";width:7px;height:7px;border-radius:50%;background:#fff;flex:none;animation:unpldot 1.4s ease-out infinite}
+@keyframes unpldot{0%{box-shadow:0 0 0 0 rgba(255,255,255,.95)}70%{box-shadow:0 0 0 6px rgba(255,255,255,0)}100%{box-shadow:0 0 0 0 rgba(255,255,255,0)}}
+ul.l li.unplanned,li.unplanned{border-color:#ff4b4b;box-shadow:0 0 0 1px rgba(255,75,75,.6),0 0 12px rgba(255,60,60,.35)}
+@media (prefers-reduced-motion:reduce){.unpl::before{animation:none}}
 li.closure{border-left-color:#ff4b4b}li.closure .tag{background:#ff4b4b;color:#fff}.src2{font-size:12.5px;color:#9fb0c0}li.major{border-left-color:#ff7a59}li.minor{border-left-color:#6fb3ff}
 .tag{display:inline-block;font-size:11px;font-weight:700;border-radius:4px;padding:0 6px;margin-right:6px;background:#2a3441;color:#e6edf3;vertical-align:1px}
 .meta{font-size:12.5px;color:#9fb0c0}.mph{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border:4px solid #e11;border-radius:50%;background:#fff;color:#000;font-weight:800;font-size:15px;margin-right:8px;flex:none}
@@ -558,6 +564,7 @@ function infoBtn(li,o,src){
  else {li.classList.add('inh');li.appendChild(b)}
  li.appendChild(p)}
 function pcard(title,note,host){const c=el('div','pcard');const h=el('h3',null,title);if(note)h.appendChild(el('span','pn2','  '+note));c.appendChild(h);$(host||'preshift').appendChild(c);return c}
+function unplPill(){const s=el('span','unpl','UNPLANNED');s.setAttribute('aria-label','Unplanned');return s}
 function pli(cls,tag,tcls,bold,meta){const li=el('li',cls||'');const t=el('div');if(tag)t.appendChild(el('span','tag'+(tcls?' '+tcls:''),tag));t.appendChild(el('b',null,bold));li.appendChild(t);if(meta)li.appendChild(el('div','meta',meta));return li}
 function ulOf(a){const u=el('ul','l');a.forEach(x=>u.appendChild(x));return u}
 function ext(a,t,u){const x=el('a','lk',t);x.href=u;x.target='_blank';x.rel='noopener noreferrer';return x}
@@ -730,7 +737,7 @@ function renderPre(D){
  {const c=pcard('Dartford Crossing','QEII Bridge and tunnels','preshift2');const d=P.dartford;
   if(!okS(D,'dartford')||!d)c.appendChild(el('p','none','Dartford Crossing status unavailable right now.'));
   else{const rows=[];
-   d.closures.forEach(x=>{const li=pli(x.full?'closure':x.kind=='slip'?'slip':'major',(x.full?'FULL CLOSURE':x.kind=='slip'?'SLIP ROAD CLOSED':'Closure')+(x.from_signs?' (from signs)':''),'',x.road+(x.direction?' '+x.direction:''),[x.location,x.from_signs&&x.sign_text?'sign reads: '+x.sign_text:'',x.lanes.length&&!x.full?'closed: '+x.lanes.join(', '):'',x.start?'from '+setTime(x.start):'',x.end?'until '+setTime(x.end):''].filter(Boolean).join(' \u00b7 '));addIcon(li,x);rows.push(li)});
+   d.closures.forEach(x=>{const li=pli(x.full?'closure':x.kind=='slip'?'slip':'major',(x.full?'FULL CLOSURE':x.kind=='slip'?'SLIP ROAD CLOSED':'Closure')+(x.from_signs?' (from signs)':''),'',x.road+(x.direction?' '+x.direction:''),[x.location,x.from_signs&&x.sign_text?'sign reads: '+x.sign_text:'',x.lanes.length&&!x.full?'closed: '+x.lanes.join(', '):'',x.start?'from '+setTime(x.start):'',x.end?'until '+setTime(x.end):''].filter(Boolean).join(' \u00b7 '));if(x.planned===false){li.classList.add('unplanned');const t0=li.firstChild;if(t0)t0.insertBefore(unplPill(),t0.firstChild)}addIcon(li,x);rows.push(li)});
    d.incidents.forEach(i=>{const li=pli(i.mag>=3?'major':'',i.type,'',i.roads.join(', '),[(i.from&&i.to&&i.from!=i.to?i.from+' \u2192 '+i.to:(i.from||i.to)),(i.events||[]).join(', '),i.delay_s?'delay '+mins(i.delay_s)+' min':''].filter(Boolean).join(' \u00b7 '));mapLink(li,i);camLink(li,i);addIcon(li,i);rows.push(li)});
    {const g=new Map();d.signs.filter(s=>s.sig>=2).forEach(s=>{const k=s.road+'|'+s.direction+'|'+s.lines.join('/');if(!g.has(k))g.set(k,{s:s,n:0});g.get(k).n++});g.forEach(v=>{const s=v.s;rows.push(pli(s.sig>=3?'closure':'major','Sign'+(v.n>1?' \u00d7'+v.n:''),'',s.road+(s.direction?' '+s.direction:'')+' \u00b7 '+s.lines.join(' / '),s.location))})}
    d.speed.forEach(s=>rows.push(pli('minor',s.mph+' mph','',s.road+(s.direction?' '+s.direction:''),s.location+' \u00b7 '+(s.kind=='signals'?'set by roadside signals':'roadworks'))));
@@ -1235,7 +1242,8 @@ function render(D,X){
  const C=D.counts,t=$('tiles');[['Signs set',C.signs,'sec-signs'],['TomTom incidents',C.incidents,'sec-inc'],['Journey-time signs',C.journey_signs,'sec-signs'],['Lane closures',C.lanes==null?(D.lanes||[]).length:C.lanes,'sec-lanes']].forEach(([l,v,id])=>{const x=el('a','tile');x.href='#'+id;x.onclick=e=>{const g=document.getElementById(id);if(g){e.preventDefault();g.scrollIntoView({behavior:'smooth',block:'start'});history.replaceState(null,'','#'+id)}};x.appendChild(el('div','v',v));x.appendChild(el('div','l',l));t.appendChild(x)});(()=>{const x=el('a','tile');x.id='tile-national';x.href='national/';x.title='National full road closures';x.appendChild(el('div','v',NATN==null?'\u2013':String(NATN)));x.appendChild(el('div','l','National closures'));t.appendChild(x);if(NATDATA)natSplit(x,NATDATA)})();
  try{renderPre(D)}catch(e){$('preshift').appendChild(el('p','none','Pre-shift snapshot could not be shown ('+e+').'))}
  const L=$('lanes'),LN=unplannedFirst(D.lanes||[],x=>x.src=='NH'?!!x.planned:ttPlanned(x));if(!LN.length)L.appendChild(el('p','none',(D.status.closures||'ok')=='ok'?'No lane or road closures reported in scope.':'National Highways closures unavailable right now.'));
- else{const u=el('ul','l');LN.forEach(x=>{const isSlip=!x.full&&x.kind=='slip';const li=el('li',x.full?'closure':isSlip?'slip':x.planned?'minor':'major');const top=el('div');
+ else{const u=el('ul','l');LN.forEach(x=>{const isSlip=!x.full&&x.kind=='slip';const isUnpl=x.src=='NH'&&x.planned===false;const li=el('li',(x.full?'closure':isSlip?'slip':x.planned?'minor':'major')+(isUnpl?' unplanned':''));const top=el('div');
+  if(isUnpl)top.appendChild(unplPill());
   top.appendChild(el('span','tag',(x.full?'FULL CLOSURE':x.kind=='shoulder'?'Hard shoulder closed':isSlip?'SLIP ROAD CLOSED':'Lane closed')+(x.from_signs?' (from signs)':'')));
   top.appendChild(el('b',null,x.road+(x.direction?' '+x.direction:'')));top.appendChild(el('span','src2',' \u00b7 '+(x.src=='NH'?'National Highways, '+(x.planned?'planned':'unplanned'):'TomTom')));li.appendChild(top);
   let where=x.location||'';if(x.src=='TomTom')where=(x.from&&x.to&&x.from!=x.to?x.from+' \u2192 '+x.to:(x.from||x.to||''));

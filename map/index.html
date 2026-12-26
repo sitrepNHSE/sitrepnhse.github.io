@@ -32,6 +32,18 @@ html,body{margin:0;height:100%;background:#0b0f14;color:#e6edf3;font-family:syst
 .sheet-kind.nat{background:#0b3d91}
 .sheet-kind.slip{background:#ff9f1a;color:#111}
 .micon.slipmk{outline:3px solid #ff9f1a;outline-offset:1px;border-radius:6px}
+/* Andrew 26 Dec 2026: unplanned closures get a pulsing red ring */
+.micon.unplmk::after{content:"";position:absolute;inset:-7px;border-radius:50%;border:3px solid #ff2a2a;pointer-events:none;animation:unplring 1.6s ease-out infinite}
+@keyframes unplring{0%{transform:scale(.8);opacity:1}100%{transform:scale(1.45);opacity:0}}
+@media (prefers-reduced-motion:reduce){.micon.unplmk::after{animation:none;opacity:.9;transform:none}}
+.lg-unpl{display:inline-block;width:16px;height:16px;border:3px solid #ff2a2a;border-radius:50%;vertical-align:-5px;margin-right:6px;box-sizing:border-box;box-shadow:0 0 0 2px rgba(255,42,42,.35)}
+.sheet-unpl{margin:6px 0 2px}
+/* Andrew 26 Dec 2026: highlight unplanned closures so they stand out from planned works */
+.unpl{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:800;letter-spacing:.05em;border-radius:999px;padding:1px 8px 1px 6px;margin:0 6px 2px 0;background:#d40000;color:#fff;vertical-align:1px;line-height:1.5}
+.unpl::before{content:"";width:7px;height:7px;border-radius:50%;background:#fff;flex:none;animation:unpldot 1.4s ease-out infinite}
+@keyframes unpldot{0%{box-shadow:0 0 0 0 rgba(255,255,255,.95)}70%{box-shadow:0 0 0 6px rgba(255,255,255,0)}100%{box-shadow:0 0 0 0 rgba(255,255,255,0)}}
+ul.l li.unplanned,li.unplanned{border-color:#ff4b4b;box-shadow:0 0 0 1px rgba(255,75,75,.6),0 0 12px rgba(255,60,60,.35)}
+@media (prefers-reduced-motion:reduce){.unpl::before{animation:none}}
 .lg-slip{display:inline-block;width:16px;height:16px;border:3px solid #ff9f1a;border-radius:5px;vertical-align:-5px;margin-right:6px;box-sizing:border-box}
 #sheet dl{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin:8px 0 0;font-size:14px}
 #sheet dt{color:#9fb0c0}#sheet dd{margin:0}
@@ -745,7 +757,7 @@ function renderLayerPanel(){
  });
  // legend: slip road closures carry an amber ring (full carriageway closures keep the red no-entry sign)
  const lg=el('div','layer-legend');lg.style.cssText='font-size:12.5px;color:#c9d5e0;padding:6px 8px 2px;border-top:1px solid #223040;margin-top:2px';
- lg.innerHTML='<span class="lg-slip" aria-hidden="true"></span>Slip road closed';
+ lg.innerHTML='<span class="lg-slip" aria-hidden="true"></span>Slip road closed<br><span class="lg-unpl" aria-hidden="true" style="margin-top:6px"></span>Unplanned closure (pulsing red ring)';
  box.appendChild(lg);
 }
 document.getElementById('layersBtn').addEventListener('click',()=>{const b=document.getElementById('layers');const open=b.classList.toggle('open');document.getElementById('layersBtn').setAttribute('aria-expanded',open?'true':'false')});
@@ -758,7 +770,7 @@ function iconHtml(o){
  if(o.kind&&o.kind!=='full'&&!o.full)return LANE_ICON;
  return OFFICIAL?'<img src="../icons/'+OFFICIAL+'.svg" alt="">':k==='info'?INFO_ICON:k==='laneclosed'?LANE_ICON:triIcon(k);
 }
-function ptIcon(o,size){const slip=o&&!o.full&&o.kind==='slip';return L.divIcon({className:'micon'+(slip?' slipmk':''),html:iconHtml(o),iconSize:[size,size],iconAnchor:[size/2,size/2]})}
+function ptIcon(o,size,unpl){const slip=o&&!o.full&&o.kind==='slip';return L.divIcon({className:'micon'+(slip?' slipmk':'')+(unpl?' unplmk':''),html:iconHtml(o),iconSize:[size,size],iconAnchor:[size/2,size/2]})}
 function ukTime(iso){try{return fmt(iso,{hour:'2-digit',minute:'2-digit'})}catch(e){return ''}}
 
 // ---------- details sheet ----------
@@ -796,6 +808,7 @@ function showDetails(o,src,opts){
  const kind=src==='sign'?(o.journey?'Journey-time sign':'Sign set'):src==='tt'?'TomTom incident':(isSlip?'SLIP ROAD CLOSED':o.full||o.kind==='full'?'Full closure':o.kind==='shoulder'?'Hard shoulder closed':'Lane closure')+(src!=='sign'&&o.from_signs?' (from signs)':'');
  const cls=src==='sign'?'sign':isSlip?'slip':(o.full||o.kind==='full'?'':'lane');
  sheetHead((o.road||'')+(o.direction?' '+o.direction:''),kind,(opts.nat?'nat ':'')+cls);
+ if(src==='lane'&&o.planned===false){const up=el('div','sheet-unpl');const pill=el('span','unpl','UNPLANNED');up.appendChild(pill);sheet.appendChild(up)}
  if(src!=='sign'&&o.location)sheet.appendChild(el('div',null,o.location));
  if(src==='sign')sheet.appendChild(el('div',null,(o.lines||[]).join(' / ')));
  const dl=document.createElement('dl');detailRows(o,src).forEach(([k,v])=>{dl.appendChild(el('dt',null,k));dl.appendChild(el('dd',null,v))});sheet.appendChild(dl);
@@ -850,7 +863,8 @@ let SE_DIVIDX=null;
 function clearGroups(){Object.values(groups).forEach(g=>g.clearLayers())}
 function addPoint(layer,o,src,opts){
  if(o.lat==null||o.lon==null)return false;
- const m=L.marker([o.lat,o.lon],{icon:ptIcon(o,30),keyboard:true,title:(o.road||'')+' '+(o.location||'')});
+ const unpl=src==='lane'&&o.planned===false; // NH closures only; TomTom incidents keep their normal marker
+ const m=L.marker([o.lat,o.lon],{icon:ptIcon(o,30,unpl),keyboard:true,title:(o.road||'')+' '+(o.location||'')});
  m.on('click',()=>{if(opts&&opts.nat){loadNationalDivs().catch(()=>{})}else useSEDivs();showDetails(o,src,opts)});
  groups[layer].addLayer(m);return true;
 }
