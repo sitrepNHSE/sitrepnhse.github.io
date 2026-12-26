@@ -20,9 +20,12 @@ def strip(d):
 
 
 changed = False
-for path in ("diversions/data/diversions.json", "diversions/data/index.json"):
-    with open(path) as fh:
-        new = strip(json.load(fh))
+for path in ("diversions/data/diversions.json", "diversions/data/index.json", "national/diversions.json", "national/diversions_index.json"):
+    try:
+        with open(path) as fh:
+            new = strip(json.load(fh))
+    except FileNotFoundError:
+        continue
     if new != strip(head(path)):
         changed = True
 print("changed" if changed else "unchanged")

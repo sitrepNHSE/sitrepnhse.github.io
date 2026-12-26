@@ -518,7 +518,7 @@ def cameras_blank_part(body, old_data, dead, now):
         print("WARN cameras_blank", str(ex)[:60], file=sys.stderr)
         return sorted(blank), checked
 
-def main():
+def _main_se():
     now = dt.datetime.now(UTC)
     status, data = {}, {}
     data["signs"], dropped = vms_part(now)              # failure here fails the run; data.json stays as it was
@@ -579,6 +579,32 @@ def main():
     body["updated_at"] = now.isoformat(timespec="seconds")
     json.dump(body, open(OUT, "w"), separators=(",", ":"), ensure_ascii=False)
     print("written", body["counts"], status)
+
+
+# 26 Dec 2026: National full closures page (national/data.json). The NH closure downloads made above are captured and
+# reused, so the national page adds no NH API calls. A failure here never affects the South East data.json.
+CAPTURED_CLOSURES = {}
+_ORIG_PAGES = sitrep.Api.pages
+
+
+def _pages_capture(self, url, max_pages=80):
+    out = _ORIG_PAGES(self, url, max_pages)
+    if "/roads/v2.0/closures" in (url or ""):
+        CAPTURED_CLOSURES[url] = out
+    return out
+
+
+def main():
+    sitrep.Api.pages = _pages_capture
+    try:
+        _main_se()
+    finally:
+        sitrep.Api.pages = _ORIG_PAGES
+        try:
+            import national
+            national.build(dt.datetime.now(UTC), CAPTURED_CLOSURES)
+        except BaseException as ex:
+            print("WARN national", (str(ex)[:80] or type(ex).__name__), file=sys.stderr)
 
 
 if __name__ == "__main__":

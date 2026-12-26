@@ -1,0 +1,845 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>National Highways - National Full Road Closures</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;background:#0b0f14;color:#e6edf3;font:15px/1.45 -apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:14px 12px 40px}
+h1{font-size:22px;margin:4px 0 4px}@media(max-width:699px){h1 .h1a,h1 .h1b{display:block}}h2{font-size:18px;margin:26px 0 8px;border-bottom:1px solid #223040;padding-bottom:4px}h3{font-size:15px;margin:16px 0 6px;color:#c9d6e2}
+.sub,.src{color:#9fb0c0;font-size:13px}.src{font-size:12px;margin-top:28px}.none{color:#9fb0c0;font-style:italic}a{color:#7fb3ff}
+.tiles{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin:10px 0}
+.tile{background:#111923;border:1px solid #223040;border-radius:10px;padding:6px 8px;min-width:0}.tile .v{font-size:22px;font-weight:700;line-height:1.1;color:#ffb000}.tile .l{font-size:12px;color:#9fb0c0}
+ul.l{list-style:none;padding:0;margin:0}ul.l li{background:#111923;border:1px solid #223040;border-left:4px solid #ffb000;border-radius:8px;padding:7px 10px;margin:6px 0}
+li.closure{border-left-color:#ff4b4b}li.closure .tag{background:#ff4b4b;color:#fff}.src2{font-size:12.5px;color:#9fb0c0}li.major{border-left-color:#ff7a59}li.minor{border-left-color:#6fb3ff}
+.tag{display:inline-block;font-size:11px;font-weight:700;border-radius:4px;padding:0 6px;margin-right:6px;background:#2a3441;color:#e6edf3;vertical-align:1px}
+.meta{font-size:12.5px;color:#9fb0c0}.mph{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border:4px solid #e11;border-radius:50%;background:#fff;color:#000;font-weight:800;font-size:15px;margin-right:8px;flex:none}
+li.sp{display:flex;align-items:center}
+.grp{display:flex;gap:14px;align-items:center;margin:8px 0;padding:8px 10px;background:#111923;border:1px solid #223040;border-radius:8px;break-inside:avoid}
+.grp.alert{border-left:4px solid #ff7a59}.pn{flex:0 0 30%;max-width:250px;min-width:0}.gd{flex:1 1 0;min-width:0;font-size:12.5px;color:#b9c6d3}.gd b{color:#e6edf3}
+.gd ul{margin:4px 0 0;padding-left:16px}.gd li{margin:1px 0}.gd li.camh{margin:2px 0 8px}.gd li .cambar{margin:3px 0 0;padding-top:3px;border-top:0;gap:6px}.gd li a.cambtn{padding:0 8px;font-size:12px;background:#121d2a}
+.vms{background:linear-gradient(#3a3d42,#23262a);border-radius:7px;padding:6px 6px 8px;border:1px solid #4a4e55;box-shadow:0 2px 0 #111,inset 0 1px 0 rgba(255,255,255,.08);container-type:inline-size}
+.vms .face{background-color:#050505;border-radius:4px;border:2px solid #0d0d0d;padding:8px 6px;background-image:radial-gradient(rgba(255,176,0,.07) 1px,transparent 1.3px);background-size:6px 6px;display:flex;flex-direction:column;justify-content:center}
+.vms .ln{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Courier New',monospace;font-weight:700;line-height:1.3;text-align:center;white-space:pre;letter-spacing:.06em;color:#ffb000;text-shadow:none;min-height:1.3em;overflow:hidden}
+.grp.jt .pn{flex-basis:21%;max-width:152px}.grp.jt .vms{padding:3px 3px 4px;border-radius:5px}.grp.jt .face{padding:3px 4px}
+details summary{cursor:pointer;color:#9fb0c0;margin:14px 0 4px}
+.xp{background:#111923;border:1px solid #223040;border-radius:8px;padding:8px 10px;margin:6px 0}.xp .xt{white-space:pre-wrap;overflow-wrap:anywhere;margin:3px 0 4px}.xp .xh{font-size:12.5px;color:#9fb0c0}.xp a{font-size:13px}
+@media(max-width:620px){.tiles{gap:4px}.tile{padding:5px 5px}.tile .v{font-size:18px}.tile .l{font-size:10px;line-height:1.2}.grp{flex-direction:column;align-items:stretch}.pn{flex-basis:auto;width:65%;max-width:224px}.grp.jt .pn{flex-basis:auto;width:56%;max-width:172px}}
+.mapcue{float:right;display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;margin:-8px 0 -8px 2px;color:#7fb3ff}.mapcue svg{width:20px;height:20px;display:block;fill:currentColor}
+li>a.tt{display:block;color:inherit;text-decoration:none;margin:-7px -10px;padding:7px 10px;border-radius:8px;-webkit-tap-highlight-color:rgba(127,179,255,.25);cursor:pointer}
+li>a.tt:hover,li>a.tt:focus-visible{background:#17222e;outline:none}li>a.tt:hover .mapcue{text-decoration:underline}
+li.camh>a.tt{margin-bottom:0;padding-bottom:6px;border-radius:8px 8px 0 0}
+.cambar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px -2px -1px;padding-top:6px;border-top:1px solid #1b2735}
+a.cambtn{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:42px;min-height:42px;padding:0 10px;border-radius:8px;border:1px solid #26384d;background:#15212f;color:#7fb3ff;text-decoration:none;font-size:12.5px;font-weight:600;line-height:1;-webkit-tap-highlight-color:rgba(127,179,255,.25)}
+a.cambtn svg{width:18px;height:18px;display:block;fill:currentColor;flex:none}
+a.cambtn .camarr{font-size:10px;opacity:.85;line-height:1}
+a.cambtn.near{border-color:#3a5a80;background:#1a2a3d;color:#b7d6ff}
+a.cambtn:hover,a.cambtn:focus-visible{background:#1d3046;border-color:#4b74a3;outline:none}
+.pcard{background:#0e1620;border:1px solid #223040;border-radius:10px;padding:8px 10px 10px;margin:10px 0}.pcard h3{margin:2px 0 6px;font-size:15px}.pcard .pn2{font-weight:400;font-size:12.5px;color:#9fb0c0}
+.tag.ok{background:#1f6f3f;color:#fff}.tag.red{background:#ff4b4b;color:#fff}.tag.amb{background:#ff9f1a;color:#111}.tag.yel{background:#e9d34a;color:#111}.tag.blu{background:#2f6fb5;color:#fff}
+.pcard p.none{margin:4px 0}.pcard .row{margin:5px 0}.pcard ul.l li{margin:5px 0}.pcard .src2{margin:6px 0 2px}.pcard .lk{font-size:13px;margin-right:12px;display:inline-block}
+ul.l li.ap-ok{border-left-color:#1f6f3f}ul.l li.ap-na{border-left-color:#4a5868}li>a.tt.aprow{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}.aparr{color:#7fb3ff;font-size:12.5px;font-weight:600;white-space:nowrap;flex:none}
+.xlink{display:inline-block;margin:6px 0 2px;padding:12px 18px;max-width:100%;box-sizing:border-box;border:1px solid #2b3d52;border-radius:10px;background:#16222f;color:#eaf2fb!important;font-weight:600;font-size:17px;text-decoration:none}.xlink:active{background:#1d2c3d}
+.wxsec{margin:10px 0}.wxsec h3{font-size:15px;margin:2px 0 8px;color:#e6edf3}.wxsec h3 .pn2{font-weight:400;font-size:12.5px;color:#9fb0c0}
+.wxcards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:6px 0}
+.wxcard{background:#111a2e;border:1px solid #22304d;border-radius:10px;padding:11px 13px;box-shadow:0 1px 2px rgba(0,0,0,.3),0 4px 14px rgba(0,0,0,.18);min-width:0;font-variant-numeric:tabular-nums}
+.wxcard.stale{border-left:3px solid #ff9f1a}
+.wxtop{display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin-bottom:4px}
+.wxco{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#8a98b3}
+.wxtm{font-size:11px;color:#8a98b3;white-space:nowrap}
+.wxtm.stale{color:#ffb000;font-weight:600}
+.wxhero{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 3px}
+.wxtemp{display:block;font-size:1.55rem;font-weight:700;line-height:1.1;color:#e5ecf6;letter-spacing:-.01em}
+.wxico{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;flex:none}
+.wxico svg{width:30px;height:30px;display:block}
+.wxcond{font-size:12.5px;font-weight:600;color:#d6e2f0;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wxmeta{font-size:11.5px;color:#8a98b3;line-height:1.35}
+.wxst{font-size:11px;color:#73849e;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:620px){.wxcards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.wxcard{padding:10px 11px}.wxtemp{font-size:1.35rem}}
+.ticon{float:left;display:block;width:28px;height:28px;margin:0 8px 2px 0}.ticon svg,.ticon img{width:28px;height:28px;display:block;object-fit:contain}.cambar{clear:both}@media(max-width:520px){.cambar.cam5{gap:5px}.cambar.cam5 a.cambtn{padding:0 6px;gap:3px;font-size:12px}.cambar.cam5 a.cambtn svg{width:16px;height:16px}}
+.infobtn{float:right;display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;margin:-8px 0 -8px 0;padding:0;border:0;background:none;color:#9fb6d6;cursor:pointer;border-radius:8px}
+.infobtn svg{width:21px;height:21px;display:block}.infobtn:hover,.infobtn:focus-visible{color:#cfe2ff;background:#17222e;outline:none}
+.infobtn[aria-expanded=true]{color:#ffd27a;background:#1d2a3a}
+li.inh{position:relative}li.inh>.infobtn{position:absolute;top:0;right:0;margin:0}
+li.signinfo{position:relative;padding-right:46px;min-height:42px}li.signinfo>.infobtn{position:absolute;top:-10px;right:0;margin:0}
+.infopanel{clear:both;margin:6px 0 2px;padding:8px 10px;background:#0c141d;border:1px solid #223040;border-radius:8px;font-size:12.5px}
+.infopanel[hidden]{display:none}
+.infopanel dl{display:grid;grid-template-columns:minmax(110px,34%) 1fr;gap:3px 10px;margin:0}
+.infopanel dt{color:#9fb0c0}.infopanel dd{margin:0;color:#e6edf3;overflow-wrap:anywhere}
+.cambar+.infopanel{margin-top:8px}
+.wxcard{cursor:pointer;min-height:42px;-webkit-tap-highlight-color:rgba(127,179,255,.25)}.wxcard:hover,.wxcard:focus-visible{border-color:#4b74a3;outline:none}
+.wxmodal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.62);display:flex;align-items:flex-end;justify-content:center}.wxmodal[hidden]{display:none}
+.wxbox{background:#0e1620;border:1px solid #2b3d52;border-radius:14px 14px 0 0;width:100%;max-width:560px;max-height:88vh;overflow:auto;padding:10px 14px 18px;font-size:13.5px}
+@media(min-width:621px){.wxmodal{align-items:center}.wxbox{border-radius:14px}}
+.wxbox .wxhd{display:flex;align-items:center;justify-content:space-between;gap:8px}.wxbox h3{margin:0;font-size:16px;color:#e6edf3}
+.wxclose{min-width:42px;min-height:42px;border:1px solid #26384d;border-radius:8px;background:#15212f;color:#e6edf3;font-size:22px;line-height:1;cursor:pointer}
+.wxbox dl{display:grid;grid-template-columns:minmax(110px,38%) 1fr;gap:4px 10px;margin:8px 0}.wxbox dt{color:#9fb0c0}.wxbox dd{margin:0;overflow-wrap:anywhere}
+.wxraw{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;background:#050a10;border:1px solid #223040;border-radius:6px;padding:6px 8px;overflow-wrap:anywhere;margin:4px 0 8px}
+.wxtr{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums;margin:4px 0 10px}.wxtr th,.wxtr td{text-align:left;padding:3px 6px;border-bottom:1px solid #1b2735}.wxtr th{color:#9fb0c0;font-weight:600}
+.wxbox a.cambtn{margin-top:4px}
+.tile{display:block;color:inherit;text-decoration:none;min-height:42px;cursor:pointer;-webkit-tap-highlight-color:rgba(127,179,255,.25)}.tile:hover,.tile:focus-visible{border-color:#4b74a3;outline:none}
+h2[id]{scroll-margin-top:10px}html{scroll-behavior:smooth}
+
+.typ-sub{color:#9fb0c0;font-size:12.5px;margin:2px 0 8px}
+.typ-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 0 10px}
+@media(max-width:620px){.typ-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}}
+.typ-card{display:flex;flex-direction:column;justify-content:space-between;min-height:74px;background:#111923;border:1px solid #223040;border-radius:10px;padding:9px 10px;color:inherit;text-decoration:none;-webkit-tap-highlight-color:rgba(127,179,255,.25)}
+.typ-card:hover,.typ-card:focus-visible{border-color:#4b74a3;background:#15202e;outline:none}
+.typ-top{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
+.typ-rd{display:inline-block;font-size:14px;font-weight:800;padding:1px 7px;border-radius:5px;line-height:1.25}
+.typ-rd.m{background:#0b4ea2;color:#fff}.typ-rd.a{background:#0e6b38;color:#fff}
+.typ-cnt{font-size:11.5px;color:#9fb0c0;white-space:nowrap}
+.typ-pk{display:flex;align-items:center;gap:5px;font-size:11.5px;color:#d6e2f0;margin-top:6px;font-variant-numeric:tabular-nums}
+.typ-dot{display:inline-block;width:9px;height:9px;border-radius:50%;flex:none}
+.typ-all{display:inline-flex;align-items:center;min-height:42px;padding:0 12px;border:1px solid #26384d;border-radius:8px;background:#15212f;color:#7fb3ff;text-decoration:none;font-size:13px;font-weight:600;margin-top:2px}
+.typ-all:hover,.typ-all:focus-visible{background:#1d3046;border-color:#4b74a3;outline:none}
+.typ-sc{font-size:12px;color:#9fb0c0;margin-top:2px}.typ-card{min-height:42px}.typ-all{display:inline-block;min-height:42px;line-height:42px}
+
+/* CCTV thumbnails */
+.camrow{display:flex;align-items:flex-start;gap:10px}
+.camrow>a.tt{display:block;color:inherit;text-decoration:none;flex:1 1 0;min-width:0;margin:-7px 0 -4px -10px;padding:7px 4px 6px 10px;border-radius:8px 0 0 0;-webkit-tap-highlight-color:rgba(127,179,255,.25);cursor:pointer}
+.camrow>a.tt:hover,.camrow>a.tt:focus-visible{background:#17222e;outline:none}
+li.hasthumb .mapcue{float:none;display:inline-flex;width:auto;height:auto;margin:0 0 0 5px;vertical-align:-2px;opacity:.85}
+li.hasthumb .mapcue svg{width:14px;height:14px}
+li.hasthumb .cambar .infobtn{float:none;margin:0 0 0 auto;width:42px;height:42px;flex:none}
+.camthumb{flex:0 0 112px;width:112px;margin-top:1px}
+.camthumb-btn{display:block;width:112px;padding:0;border:0;background:none;color:inherit;text-align:left;text-decoration:none;cursor:pointer;font:inherit;-webkit-tap-highlight-color:rgba(127,179,255,.25)}
+.camthumb-btn:focus-visible .camthumb-frame{outline:2px solid #7fb3ff;outline-offset:1px}
+.camthumb-frame{position:relative;width:112px;height:63px;border-radius:6px;overflow:hidden;border:1px solid #2b3d52;background:#070b10}
+.camthumb-frame img{width:100%;height:100%;object-fit:cover;display:block}
+.camthumb-badge{position:absolute;left:4px;bottom:4px;background:rgba(11,15,20,.82);color:#e6edf3;font-size:9.5px;font-weight:700;line-height:1;padding:2px 4px;border-radius:3px;letter-spacing:.02em}
+.camthumb-cap{margin-top:3px;font-size:10.5px;line-height:1.25;color:#9fb0c0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* SE Travel ticker: news-channel lower-third style (no third-party branding), iOS Safari hardened */
+.divlnk{display:inline-flex;align-items:center;justify-content:center;min-height:42px;min-width:42px;padding:0 12px;border-radius:8px;border:1px solid #3a5a80;background:#15212f;color:#9cc6ff;font-size:13.5px;font-weight:600;text-decoration:none}
+.tk-hdiv{display:flex;align-items:center;justify-content:flex-end;min-height:42px;padding:0 12px;background:#111;color:#fff;font-weight:800;font-size:13px;letter-spacing:.03em;text-transform:uppercase;text-decoration:none;white-space:nowrap;border-bottom:1px solid #333}
+.tk-hdiv[hidden]{display:none}
+#ticker{margin:10px 0 8px}
+@media(max-width:520px){#ticker{margin-left:-12px;margin-right:-12px}#ticker .tk-card{border-radius:0}}
+#ticker:empty{display:none;margin:0}
+#ticker .tk-item.calm{font-weight:700;letter-spacing:.02em;cursor:default}
+.tk-card{display:flex;flex-direction:column;border-radius:4px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.45);font-family:'Helvetica Neue',Helvetica,Arial,'Liberation Sans',sans-serif}
+.tk-head{display:flex;align-items:stretch;min-height:44px;background:#fff}
+.tk-hred{flex:0 0 auto;display:inline-flex;align-items:center;gap:8px;padding:0 12px;background:#d4202a;color:#fff;text-decoration:none;font-weight:900;font-size:17px;letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;min-height:42px;max-width:60%}
+.tk-hred span{overflow:hidden;text-overflow:ellipsis}
+.tk-hsq{width:9px;height:9px;background:#fff;flex:0 0 auto}
+.tk-hdet{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:8px;padding:0 12px;color:#1f1f1f;text-decoration:none;font-size:15.5px;font-weight:500;min-height:42px}
+.tk-hdet .tk-hdtxt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tk-wrap{display:flex;align-items:stretch;height:44px;background:#ffd400}
+.tk-clock{flex:0 0 auto;display:inline-flex;align-items:center;gap:8px;padding:0 10px;background:#fff;color:#2a2a2a;border:0;cursor:pointer;font-family:inherit;white-space:nowrap;min-height:42px;-webkit-tap-highlight-color:rgba(0,0,0,.15)}
+.tk-mark{font-size:15px;font-weight:900;letter-spacing:.02em;color:#111;font-style:italic}
+.tk-mark i{font-style:normal;color:#d4202a}
+.tk-hm{font-size:19px;font-weight:600;color:#2b2b2b;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.tk-label{flex:0 0 auto;display:inline-flex;align-items:center;padding:0 12px;background:#0a0a0a;color:#ffd400;font-size:15px;font-weight:900;letter-spacing:.07em;text-transform:uppercase;font-stretch:condensed;white-space:nowrap;font-family:'Arial Narrow','Helvetica Neue Condensed','Liberation Sans Narrow',Arial,sans-serif}
+.tk-view{flex:1 1 auto;min-width:0;overflow:hidden;position:relative;display:block;min-height:42px;background:#ffd400}
+.tk-view::before,.tk-view::after{content:'';position:absolute;top:0;bottom:0;width:12px;pointer-events:none;z-index:2}
+.tk-view::before{left:0;background:linear-gradient(90deg,#ffd400,rgba(255,212,0,0))}
+.tk-view::after{right:0;background:linear-gradient(270deg,#ffd400,rgba(255,212,0,0))}
+.tk-track{display:inline-flex;width:max-content;flex-wrap:nowrap;align-items:center;white-space:nowrap;will-change:transform;-webkit-transform:translate3d(0,0,0);transform:translate3d(0,0,0)}
+.tk-wrap.paused .tk-track{-webkit-animation-play-state:paused !important;animation-play-state:paused !important}
+@media(hover:hover) and (pointer:fine){.tk-wrap:hover .tk-track{-webkit-animation-play-state:paused !important;animation-play-state:paused !important}}
+@-webkit-keyframes tkscroll{0%{-webkit-transform:translate3d(0,0,0);transform:translate3d(0,0,0)}100%{-webkit-transform:translate3d(var(--tk-shift,-50%),0,0);transform:translate3d(var(--tk-shift,-50%),0,0)}}
+@keyframes tkscroll{0%{-webkit-transform:translate3d(0,0,0);transform:translate3d(0,0,0)}100%{-webkit-transform:translate3d(var(--tk-shift,-50%),0,0);transform:translate3d(var(--tk-shift,-50%),0,0)}}
+.tk-grp{display:inline-flex;flex:0 0 auto;align-items:center;white-space:nowrap}
+.tk-item{display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:0 4px 0 10px;color:#0a0a0a;text-decoration:none;font-size:15.5px;line-height:1.25;-webkit-tap-highlight-color:rgba(0,0,0,.12)}
+.tk-item:hover .tk-txt,.tk-item:focus-visible .tk-txt{text-decoration:underline}
+.tk-item:focus-visible{outline:2px solid #0a0a0a;outline-offset:-3px}
+.tk-sq{width:8px;height:8px;flex:0 0 auto;background:#d4202a}
+.tk-tag{font-size:13.5px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;color:#0a0a0a;flex:0 0 auto}
+.tk-txt{font-weight:500;color:#0a0a0a}
+.tk-time{font-size:13px;font-weight:600;color:#2b2b2b;opacity:.8;font-variant-numeric:tabular-nums}
+.tk-item.tail .tk-txt{font-weight:700;text-decoration:underline;text-underline-offset:2px}
+.tk-sep{color:#0a0a0a;opacity:.55;font-size:15px;font-weight:400;user-select:none;padding:0 2px 0 8px}
+.tk-btn{flex:0 0 42px;width:42px;min-height:42px;background:#0a0a0a;color:#ffd400;border:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-family:inherit;-webkit-tap-highlight-color:rgba(255,212,0,.25)}
+.tk-btn:hover,.tk-btn:focus-visible{background:#222;outline:none}
+@media(min-width:700px){.tk-item{font-size:17.5px;padding-left:14px}.tk-tag{font-size:15px}.tk-time{font-size:14px}.tk-label{font-size:18px;padding:0 16px}.tk-hm{font-size:21px}.tk-mark{font-size:17px}.tk-hred{font-size:20px}.tk-hdet{font-size:17.5px}}
+@media(max-width:520px){.tk-clock{padding:0 7px;gap:5px}.tk-mark{font-size:12.5px}.tk-hm{font-size:16px}.tk-label{padding:0 7px;font-size:12.5px;letter-spacing:.04em}.tk-item{padding-left:8px}.tk-hred{font-size:15px;padding:0 9px;max-width:48%}.tk-hdet{font-size:14px;padding:0 9px}}
+
+/* Flood warnings carousel (2+ EA flood warnings on one line) */
+.fwc{margin:6px 0}
+.fwc-view{overflow:hidden;position:relative;border-radius:8px}
+.fwc-track{display:flex;transition:transform .55s ease;will-change:transform}
+.fwc-track.noanim{transition:none}
+.fwc-slide{flex:0 0 100%;min-width:0;box-sizing:border-box}
+.fwc-slide>ul{margin:0}
+.fwc-slide ul.l li{margin:0;min-height:64px}
+.fwc.fade .fwc-track{display:block;transition:none}
+.fwc.fade .fwc-slide{display:none}
+.fwc.fade .fwc-slide.on{display:block;animation:fwcfade .6s ease}
+@keyframes fwcfade{from{opacity:0}to{opacity:1}}
+.fwc-ctl{display:flex;align-items:center;justify-content:flex-end;gap:4px;margin-top:2px}
+.fwc-btn{width:42px;height:42px;min-width:42px;border-radius:8px;border:1px solid #2b3d52;background:#111923;color:#e6edf3;font-size:20px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-family:inherit;-webkit-tap-highlight-color:rgba(127,179,255,.25)}
+.fwc-btn:hover,.fwc-btn:focus-visible{background:#17222e;outline:none}
+.fwc-cnt{min-width:40px;text-align:center;font-size:12.5px;color:#9fb0c0;font-variant-numeric:tabular-nums}
+.fwc-pause{font-size:11.5px;color:#9fb0c0;margin-right:auto}
+
+/* SS-35: one crisp external-link icon for every link that used a text arrow */
+.ext::after{content:"";display:inline-block;flex:none;width:.85em;height:.85em;margin-left:.32em;vertical-align:-.08em;background-color:currentColor;opacity:.85;-webkit-mask:var(--extico) center/contain no-repeat;mask:var(--extico) center/contain no-repeat}
+:root{--extico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.6 3.4H4.1a1.6 1.6 0 0 0-1.6 1.6v6.9a1.6 1.6 0 0 0 1.6 1.6h6.9a1.6 1.6 0 0 0 1.6-1.6V9.4'/%3E%3Cpath d='M9.4 2.6h4v4'/%3E%3Cpath d='M13.1 2.9 7.6 8.4'/%3E%3C/g%3E%3C/svg%3E")}
+a.cambtn.ext::after{width:.95em;height:.95em;margin-left:.1em}
+a.cambtn,a.typ-all,a.xlink{transition:background-color .15s ease,border-color .15s ease,box-shadow .15s ease,transform .08s ease}
+a.cambtn{padding:0 12px;border-radius:9px;border-color:#2b3f56;box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+.gd li a.cambtn{padding:0 9px}
+a.cambtn:hover,a.typ-all:hover{background:#1d3046;border-color:#4b74a3}
+a.cambtn:focus-visible,a.typ-all:focus-visible,a.xlink:focus-visible,a.lk:focus-visible{outline:2px solid #7fb3ff;outline-offset:2px}
+a.cambtn:active,a.typ-all:active,a.xlink:active{transform:translateY(1px);background:#16283a}
+a.cambtn.ext,a.lk.ext,li a.ext:not(.cambtn):not(.tt),.aparr.ext,.tk-txt.ext{display:inline-flex;align-items:center}
+a.lk.ext,li a.ext:not(.cambtn):not(.tt){min-height:42px;padding:0 2px}
+a.lk:hover{text-decoration:underline;text-underline-offset:2px}
+a.xlink:hover{background:#1d2c3d;border-color:#4b74a3}
+@media (prefers-reduced-motion:reduce){a.cambtn,a.typ-all,a.xlink{transition:none}}
+.fwd::after{content:"";display:inline-block;flex:none;width:.8em;height:.8em;margin-left:.4em;vertical-align:-.06em;background-color:currentColor;opacity:.85;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M3 8h9.5M9 4.5 12.5 8 9 11.5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M3 8h9.5M9 4.5 12.5 8 9 11.5'/%3E%3C/svg%3E") center/contain no-repeat}
+a.xlink.ext,a.xlink.fwd,a.typ-all.ext,a.typ-all.fwd{display:inline-flex;align-items:center}
+.wx-links{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:6px 0 14px;width:100%}.wx-links .cambtn{margin:0!important;width:100%;box-sizing:border-box;justify-content:center;text-align:center;min-height:42px;line-height:1.2}
+@media(min-width:700px){.wx-links{grid-template-columns:repeat(4,1fr)}}
+.tk-hdet .tk-hdtxt{flex:1 1 auto;min-width:0;position:relative}.tk-hmove{display:inline-flex;white-space:nowrap}.tk-hseg{white-space:nowrap}.tk-hdtxt.scroll{text-overflow:clip;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 10px,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(90deg,transparent 0,#000 10px,#000 calc(100% - 14px),transparent)}.tk-hdtxt.scroll .tk-hseg{padding-right:48px}.tk-hdtxt.scroll .tk-hmove{animation:tkhscroll linear infinite;animation-delay:1.5s;will-change:transform}.tk-head:hover .tk-hdtxt.scroll .tk-hmove{animation-play-state:paused}@keyframes tkhscroll{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}.tk-hdtxt.wrapall,.tk-hdtxt.wrapall .tk-hmove,.tk-hdtxt.wrapall .tk-hseg{white-space:normal;overflow:visible;text-overflow:clip}.tk-hdet .tk-time{flex:0 0 auto}.tk-hl{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;min-width:0}.tk-hred .tk-hcnt{flex:0 0 auto;overflow:visible;margin-left:auto;padding-left:2px;font-size:12px;font-weight:700;opacity:.85;letter-spacing:0;font-variant-numeric:tabular-nums}.tk-head .tk-hl,.tk-head .tk-hdtxt,.tk-head .tk-time{transition:opacity .25s}.tk-head.tk-hfade .tk-hl,.tk-head.tk-hfade .tk-hdtxt,.tk-head.tk-hfade .tk-time{opacity:0}@media (prefers-reduced-motion:reduce){.tk-head .tk-hl,.tk-head .tk-hdtxt,.tk-head .tk-time{transition:none}}
+.subnav{display:flex;flex-wrap:wrap;gap:8px;margin-top:28px}.subnav a{display:inline-flex;align-items:center;justify-content:center;min-height:42px;min-width:42px;padding:0 14px;border:1px solid #3a5a80;border-radius:8px;background:#15212f;color:#9cc6ff;text-decoration:none;font-size:13.5px;font-weight:600}.subnav a:hover,.subnav a:focus-visible{background:#1d3046;border-color:#4b74a3}.subnav+.src{margin-top:14px}
+/* Inline diversion panel inside a closure card */
+.idv{clear:both;margin:10px -4px 0;padding:10px 10px 12px;background:#0c141d;border:2px solid #ffb000;border-radius:10px;color:#e6edf3}
+.idv-load{padding:14px 4px;color:#c9d6e2;font-size:15px}
+.idv-near{background:#5a4a1a;color:#ffe7a3;border-radius:8px;padding:8px 10px;font-weight:700;font-size:15px;margin:0 0 8px}
+.idv-top{display:flex;gap:12px;align-items:center}
+.idv-symw{flex:none;display:block}
+.idv-sym{display:block;width:56px;height:56px}
+.idv-hb{flex:1 1 auto;min-width:0}
+.idv-h{font-size:18px;font-weight:800;line-height:1.25;color:#fff}
+.idv-tag{display:inline-block;font-size:12px;font-weight:700;border-radius:4px;padding:1px 6px;margin-left:6px;background:#2a3441;color:#e6edf3;vertical-align:2px}
+.idv-tag.old{background:#5a4a1a;color:#ffe7a3}
+.idv-symt{font-size:13.5px;color:#c9d6e2;margin-top:2px}
+.idv-route{font-size:18px;line-height:1.45;font-weight:600;color:#fff;margin:10px 0 6px}
+.idv-meta{font-size:15px;color:#dbe6f1;margin-top:2px}
+.idv-lim{color:#ffcf5a;font-weight:700}
+.idv-map{height:260px;border-radius:8px;background:#aad3df;margin-top:10px;color:#111}
+@media(min-width:700px){.idv-map{height:340px}}
+.idv-nomap{height:auto;background:#111923;color:#c9d6e2;padding:10px;font-size:14px}
+.nbanner{display:flex;align-items:center;gap:10px;background:#0b3d91;border:1px solid #2b62c4;border-radius:8px;padding:8px 12px;margin:0 0 8px;color:#fff;font-weight:800;letter-spacing:.06em;text-transform:uppercase;font-size:14px}
+.nbanner .sq{width:10px;height:10px;background:#ffd400;flex:none}
+.nbanner .back{margin-left:auto;color:#dbe8ff;font-weight:600;letter-spacing:0;text-transform:none;font-size:13px;display:inline-flex;align-items:center;min-height:42px;padding:0 6px}
+h2.reg{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+h2.reg .rc{font-size:12.5px;font-weight:400;color:#9fb0c0}
+h3.sub2{font-size:13.5px;margin:12px 0 4px;color:#c9d6e2;text-transform:uppercase;letter-spacing:.04em}
+details.upc{margin:18px 0 4px;background:#0e1620;border:1px solid #223040;border-radius:10px;padding:0 10px 6px}
+details.upc>summary{min-height:42px;display:flex;align-items:center;margin:0;color:#cfe2ff;font-weight:600}
+.regnav{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
+.regnav a{display:inline-flex;align-items:center;min-height:42px;padding:0 10px;border:1px solid #26384d;border-radius:8px;background:#15212f;color:#9cc6ff;text-decoration:none;font-size:12.5px;font-weight:600}
+.warn{background:#3a2f12;color:#ffe7a3;border-radius:8px;padding:7px 10px;font-size:13px;margin:8px 0}
+
+</style></head>
+<body><!-- Traffic sign images: Crown copyright, Open Government Licence, via Wikimedia Commons. -->
+<div class="wrap">
+<div class="nbanner"><span class="sq" aria-hidden="true"></span><span>National</span><a class="back" href="../">South East page &larr;</a></div>
+<h1><span class="h1a">National</span> <span class="h1b">Full Road Closures</span></h1>
+<div class="sub" id="upd">Loading&hellip;</div>
+<div id="warn"></div>
+<div class="tiles" id="tiles"></div>
+<nav class="regnav" id="regnav" aria-label="Regions"></nav>
+<div id="regs"></div>
+<div id="upcoming"></div>
+<nav class="subnav" aria-label="More pages"><a href="../">&larr; South East Region Situation Report</a><a href="../diversions/">Diversion routes &rarr;</a></nav>
+<div class="src">Sources: National Highways open data (Road and Lane Closures, Developer Portal) and TomTom Traffic Incidents (road closed). Full carriageway and slip road closures on the National Highways network in England, grouped by National Highways region. Diversion routes: National Highways published diversion routes (2026). Updated about every 5 minutes; informational only, not for use while driving.</div>
+<div class="src" style="margin-top:6px">Powered by National Highways' Transport Data Feeds.</div>
+<div class="src" style="margin-top:6px;font-size:0.85em;opacity:0.8">* Unofficial personal project, not a National Highways service. Created using publicly available data.</div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+
+// SS-35: replace text link arrows with the shared SVG external-link icon (see .ext in CSS)
+function extIconPass(root){
+ root=root||document.body;
+ const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),hits=[];
+ while(w.nextNode()){if(w.currentNode.nodeValue.indexOf('\u2197')!==-1)hits.push(w.currentNode)}
+ hits.forEach(n=>{
+  const host=n.parentElement;if(!host||host.closest('script,style'))return;
+  n.nodeValue=n.nodeValue.replace(/\s*\u2197\s*/g,' ').replace(/\s+$/,'');
+  const a=host.closest('a');
+  if(a&&a.target==='_blank')host.classList.add('ext');
+ });
+ root.querySelectorAll('a[target="_blank"]').forEach(a=>{
+  if(a.querySelector('.ext'))return;
+  if(a.classList.contains('tt')){const s=a.querySelector('.aparr');if(s)s.classList.add('ext');return}
+  if(a.classList.contains('tk-item')){if(a.classList.contains('tail')){const s=a.querySelector('.tk-txt');if(s)s.classList.add('ext')}return}
+  if(a.classList.contains('tk-hred')||a.classList.contains('tk-hdet')||a.classList.contains('camthumb-btn')||a.classList.contains('xlink')||a.classList.contains('typ-all')||a.querySelector('img,.camthumb')||a.classList.contains('cambtn')&&a.querySelector('svg'))return;
+  if(!(a.textContent||'').trim()&&!a.getAttribute('aria-label'))return;
+  a.classList.add('ext');
+ });
+ // big link buttons: swap the text arrow for a matching chevron / external icon
+ root.querySelectorAll('a.xlink,a.typ-all').forEach(a=>{
+  const t=a.textContent||'';
+  if(/\s(\u2192|->)\s*$/.test(t)){a.textContent=t.replace(/\s*(\u2192|->)\s*$/,'');a.classList.add(/^https?:/.test(a.href)&&new URL(a.href).origin!==location.origin?'ext':'fwd')}
+ });
+}
+function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+const fmt=(iso,o)=>new Intl.DateTimeFormat('en-GB',Object.assign({timeZone:'Europe/London'},o)).format(new Date(iso));
+function setTime(iso){const d=new Date(iso),n=new Date();const today=fmt(n,{dateStyle:'short'})===fmt(d,{dateStyle:'short'});return today?fmt(d,{hour:'2-digit',minute:'2-digit'}):fmt(d,{weekday:'short',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}
+function rk(r){const m=/^([MA])(\d+)/.exec(r||'');return[m&&m[1]=='M'?0:1,m?+m[2]:999,r]}
+function cmp(a,b){const x=rk(a),y=rk(b);return x[0]-y[0]||x[1]-y[1]||(x[2]<y[2]?-1:1)}
+function face(lines,size){ // same renderer as export_snapshot.py vms_face (fit_panel), no glow
+ const m=/(\d+)x(\d+)/.exec(size||'');const rows=Math.max(m?+m[1]:0,lines.length,2);const cols=Math.max(m?+m[2]:0,...lines.map(l=>l.length),1);
+ const fs='clamp(12px,'+(92/(cols*0.75)).toFixed(2)+'cqw,16px)';
+ const v=el('div','vms'),f=el('div','face');f.style.minHeight=rows*19+'px';
+ for(let i=0;i<rows;i++){const l=el('div','ln',lines[i]||'\u00a0');l.style.fontSize=fs;f.appendChild(l)}
+ v.appendChild(f);return v}
+function groups(signs){const g=new Map();for(const s of signs){const k=s.road+'|'+s.lines.join('/');if(!g.has(k))g.set(k,{road:s.road,lines:s.lines,size:s.size,sig:s.sig,list:[]});g.get(k).list.push(s)}return[...g.values()]}
+function card(g,jt){const c=el('div','grp'+(jt?' jt':'')+(g.sig>=2&&!jt?' alert':''));const p=el('div','pn');p.appendChild(face(g.lines,g.size));c.appendChild(p);
+ const d=el('div','gd');const h=el('div');const b=el('b',null,g.lines.join(' / '));h.appendChild(b);h.appendChild(document.createTextNode(' \u00d7'+g.list.length));d.appendChild(h);
+ const u=el('ul');g.list.slice().sort((a,b)=>a.location<b.location?-1:1).forEach(s=>{const li=el('li',null,s.location+(s.set_at?' \u00b7 set '+setTime(s.set_at):''));if(!jt)camLink(li,s);infoBtn(li,s,'sign');u.appendChild(li)});d.appendChild(u);c.appendChild(d);return c}
+function mapLink(li,o){ // TomTom items: whole card opens Google Maps (traffic layer) at the incident midpoint, new tab
+ if(o.lat==null||o.lon==null)return;const a=el('a','tt');a.href='https://www.google.com/maps/@?api=1&map_action=map&center='+o.lat+','+o.lon+'&zoom=15&layer=traffic';
+ a.target='_blank';a.rel='noopener noreferrer';a.title='Show on map';a.setAttribute('aria-label','Show on map');while(li.firstChild)a.appendChild(li.firstChild);
+ const cue=el('span','mapcue');cue.title='Show on map';cue.innerHTML=ICON_PIN;(a.firstChild||a).appendChild(cue);li.appendChild(a)}
+// Inline icons (Andrew 16 Dec 2026: "Perhaps we could use icons?") for the map pin and the camera link.
+const ICON_PIN='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>';
+const ICON_CAM='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 5.5h12.5a1 1 0 0 1 1 1v1.2l3.2-1.8a.8.8 0 0 1 1.3.7v6.8a.8.8 0 0 1-1.3.7l-3.2-1.8v1.2a1 1 0 0 1-1 1H9.8l-.6 3.2h2.3v1.8H5.5v-1.8h1.8l.6-3.2H3a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1z"/><circle cx="5" cy="9.5" r="1" fill="#0b0f14"/></svg>';
+// Nearest National Highways public camera (cameras.json, South East scope only), opened in a new tab. Cameras marked unavailable come from
+// data.json cameras_dead (refreshed by the data job), falling back to the list saved in cameras.json.
+let CAMS=null,CAMDEAD=new Set();
+function camKm(a,b,c,d){const R=6371,p1=a*Math.PI/180,p2=c*Math.PI/180,dp=p2-p1,dl=(d-b)*Math.PI/180;const h=Math.sin(dp/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+function roadAxis(road,lat0,lon0,dir){
+ const KM=111.32,d=(dir||'').toLowerCase().replace(/[^a-z]/g,'');
+ if(road==='M25'){
+  const rx=(lon0-(-0.128))*Math.cos(51.507*Math.PI/180)*KM,ry=(lat0-51.507)*KM,r=Math.hypot(rx,ry)||1;
+  let ux=ry/r,uy=-rx/r; // clockwise tangent around London
+  if(d==='anticlockwise')return{ux:-ux,uy:-uy,short:['Up','Down'],full:['Camera upstream','Camera downstream']};
+  if(d==='clockwise')return{ux,uy,short:['Up','Down'],full:['Camera upstream','Camera downstream']};
+  if(d==='northbound'||d==='southbound'||d==='eastbound'||d==='westbound'){
+   const tx=d==='eastbound'?1:d==='westbound'?-1:0,ty=d==='northbound'?1:d==='southbound'?-1:0;
+   if(ux*tx+uy*ty<0){ux=-ux;uy=-uy}
+   return{ux,uy,short:['Up','Down'],full:['Camera upstream','Camera downstream']}}
+  return{ux,uy,short:['ACW','CW'],full:['Camera anti-clockwise','Camera clockwise']}}
+ const cosL=Math.cos(lat0*Math.PI/180);
+ let pts=CAMS.filter(c=>c[1]===road).map(c=>[(c[5]-lon0)*cosL*KM,(c[4]-lat0)*KM]);
+ const near=pts.filter(p=>Math.hypot(p[0],p[1])<=15);if(near.length>=2)pts=near;
+ let ux=1,uy=0;
+ if(pts.length>=2){
+  const mx=pts.reduce((s,p)=>s+p[0],0)/pts.length,my=pts.reduce((s,p)=>s+p[1],0)/pts.length;
+  let sxx=0,syy=0,sxy=0;for(const p of pts){const dx=p[0]-mx,dy=p[1]-my;sxx+=dx*dx;syy+=dy*dy;sxy+=dx*dy}
+  const a=0.5*Math.atan2(2*sxy,sxx-syy);ux=Math.cos(a);uy=Math.sin(a)}
+ if(d==='northbound'||d==='southbound'||d==='eastbound'||d==='westbound'){
+  const tx=d==='eastbound'?1:d==='westbound'?-1:0,ty=d==='northbound'?1:d==='southbound'?-1:0,dot=ux*tx+uy*ty;
+  if(Math.abs(dot)<0.15){ux=tx;uy=ty}else if(dot<0){ux=-ux;uy=-uy}
+  return{ux,uy,short:['Up','Down'],full:['Camera upstream','Camera downstream']}}
+ if(Math.abs(ux)>=Math.abs(uy)){if(ux<0){ux=-ux;uy=-uy}return{ux,uy,short:['W','E'],full:['Camera west','Camera east']}}
+ if(uy<0){ux=-ux;uy=-uy}return{ux,uy,short:['S','N'],full:['Camera south','Camera north']}}
+function rowCams(o){
+ if(!CAMS||o.lat==null||o.lon==null)return null;
+ const roads=new Set((o.roads&&o.roads.length?o.roads:[o.road]).filter(Boolean));
+ const live=CAMS.filter(c=>!CAMDEAD.has(c[0])).map(c=>[camKm(o.lat,o.lon,c[4],c[5]),c]).sort((a,b)=>a[0]-b[0]);
+ const same=live.find(t=>roads.has(t[1][1]));
+ const near=(same&&same[0]<=3)?same:(live[0]&&live[0][0]<=1.5?live[0]:null);
+ if(!near)return null;
+ const c0=near[1],road=c0[1],axis=roadAxis(road,c0[4],c0[5],o.direction||'');
+ const cosL=Math.cos(c0[4]*Math.PI/180),KM=111.32;
+ const ups=[],dns=[];
+ for(const t of live){
+  const c=t[1];if(c[0]===c0[0]||c[1]!==road)continue;
+  const dx=(c[5]-c0[5])*cosL*KM,dy=(c[4]-c0[4])*KM,d0=Math.hypot(dx,dy);
+  if(d0>10)continue;
+  const along=dx*axis.ux+dy*axis.uy;
+  if(Math.abs(along)<0.2)continue;
+  (along<0?ups:dns).push([d0,c,Math.abs(along)])}
+ // Andrew 24 Dec: two cameras each side (within 10 km) to see queues on the approach; drop near-duplicates (<0.3 km apart along the road)
+ const pick=a=>{a.sort((x,y)=>x[2]-y[2]);const o=[];for(const t of a){if(o.length&&Math.abs(t[2]-o[o.length-1][2])<0.3)continue;o.push(t);if(o.length===2)break}return o};
+ const upL=pick(ups),dnL=pick(dns);
+ return{up:upL[0]||null,up2:upL[1]||null,near,dn:dnL[0]||null,dn2:dnL[1]||null,axis}}
+function camDist(km){return km<1?Math.round(km*1000)+' m':km.toFixed(1)+' km'}
+function camBtn(t,kind,shortLab,fullLab){
+ const c=t[1],a=el('a','cambtn'+(kind==='near'?' near':''));
+ a.href='https://public.highwaystrafficcameras.co.uk/cctvpublicaccess/html/'+c[0]+'.html';
+ a.target='_blank';a.rel='noopener noreferrer';
+ const loc=[c[1],c[2],c[3]].filter(Boolean).join(' ');
+ const tip=fullLab+' ('+loc+', '+camDist(t[0])+')';
+ a.title=tip;a.setAttribute('aria-label',tip);
+ if(kind==='up'||kind==='up2')a.appendChild(el('span','camarr',kind==='up2'?'◀◀':'◀'));
+ const ico=el('span');ico.innerHTML=ICON_CAM;a.appendChild(ico.firstChild);
+ a.appendChild(el('span',null,shortLab));
+ if(kind==='dn'||kind==='dn2')a.appendChild(el('span','camarr',kind==='dn2'?'▶▶':'▶'));
+ a.addEventListener('click',e=>e.stopPropagation());
+ return a}
+function camLink(li,o){
+ const r=rowCams(o);if(!r)return;
+ const bar=el('div','cambar');
+ bar.classList.add('cam5');
+ if(r.up2)bar.appendChild(camBtn(r.up2,'up2',r.axis.short[0],r.axis.full[0]+' (further)'));
+ if(r.up)bar.appendChild(camBtn(r.up,'up',r.axis.short[0],r.axis.full[0]));
+ bar.appendChild(camBtn(r.near,'near','Nearest','Nearest camera'));
+ if(r.dn)bar.appendChild(camBtn(r.dn,'dn',r.axis.short[1],r.axis.full[1]));
+ if(r.dn2)bar.appendChild(camBtn(r.dn2,'dn2',r.axis.short[1],r.axis.full[1]+' (further)'));
+ li.classList.add('camh');li.appendChild(bar)}
+const THUMB_VIS=new Set();
+let THUMB_TIMER=null;
+const THUMB_IO=('IntersectionObserver' in window)?new IntersectionObserver(es=>{
+ for(const e of es){if(e.isIntersecting)THUMB_VIS.add(e.target);else THUMB_VIS.delete(e.target)}
+}):null;
+function refreshVisibleThumbs(){
+ if(document.visibilityState!=='visible')return;
+ const ts=Date.now();
+ THUMB_VIS.forEach(img=>{
+  if(!img.isConnected){THUMB_VIS.delete(img);return}
+  if(img.dataset.baseSrc)img.src=img.dataset.baseSrc+'?t='+ts;
+ });
+}
+function startThumbTimer(){if(!THUMB_TIMER&&document.visibilityState==='visible')THUMB_TIMER=setInterval(refreshVisibleThumbs,60000)}
+function stopThumbTimer(){if(THUMB_TIMER){clearInterval(THUMB_TIMER);THUMB_TIMER=null}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')startThumbTimer();else stopThumbTimer()});
+function shortDir(d){
+ const s=(d||'').toLowerCase();
+ if(s.includes('anticlockwise')||s.includes('anti-clockwise'))return 'ACW';
+ if(s.includes('clockwise'))return 'CW';
+ if(s.includes('north'))return 'NB';
+ if(s.includes('south'))return 'SB';
+ if(s.includes('east'))return 'EB';
+ if(s.includes('west'))return 'WB';
+ return ''}
+function addCamThumb(li,o){
+ const r=rowCams(o);if(!r)return false;
+ const c=r.near[1],a=li.querySelector(':scope > a.tt');if(!a)return false;
+ const row=el('div','camrow');
+ li.insertBefore(row,a);row.appendChild(a);
+ const box=el('div','camthumb');
+ const btn=document.createElement('a');btn.className='camthumb-btn';
+ btn.href='https://public.highwaystrafficcameras.co.uk/cctvpublicaccess/html/'+c[0]+'.html';
+ btn.target='_blank';btn.rel='noopener noreferrer';
+ const loc=[c[1],c[2]].filter(Boolean).join(' ');
+ const sd=shortDir(c[3]);
+ const capTxt=loc+(sd?' · '+sd:'');
+ btn.title='Open nearest camera: '+capTxt+' ('+camDist(r.near[0])+')';
+ btn.setAttribute('aria-label',btn.title);
+ const frame=el('div','camthumb-frame');
+ const img=document.createElement('img');
+ const base='https://public.highwaystrafficcameras.co.uk/cctvpublicaccess/images/'+c[0]+'.jpg';
+ img.dataset.baseSrc=base;img.src=base;
+ img.alt=capTxt+' CCTV';img.width=112;img.height=63;img.loading='lazy';
+ frame.appendChild(img);
+ frame.appendChild(el('span','camthumb-badge','Nearest · '+camDist(r.near[0])));
+ btn.appendChild(frame);
+ btn.appendChild(el('div','camthumb-cap',capTxt));
+ btn.addEventListener('click',e=>e.stopPropagation());
+ box.appendChild(btn);row.appendChild(box);
+ li.classList.add('hasthumb');
+ const ib=a.querySelector('.infobtn'),bar=li.querySelector(':scope > .cambar');
+ if(ib&&bar)bar.appendChild(ib);
+ img.addEventListener('error',()=>{
+  if(THUMB_IO)THUMB_IO.unobserve(img);
+  THUMB_VIS.delete(img);
+  box.remove();
+  li.classList.remove('hasthumb');
+  const mc=a.querySelector('.mapcue');
+  if(ib&&mc&&mc.parentNode)mc.parentNode.insertBefore(ib,mc);
+  if(row.parentNode===li){li.insertBefore(a,row);row.remove()}
+ });
+ if(THUMB_IO)THUMB_IO.observe(img);
+ startThumbTimer();
+ return true}
+
+// Andrew 20 Dec 2026: incident-type icons in UK road-sign style, left of each incident / closure / lane entry.
+const TRI='<path d="M32 6.5 60.5 56H3.5Z" fill="#fff" stroke="#d40000" stroke-width="6" stroke-linejoin="round"/>';
+const SYM={
+ bang:'<rect x="28.6" y="22" width="6.8" height="19" rx="2.4" fill="#111"/><circle cx="32" cy="47.5" r="3.7" fill="#111"/>',
+ works:'<g transform="translate(-7.4 1.5)"><circle cx="37" cy="23" r="3.6" fill="#111"/><path d="M34 27.5c-3.5 1-5.5 4-6 8l5 1 1-4 2 4.5-2.5 5.5-4 7.5h5l4-7 1.5 7h5l-2.5-12.5-3-6.5z" fill="#111"/><path d="M40.5 31.5 47 45" stroke="#111" stroke-width="2.4" stroke-linecap="round"/><path d="M45 44h6l-1 6h-4.5z" fill="#111"/></g>',
+ queue:'<path d="M26.8 30.5v-3.2q0-1.6 1.8-2.2l1.6-3.4q.5-1 1.8-1h3.3q1.3 0 1.8 1l1.6 3.4q1.8.6 1.8 2.2v3.2z" fill="#111"/><rect x="26.1" y="30.1" width="2" height="2.4" fill="#111"/><rect x="35.9" y="30.1" width="2" height="2.4" fill="#111"/><path d="M25.5 40.5v-3.2q0-1.6 1.8-2.2l1.6-3.4q.5-1 1.8-1h5.8q1.3 0 1.8 1l1.6 3.4q1.8.6 1.8 2.2v3.2z" fill="#111"/><rect x="24.9" y="40.1" width="2" height="2.4" fill="#111"/><rect x="37.1" y="40.1" width="2" height="2.4" fill="#111"/><path d="M24.2 51.5v-3.2q0-1.6 1.8-2.2l1.6-3.4q.5-1 1.8-1h8.3q1.3 0 1.8 1l1.6 3.4q1.8.6 1.8 2.2v3.2z" fill="#111"/><rect x="23.6" y="51.1" width="2" height="2.4" fill="#111"/><rect x="38.4" y="51.1" width="2" height="2.4" fill="#111"/>',
+ narrow:'<path d="M17 50 27 25M47 50 37 25" stroke="#111" stroke-width="4.2" stroke-linecap="round"/><path d="M32 29v18" stroke="#111" stroke-width="2.4" stroke-dasharray="4 3.5"/>',
+ laneclosed:'<g stroke="#111" stroke-width="3.2" stroke-linecap="round"><path d="M20 49V28M44 49V28"/><path d="M32 49v-4M32 39v-4M32 29v-3"/><path d="M38.5 31.5 49.5 42.5M49.5 31.5 38.5 42.5"/></g><path d="M20 22v8M16 26l4 5 4-5z" fill="#111" stroke="#111" stroke-width="1.5" stroke-linejoin="round"/>',
+ flood:'<g stroke="#1d5fb5" stroke-width="3" fill="none" stroke-linecap="round"><path d="M15 38c3-3.5 6-3.5 9 0s6 3.5 9 0 6-3.5 9 0 6 3.5 7 0"/><path d="M15 46c3-3.5 6-3.5 9 0s6 3.5 9 0 6-3.5 9 0 6 3.5 7 0"/></g><path d="M27 24l-2 8h5l-1.5 6M37 24l-2 8h5l-1.5 6" stroke="#111" stroke-width="2.2" fill="none" stroke-linecap="round"/>',
+ ice:'<g stroke="#111" stroke-width="2.6" stroke-linecap="round"><path d="M32 24v26M20.7 30.5l22.6 13M43.3 30.5l-22.6 13"/><path d="M28.5 27.5 32 30.5l3.5-3M28.5 46.5 32 43.5l3.5 3M23 31l1.5 4.5-4.6.3M41 43l-1.5-4.5 4.6-.3M41 31l-4.6.3L37.9 36M23 43l4.6-.3L26.1 38"/></g>',
+ breakdown:'<g fill="#111"><path d="M14 40.5v-3l3-1.5 4-6h16l5 6 7 1.5v3z"/><circle cx="21" cy="42" r="3"/><circle cx="42" cy="42" r="3"/></g><path d="M23 33.5h12" stroke="#fff" stroke-width="1.6"/><rect x="50" y="30" width="3" height="12" fill="#111"/><rect x="50" y="44" width="3" height="3" fill="#111"/>',
+ accident:'<g fill="#111"><path d="M8 41v-3l3-1.5 4-5h10l4 5 3 .8v3.7z"/><circle cx="14" cy="42" r="2.6"/><circle cx="27" cy="42" r="2.6"/></g><g fill="#111"><path d="M56 41v-3l-3-1.5-4-5H39l-4 5-3 .8v3.7z"/><circle cx="50" cy="42" r="2.6"/><circle cx="37" cy="42" r="2.6"/></g><path d="M32 25v4M28.5 27.5l1.5 3M35.5 27.5l-1.5 3" stroke="#d40000" stroke-width="2" stroke-linecap="round"/>'
+};
+const TYPE_ICONS={};
+function triIcon(k){return '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">'+TRI+(SYM[k]||SYM.bang)+'</svg>'}
+const CLOSED_ICON='<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="30" fill="#d40000"/><rect x="12" y="25.5" width="40" height="13" fill="#fff"/></svg>';
+const INFO_ICON='<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="30" fill="#1d5fb5"/><rect x="28.6" y="27" width="6.8" height="21" rx="2.4" fill="#fff"/><circle cx="32" cy="19" r="3.8" fill="#fff"/></svg>';
+const ICON_LABEL={works:'Roadworks',bang:'Incident',accident:'Accident',queue:'Queues / congestion',narrow:'Lane closure / narrow lanes',laneclosed:'Lane closed',closed:'Road closed',flood:'Flooding',ice:'Ice / snow',breakdown:'Broken-down vehicle',info:'Information'};
+function iconKind(o){
+ const t=((o.type||'')+' '+(o.htype||'')).toLowerCase(), ev=((o.events||[]).join(' ')+' '+(o.text||'')+' '+(o.desc||'')+' '+(o.location||'')).toLowerCase();
+ const all=t+' '+ev;
+ if(o.kind==='full'||o.full||o.closed||/road closed/.test(t)&&!/slip/.test(all))return 'closed';
+ if(/accident|collision|crash/.test(all))return 'accident';
+ if(/broken.?down|vehicle breakdown|obstruction|debris|object on road/.test(all))return 'breakdown';
+ if(/flood/.test(all))return 'flood';
+ if(/\bice\b|icy|snow|frost/.test(all))return 'ice';
+ if(o.kind)return 'laneclosed';
+ if(/congestion|queue|jam|heavy traffic|stationary|slow traffic|stop.?start/.test(t+' '+ev))return 'queue';
+ if(/construction|road ?works|\bworks?\b/.test(all)&&!/slip road closed/.test(all))return 'works';
+ if(/lane closed|narrow|shoulder|slip/.test(all+t))return 'laneclosed';
+ if(/congestion|queue|heavy traffic|stationary|slow traffic|delay/.test(all))return 'queue';
+ if(/event|information/.test(t))return 'info';
+ return 'bang'}
+// Andrew 20 Dec 2026: lane closures use the overhead motorway lane-closed signal: red X on a black square.
+const LANE_ICON='<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect x="2" y="2" width="60" height="60" rx="6" fill="#050505" stroke="#3a3d42" stroke-width="3"/><g fill="#ff2a2a"><rect x="28" y="-6" width="8" height="76" rx="3" transform="rotate(45 32 32)"/><rect x="28" y="-6" width="8" height="76" rx="3" transform="rotate(-45 32 32)"/></g><rect x="2" y="2" width="60" height="60" rx="6" fill="none" stroke="#3a3d42" stroke-width="3"/></svg>';
+function addIcon(li,o){
+ if(!li)return;const k=iconKind(o),lab=ICON_LABEL[k];
+ const s=el('span','ticon');const OFFICIAL={works:'roadworks',queue:'queues',closed:'no-entry',bang:'danger'}[k];
+ s.innerHTML=OFFICIAL?'<img src="../icons/'+OFFICIAL+'.svg" alt="" width="28" height="28">':k==='info'?INFO_ICON:k==='laneclosed'?LANE_ICON:triIcon(k);
+ s.title=lab;s.setAttribute('role','img');s.setAttribute('aria-label',lab);s.dataset.icon=k;
+ const a=li.querySelector(':scope > a.tt')||li;
+ a.insertBefore(s,a.firstChild);li.classList.add('hasicon')}
+// Andrew 20 Dec 2026: "i" info button on each entry, opening an inline details panel.
+let INFO_D=null, INFO_N=0;
+const ICON_INFO='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="7.6" r="1.35" fill="currentColor"/><rect x="10.9" y="10.3" width="2.2" height="7" rx="1" fill="currentColor"/></svg>';
+function ukt(iso){if(!iso)return '';try{return fmt(iso,{weekday:'short',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})+' UK time'}catch(e){return String(iso)}}
+function agoTxt(iso){if(!iso)return '';const m=Math.round((Date.now()-Date.parse(iso))/60000);if(!isFinite(m))return '';if(m<1)return 'just now';if(m<60)return m+' min ago';const h=Math.floor(m/60);return h+' h'+(m%60?' '+(m%60)+' min':'')+' ago'}
+function infoRows(o,src){
+ const R=[],D=INFO_D||{},add=(k,v)=>{if(v!=null&&v!==''&&!(Array.isArray(v)&&!v.length))R.push([k,Array.isArray(v)?v.join(', '):String(v)])};
+ const fetched=D.updated_at;
+ if(src==='sign'){
+  add('Source','National Highways \u2013 Digital Variable Message Signs');
+  add('Sign ID',o.sid);add('Road',o.road);add('Direction / carriageway',o.direction);add('Location',o.location);
+  add('Message',(o.lines||[]).join(' / '));add('Set at',ukt(o.set_at));add('Set by',o.set_by);add('Reason',o.reason);
+  add('Page fetched data',ukt(fetched));return R}
+ const isNH=src==='lane'?o.src==='NH':src==='planned';
+ if(isNH){
+  add('Source','National Highways \u2013 Road and Lane Closures (DATEX II)');
+  add('Record last updated by source',ukt(o.upd));add('Page fetched data',ukt(fetched));
+  add('Start',ukt(o.start));add(o.planned||src==='planned'?'Planned end':(o.end?'End':''),ukt(o.end));
+  add('Planned or unplanned',src==='planned'||o.planned?'planned':'unplanned');
+  add('Type',o.full?'full closure':o.kind==='shoulder'?'hard shoulder closed':o.kind==='slip'?'slip road closed':o.kind==='lane'?'lane closure':o.kind);
+  add('Cause',o.reason);add('Road',o.road);add('Direction / carriageway',o.direction);
+  add('Lanes affected',o.lanes);add('Location',o.location+(o.more?' (+'+o.more+' more)':''));
+  add('Marker posts',o.mp);add('Description',o.desc&&o.desc!==o.location?o.desc:'');
+  add('Situation ID',o.sid);return R}
+ add('Source','TomTom Traffic Incidents');
+ add('Page fetched data',ukt(fetched));
+ add('Start',ukt(o.start));add('Expected end',ukt(o.end));
+ add('Planned or unplanned',ttPlanned(o)?'planned (roadworks)':'unplanned');
+ add('Type',o.type||(o.full?'Road closed':'Lane closed'));add('Cause / events',o.events);add('Roads',o.roads||o.road);
+ add('Delay',o.delay_s?Math.max(1,Math.round(o.delay_s/60))+' min':'');add('Severity',o.magnitude);
+ add('Length',o.length_m?(o.length_m>=1000?(o.length_m/1000).toFixed(1)+' km':o.length_m+' m'):'');
+ add('From',o.from);add('To',o.to);add('TomTom incident ID',o.id);return R}
+function infoBtn(li,o,src){
+ const rows=infoRows(o,src);if(!rows.length)return;
+ const id='info'+(++INFO_N);
+ const b=document.createElement('button');b.type='button';b.className='infobtn';b.innerHTML=ICON_INFO;
+ b.title='Details';b.setAttribute('aria-label','Show details');b.setAttribute('aria-expanded','false');b.setAttribute('aria-controls',id);
+ const p=el('div','infopanel');p.id=id;p.hidden=true;
+ const dl=document.createElement('dl');rows.forEach(([k,v])=>{dl.appendChild(el('dt',null,k));dl.appendChild(el('dd',null,v))});p.appendChild(dl);
+ b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const open=b.getAttribute('aria-expanded')==='true';b.setAttribute('aria-expanded',open?'false':'true');b.setAttribute('aria-label',open?'Show details':'Hide details');p.hidden=open});
+ b.addEventListener('keydown',e=>e.stopPropagation());
+ const a=li.querySelector(':scope > a.tt'), mc=a&&a.querySelector('.mapcue');
+ if(mc){mc.parentNode.insertBefore(b,mc)}
+ else if(src==='sign'){li.classList.add('signinfo');li.appendChild(b)}
+ else {li.classList.add('inh');li.appendChild(b)}
+ li.appendChild(p)}
+function ttPlanned(i){return /road ?works/i.test((i.type||'')+' '+(i.events||[]).join(' '))}
+function unplannedFirst(a,isP){return a.map((x,n)=>[x,n]).sort((p,q)=>(isP(p[0])?1:0)-(isP(q[0])?1:0)||p[1]-q[1]).map(p=>p[0])}
+// Diversion links: full closures link to the matching published diversion route on /diversions/
+let DIVIDX=null;
+function divDL(d){d=(d||'').toLowerCase();if(d.startsWith('north'))return 'N';if(d.startsWith('south'))return 'S';if(d.startsWith('east'))return 'E';if(d.startsWith('west'))return 'W';if(d.startsWith('anti'))return 'A';if(d.startsWith('clock'))return 'C';return ''}
+function divNorm(s){return (s||'').toLowerCase().replace(/junctions?|jcts?|jct/g,'j').replace(/[^a-z0-9]+/g,' ').trim()}
+function divJ(s){const out=[];const re=/\bJ(?:unction|ct)?\s*(\d+\s*[A-Za-z]?)\b/gi;let m;while((m=re.exec(s||'')))out.push('j'+m[1].replace(/\s+/g,'').toLowerCase());return out}
+function divJN(j){const m=/^j(\d+)/.exec(j||'');return m?+m[1]:null}
+function divKm(a,b,c,d){const R=6371,p1=a*Math.PI/180,p2=c*Math.PI/180,dp=p2-p1,dl=(d-b)*Math.PI/180;const h=Math.sin(dp/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+// NH signs name the M3 eastbound/westbound, the diversion data northbound/southbound: map via the closure's junction order
+function divMapDir(dl,road,f,t){
+ if(!dl||!DIVIDX)return dl;
+ const es=DIVIDX.filter(e=>e.road===road);
+ if(es.some(e=>divDL(e.dir)===dl))return dl;
+ const a=divJN(f),b=divJN(t);
+ if(a==null||b==null||a===b)return dl;
+ const sgn=(dl==='N'||dl==='E'||dl==='C')?1:(dl==='S'||dl==='W'||dl==='A')?-1:0;
+ if(!sgn)return dl;
+ const votes={};
+ es.forEach(e=>{const x=divJN(divNorm(e.from).replace(/ /g,'')),y=divJN(divNorm(e.to).replace(/ /g,'')),d=divDL(e.dir);if(x==null||y==null||x===y||!d)return;votes[d]=(votes[d]||0)+Math.sign(y-x)});
+ const want=Math.sign(b-a)*sgn;
+ let best='',bv=0;
+ Object.keys(votes).forEach(d=>{if(Math.sign(votes[d])===want&&Math.abs(votes[d])>bv){bv=Math.abs(votes[d]);best=d}});
+ return best||dl;
+}
+// authoritative closure (data.json closures_live) for a road, if the feed publishes one
+function divAuthFor(road,D){
+ const L=(D&&Array.isArray(D.closures_live))?D.closures_live:null;
+ if(!L)return undefined;
+ const c=L.find(x=>String(x.road||'').split(/\s*,\s*/).map(s=>s.trim()).includes(road));
+ return c?Object.assign({},c,{auth:true}):null;
+}
+// same rules as the /diversions page live matcher: exact junction pair first, then nearest route on the same road/direction
+let DIV_NEAREST=false;
+function divMatch(x){DIV_NEAREST=false;return divMatch0(x)}
+function divMatchInfo(x){const e=divMatch(x);return e?{e,nearest:DIV_NEAREST}:null}
+function divMatch0(x){
+ if(!DIVIDX)return null;
+ const roads=String(x.road||'').split(/\s*,\s*/).map(s=>s.trim()).filter(Boolean);
+ let fromJ=[],toJ=[];
+ if(x.auth||x.src==='TomTom'){fromJ=divJ(x.from);toJ=divJ(x.to)}
+ else{const jt=divJ(x.location);fromJ=jt.slice(0,1);toJ=jt.slice(-1)}
+ const dl=divMapDir(divDL(x.direction),roads[0],fromJ[0],toJ[toJ.length-1]);
+ const cands=DIVIDX.filter(e=>roads.includes(e.road));
+ const scored=[];
+ cands.forEach(e=>{
+  let sc=0;
+  const ef=divNorm(e.from).replace(/ /g,''),et=divNorm(e.to).replace(/ /g,'');
+  const f=fromJ[0],t=toJ[toJ.length-1];
+  if(f&&t){if(ef===f&&et===t)sc+=10;else if(ef===t&&et===f)sc+=6;else if(ef===f||et===t||ef===t||et===f)sc+=2}
+  else if(f||t){const j=f||t;if(ef===j||et===j)sc+=2}
+  const edl=divDL(e.dir);
+  if(dl){if(edl===dl)sc+=3;else sc-=3}
+  let dist=null;
+  if(x.lat!=null&&x.lon!=null&&e.ends&&e.ends.length){dist=Math.min(...e.ends.map(c=>divKm(x.lat,x.lon,c[1],c[0])));if(dist<3)sc+=3;else if(dist>12)sc-=4}
+  if(e.src==='he2021')sc-=0.5;
+  scored.push({e,sc,dist,edl});
+ });
+ scored.sort((a,b)=>b.sc-a.sc||(a.e.no-b.e.no));
+ const top=scored.length?scored[0].sc:0;
+ const best=scored.filter(s=>s.sc>=6&&s.sc>=top-1);
+ if(best.length)return best[0].e;
+ const f=fromJ[0],t=toJ[toJ.length-1];
+ const fb=[];
+ if(f||t){
+  scored.forEach(s=>{
+   const e=s.e;
+   if(dl&&s.edl&&s.edl!==dl)return;
+   if(/\blink\b/i.test(e.desc||''))return;
+   const ef=divNorm(e.from).replace(/ /g,''),et=divNorm(e.to).replace(/ /g,'');
+   const ends=[ef,et],cj=[f,t].filter(Boolean);
+   let kind=0,span=99;
+   if(cj.some(j=>ends.includes(j)))kind=1;
+   const a=divJN(ef),b=divJN(et),cf=divJN(f),ct=divJN(t);
+   if(a!=null&&b!=null){
+    const lo=Math.min(a,b),hi=Math.max(a,b);span=hi-lo;
+    if(cf!=null&&ct!=null){const clo=Math.min(cf,ct),chi=Math.max(cf,ct);if(lo<=clo&&hi>=chi)kind=Math.max(kind,3);else if(lo<=chi&&hi>=clo)kind=Math.max(kind,2)}
+    else{const c=cf!=null?cf:ct;if(c!=null&&lo<=c&&hi>=c)kind=Math.max(kind,2)}
+   }
+   if(!kind)return;
+   let order=0;
+   if(!dl&&f&&t){if(ef===f||et===t)order=1;if(ef===t||et===f)order=-1;
+    if(!order){const a2=divJN(ef),b2=divJN(et),c1=divJN(f),c2=divJN(t);if(a2!=null&&b2!=null&&c1!=null&&c2!=null&&a2!==b2&&c1!==c2)order=Math.sign(b2-a2)===Math.sign(c2-c1)?1:-1}}
+   fb.push({e,kind,order,span,sc:s.sc,dist:s.dist});
+  });
+  fb.sort((a,b)=>b.kind-a.kind||b.order-a.order||a.span-b.span||b.sc-a.sc||((a.dist==null?99:a.dist)-(b.dist==null?99:b.dist))||(a.e.no-b.e.no));
+ }
+ if(fb.length){DIV_NEAREST=true;return fb[0].e}
+ // No junction numbers (e.g. A249 'Iwade to Queenborough'): fall back to the nearest same-road route within 3 km
+ const near=scored.filter(s=>s.dist!=null&&s.dist<=3&&!(dl&&s.edl&&s.edl!==dl)&&!/\blink\b/i.test(s.e.desc||''));
+ if(near.length){near.sort((a,b)=>a.dist-b.dist||(a.e.no-b.e.no));DIV_NEAREST=true;return near[0].e}
+ return null;
+}
+function divHrefFor(x){
+ const e=divMatch(x);
+ if(e)return '../diversions/#'+encodeURIComponent(e.id);
+ const road=String(x.road||'').split(/\s*,\s*/)[0].trim();
+ return '../diversions/'+(road?'?q='+encodeURIComponent(road):'');
+}
+let DIVCARD_N=0;
+function divLinkForClosure(x,li){
+ const a=el('a','divlnk','Diversion');
+ a.href=divHrefFor(x);
+ a.title='Published diversion route for this closure';
+ a.setAttribute('aria-label','Diversion route for the '+x.road+' closure');
+ const mi=divMatchInfo(x);
+ a.addEventListener('click',ev=>{
+  ev.stopPropagation();
+  if(!mi||!li)return; // no matched route: follow the link to the /diversions search
+  if(ev.button||ev.metaKey||ev.ctrlKey||ev.shiftKey||ev.altKey)return; // open in new tab etc. still works
+  ev.preventDefault();
+  divToggleInline(li,a,li._divInfo||mi);
+ });
+ if(mi&&li){
+  a.setAttribute('aria-expanded','false');
+  li._divInfo=mi;li._divLink=a;li.dataset.divid=mi.e.id;
+  li.dataset.divcard=(li.closest('#planned')?'p':'l')+(DIVCARD_N++);
+ }
+ return a;
+}
+function divAddToCard(li,x){
+ if(!x.full&&x.kind!=='slip')return;
+ if(x.planned!==true){const au=divAuthFor(String(x.road||'').split(/\s*,\s*/)[0].trim(),window.LIVEDATA);if(au)x=au}
+ let bar=li.querySelector(':scope > .cambar');
+ if(!bar){bar=el('div','cambar');li.classList.add('camh');li.appendChild(bar)}
+ bar.appendChild(divLinkForClosure(x,li));
+}
+// ticker red item -> closure-like object
+let DIVDATA_P=null,LEAFLET_P=null;
+function divLoadData(){
+ if(!DIVDATA_P)DIVDATA_P=fetch('diversions.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).catch(e=>{DIVDATA_P=null;throw e});
+ return DIVDATA_P;
+}
+function divLoadLeaflet(){
+ if(window.L)return Promise.resolve();
+ if(LEAFLET_P)return LEAFLET_P;
+ LEAFLET_P=new Promise((res,rej)=>{
+  const css=document.createElement('link');css.rel='stylesheet';css.href='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';css.crossOrigin='';document.head.appendChild(css);
+  const js=document.createElement('script');js.src='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';js.crossOrigin='';
+  js.onload=()=>window.L?res():rej(new Error('Leaflet missing'));js.onerror=()=>{LEAFLET_P=null;rej(new Error('Leaflet failed'))};
+  document.head.appendChild(js);
+ });
+ return LEAFLET_P;
+}
+// same symbol artwork as /diversions
+function divSymSVG(sym){
+ const s=(sym||'').toLowerCase();
+ let shape='';
+ const solid=s.includes('solid'), fill=solid?'#000':'#ffc000', sw=solid?0:7;
+ if(s.startsWith('triangle')) shape='<polygon points="50,17 86,80 14,80" fill="'+fill+'" stroke="#000" stroke-width="'+sw+'" stroke-linejoin="round"/>';
+ else if(s.startsWith('square')) shape='<rect x="21" y="21" width="58" height="58" fill="'+fill+'" stroke="#000" stroke-width="'+sw+'"/>';
+ else if(s.startsWith('diamond')) shape='<polygon points="50,11 89,50 50,89 11,50" fill="'+fill+'" stroke="#000" stroke-width="'+sw+'" stroke-linejoin="round"/>';
+ else if(s.startsWith('circle')) shape='<circle cx="50" cy="50" r="33" fill="'+fill+'" stroke="#000" stroke-width="'+(solid?0:9)+'"/>';
+ else shape='<text x="50" y="62" text-anchor="middle" font-size="40" font-weight="700" fill="#000">?</text>';
+ return '<svg class="idv-sym" viewBox="0 0 100 100" role="img" aria-label="Diversion symbol: '+(sym||'not given').replace(/"/g,'')+'"><rect x="2" y="2" width="96" height="96" rx="6" fill="#ffc000" stroke="#000" stroke-width="3"/>'+shape+'</svg>';
+}
+function divRoadLabel(r){if(r.u)return 'unnamed link';if(r.r)return r.r+(r.n?' ('+r.n+')':'');return r.n||''}
+function divJoinList(a){if(a.length<=1)return a.join('');return a.slice(0,-1).join(', ')+' and '+a[a.length-1]}
+function divRouteSentence(e){
+ const rs=e.roads||[];
+ if(!rs.length) return null;
+ let mid=rs.map(divRoadLabel);
+ if(mid.length&&rs[0].r===e.road) mid=mid.slice(1);
+ if(mid.length>1&&rs[rs.length-1].r===e.road) mid=mid.slice(0,-1);
+ if(!mid.length) return 'Follow the diversion route shown on the map.';
+ return 'Leave the '+e.road+(e.dir?' '+e.dir.toLowerCase():'')+(e.fromN?' at '+e.fromN:'')+', follow '+divJoinList(mid)+', then rejoin the '+e.road+(e.toN?' at '+e.toN:'')+'.';
+}
+function divLimitText(l){const t={height:'Height limit',width:'Width limit',weight:'Weight limit',length:'Length limit'}[l.t]||l.t;return t+' '+(Math.round(l.v*100)/100)+(l.u==='t'?' t':' '+(l.u||''))}
+function divHeadText(e){return (e.fromN||e.toN)?e.road+' '+String(e.dir||'').toLowerCase()+', '+(e.fromN||'?')+' to '+(e.toN||'?'):e.road+' '+String(e.dir||'').toLowerCase()+(e.desc?': '+e.desc:'')}
+let DIVOPEN=null; // {card,id} of the open panel, restored if the page re-renders
+function divCloseInline(li,focus){
+ const p=li.querySelector(':scope > .idv');if(p){if(p._map){try{p._map.remove()}catch(e){}}p.remove()}
+ const a=li._divLink;if(a){a.setAttribute('aria-expanded','false');a.classList.remove('on');if(focus)a.focus({preventScroll:true})}
+ li.classList.remove('idvopen');
+ if(DIVOPEN&&DIVOPEN.card===li.dataset.divcard)DIVOPEN=null;
+}
+function divToggleInline(li,a,mi){
+ if(li.querySelector(':scope > .idv')){divCloseInline(li,false);return}
+ document.querySelectorAll('li.idvopen').forEach(o=>divCloseInline(o,false));
+ divOpenInline(li,a,mi);
+}
+function divOpenInline(li,a,mi){
+ const e0=mi.e;
+ const p=el('div','idv');p.setAttribute('role','region');p.setAttribute('aria-label','Diversion route for this closure');
+ p.appendChild(el('div','idv-load','Loading diversion route…'));
+ li.appendChild(p);li.classList.add('idvopen');
+ a.setAttribute('aria-expanded','true');a.classList.add('on');
+ DIVOPEN={card:li.dataset.divcard,id:e0.id};
+ const full=()=>{const f=el('a','idv-btn idv-full','Open full page ↗');f.href='../diversions/#'+encodeURIComponent(e0.id);return f};
+ divLoadData().then(D=>{
+  if(!p.isConnected)return;
+  const e=(D.entries||[]).find(x=>x.id===e0.id);
+  p.textContent='';
+  if(!e){p.appendChild(el('p','idv-near','This diversion route could not be found in the published data.'));const r=el('div','idv-acts');r.appendChild(full());p.appendChild(r);divAddClose(p,li);return}
+  if(mi.nearest)p.appendChild(el('div','idv-near','Nearest published route: no published route matches this closure exactly. Check it covers the closed stretch.'));
+  const top=el('div','idv-top');
+  const sw=el('span','idv-symw');sw.innerHTML=divSymSVG(e.sym);top.appendChild(sw);
+  const hb=el('div','idv-hb');
+  const h=el('div','idv-h','Diversion for '+divHeadText(e));
+  if(e.no>1)h.appendChild(el('span','idv-tag','route '+e.no));
+  if(e.src==='he2021')h.appendChild(el('span','idv-tag old','older 2021 dataset'));
+  hb.appendChild(h);
+  if(e.sym)hb.appendChild(el('div','idv-symt','Symbol: '+e.sym.toLowerCase()));
+  top.appendChild(hb);p.appendChild(top);
+  p.appendChild(el('div','idv-route',divRouteSentence(e)||'No road names matched for this route; see the map.'));
+  const m=[];
+  if(e.mi!=null)m.push(e.mi+' miles'+(e.src==='he2021'?' (measured along route)':''));
+  if(e.min!=null)m.push('about '+e.min+' min');
+  if(e.cls)m.push('class '+e.cls);
+  if(m.length)p.appendChild(el('div','idv-meta',m.join(' · ')));
+  if(e.lims&&e.lims.length)p.appendChild(el('div','idv-meta idv-lim',e.lims.map(divLimitText).join(' · ')));
+  const md=el('div','idv-map');md.setAttribute('aria-label','Map of the diversion route');p.appendChild(md);
+  const lg=el('div','idv-legend');lg.innerHTML='<span><i style="background:#e00000"></i>Closed stretch</span><span><i style="background:#1f5fbf"></i>Diversion route</span>';p.appendChild(lg);
+  const meta=D.meta||{};
+  const note=el('div','idv-note');
+  note.appendChild(el('b',null,'Diversion data last updated: '+(meta.source_modified_label||meta.source_modified||'unknown')+' (National Highways publication)'));
+  note.appendChild(el('span',null,'Published NH diversion routes (snapshot). Check against the current diversion plan before quoting on a live incident.'));
+  p.appendChild(note);
+  const acts=el('div','idv-acts');acts.appendChild(full());p.appendChild(acts);
+  divAddClose(p,li);
+  divDrawMap(p,md,e);
+ }).catch(err=>{
+  if(!p.isConnected)return;
+  p.textContent='';
+  p.appendChild(el('p','idv-near','The diversion route could not be loaded right now.'));
+  const acts=el('div','idv-acts');acts.appendChild(full());p.appendChild(acts);divAddClose(p,li);
+ });
+}
+function divAddClose(p,li){
+ const acts=p.querySelector('.idv-acts')||p.appendChild(el('div','idv-acts'));
+ const c=el('button','idv-btn idv-close','Close diversion');c.type='button';
+ c.addEventListener('click',ev=>{ev.stopPropagation();divCloseInline(li,true)});
+ acts.appendChild(c);
+}
+function divDrawMap(p,md,e){
+ divLoadLeaflet().then(()=>{
+  if(!p.isConnected)return;
+  const map=L.map(md,{scrollWheelZoom:false});p._map=map;
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);
+  const all=[];
+  (e.line||[]).forEach(q=>{const ll=q.map(c=>[c[1],c[0]]);all.push(...ll);L.polyline(ll,{color:'#1f5fbf',weight:5,opacity:.9}).addTo(map)});
+  const closed=e.closed||[];
+  if(closed.length){closed.forEach(q=>{const ll=q.map(c=>[c[1],c[0]]);all.push(...ll);L.polyline(ll,{color:'#e00000',weight:7,opacity:.9}).addTo(map)})}
+  else if(e.ends){e.ends.forEach(c=>{all.push([c[1],c[0]]);L.marker([c[1],c[0]],{icon:L.divIcon({className:'idv-endmk'})}).addTo(map)})}
+  (e.pts||[]).forEach(q=>{const t={height:'Height',width:'Width',weight:'Weight',length:'Length'}[q.t]||q.t;L.marker([q.c[1],q.c[0]],{icon:L.divIcon({className:'',html:'<div style="background:#ffc000;border:2px solid #000;border-radius:4px;font:700 11px sans-serif;color:#000;padding:0 3px;white-space:nowrap">'+t[0]+' '+q.v+(q.u==='t'?'t':'m')+'</div>',iconSize:null})}).addTo(map)});
+  if(all.length)map.fitBounds(L.latLngBounds(all).pad(0.08));else map.setView([51.2,-0.5],9);
+  setTimeout(()=>{if(p.isConnected)map.invalidateSize()},80);
+ }).catch(()=>{md.classList.add('idv-nomap');md.textContent='Map could not load. Use "Open full page" to see the route map.'});
+}
+function divFindCard(id){
+ const all=[...document.querySelectorAll('li[data-divid]')].filter(li=>li.dataset.divid===id);
+ if(!all.length)return null;
+ return all.find(li=>li.closest('#lanes'))||all[0];
+}
+function divJumpToCard(li){
+ const d=li.closest('details');if(d&&!d.open)d.open=true;
+ if(!li.querySelector(':scope > .idv')&&li._divInfo){document.querySelectorAll('li.idvopen').forEach(o=>divCloseInline(o,false));divOpenInline(li,li._divLink,li._divInfo)}
+ const rm=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ li.scrollIntoView({behavior:rm?'auto':'smooth',block:'start'});
+ try{li._divLink.focus({preventScroll:true})}catch(e){}
+}
+function divRestoreOpen(){
+ if(!DIVOPEN)return;
+ const li=[...document.querySelectorAll('li[data-divcard]')].find(x=>x.dataset.divcard===DIVOPEN.card&&x.dataset.divid===DIVOPEN.id);
+ if(!li||!li._divInfo){DIVOPEN=null;return}
+ if(!li.querySelector(':scope > .idv'))divOpenInline(li,li._divLink,li._divInfo);
+}
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'){const li=document.querySelector('li.idvopen');if(li)divCloseInline(li,true)}});
+
+
+const REGIONS=['North West','North East / Yorkshire','Midlands','East','South East','South West'];
+function rid(r){return 'reg-'+r.toLowerCase().replace(/[^a-z]+/g,'-')}
+function closureCard(x,plannedSection){
+ const li=el('li',(x.full||x.kind==='slip')?'closure':x.planned?'minor':'major');
+ const top=el('div');
+ top.appendChild(el('span','tag',x.full?'FULL CLOSURE':x.kind==='slip'?'Slip road closed':'Lane closed'));
+ if(plannedSection==='upcoming')top.appendChild(el('span','tag amb','PLANNED'));
+ top.appendChild(el('b',null,x.road+(x.direction?' '+x.direction:'')));
+ top.appendChild(el('span','src2',' · '+(x.src=='NH'?'National Highways, '+(x.planned?'planned':'unplanned'):'TomTom')));
+ li.appendChild(top);
+ let where=x.location||'';if(x.src=='TomTom')where=(x.from&&x.to&&x.from!=x.to?x.from+' → '+x.to:(x.from||x.to||''));
+ const m=[where,x.src=='TomTom'&&x.events?x.events.join(', '):'',x.delay_s?'delay '+Math.max(1,Math.round(x.delay_s/60))+' min':'',x.start?(plannedSection==='upcoming'?'starts ':'from ')+setTime(x.start):'',x.end?'until '+setTime(x.end):''].filter(Boolean).join(' · ');
+ if(m)li.appendChild(el('div','meta',m));
+ mapLink(li,x);camLink(li,x);addIcon(li,x);infoBtn(li,x,'lane');addCamThumb(li,x);divAddToCard(li,x);
+ return li}
+function roadKey(r){const m=/^([MA])(d+)/.exec(r||'');return[m&&m[1]=='M'?0:1,m?+m[2]:999,r||'']}
+function byRoad(a,b){const x=roadKey(a.road),y=roadKey(b.road);return x[0]-y[0]||x[1]-y[1]||(x[2]<y[2]?-1:x[2]>y[2]?1:0)}
+function renderNational(D){
+ window.LIVEDATA=D;DIVCARD_N=0;INFO_D=D;
+ const when=D.updated_at?fmt(D.updated_at,{weekday:'short',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})+' (UK time)':'unknown';
+ $('upd').textContent='Updated '+when+'. National Highways data checked about every 5 minutes.';
+ const st=D.status||{};
+ const notes=[];
+ if(st.closures&&st.closures!=='ok')notes.push('National Highways closures unavailable right now.');
+ if(st.tomtom&&st.tomtom!=='ok')notes.push('TomTom road closures unavailable right now'+(/last result/.test(st.tomtom)?' (showing the last TomTom result)':'')+'.');
+ const W=$('warn');W.textContent='';notes.forEach(n=>W.appendChild(el('div','warn',n)));
+ const C=D.counts||{},T=$('tiles');T.textContent='';
+ [['Full closures',C.closures,'regs'],['Unplanned',C.unplanned,'regs'],['Planned in force',C.planned,'regs'],['Starting in 12 h',C.upcoming,'upcoming']].forEach(([l,v,id])=>{
+  const x=el('a','tile');x.href='#'+id;x.appendChild(el('div','v',v==null?'–':v));x.appendChild(el('div','l',l));T.appendChild(x)});
+ const all=(D.closures||[]);
+ const regs=REGIONS.concat(Object.keys(D.by_region||{}).filter(r=>!REGIONS.includes(r)));
+ const nav=$('regnav');nav.textContent='';
+ regs.forEach(r=>{const a=el('a',null,r+' · '+all.filter(c=>c.region===r).length);a.href='#'+rid(r);nav.appendChild(a)});
+ const R=$('regs');R.textContent='';
+ if(!all.length)R.appendChild(el('p','none',st.closures==='ok'?'No full road closures reported on the National Highways network.':'No closure data right now.'));
+ regs.forEach(r=>{
+  const items=all.filter(c=>c.region===r);
+  const h=el('h2','reg');h.id=rid(r);h.appendChild(el('span',null,r));h.appendChild(el('span','rc',items.length+(items.length===1?' closure':' closures')));R.appendChild(h);
+  if(!items.length){R.appendChild(el('p','none','No full closures reported.'));return}
+  const un=items.filter(c=>!c.planned).sort(byRoad),pl=items.filter(c=>c.planned).sort(byRoad);
+  if(un.length){R.appendChild(el('h3','sub2','Unplanned / live'));const u=el('ul','l');un.forEach(c=>u.appendChild(closureCard(c)));R.appendChild(u)}
+  if(pl.length){R.appendChild(el('h3','sub2','Planned closures in force'));const u=el('ul','l');pl.forEach(c=>u.appendChild(closureCard(c)));R.appendChild(u)}
+ });
+ const U=$('upcoming');U.textContent='';
+ const up=D.upcoming||[];
+ const d=el('details','upc');d.id='upcoming';
+ d.appendChild(el('summary',null,'Planned full closures starting in the next 12 hours ('+up.length+')'));
+ if(!up.length)d.appendChild(el('p','none','None planned to start in the next 12 hours.'));
+ regs.forEach(r=>{const items=up.filter(c=>c.region===r);if(!items.length)return;d.appendChild(el('h3','sub2',r));const u=el('ul','l');items.forEach(c=>u.appendChild(closureCard(c,'upcoming')));d.appendChild(u)});
+ U.appendChild(d);
+ try{extIconPass(document.body)}catch(e){}
+ try{divRestoreOpen()}catch(e){}
+}
+Promise.all([fetch('data.json?'+Date.now()).then(r=>r.json()),fetch('cameras.json').then(r=>r.ok?r.json():null).catch(()=>null),fetch('diversions_index.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null)]).then(([D,K,DV])=>{DIVIDX=Array.isArray(DV)?DV.map(e=>{const c=v=>{const js=divJ(v);if(js.length===1)return js[0].toUpperCase();const m=/^\s*(\d+\s*[A-Za-z]?)\s*$/.exec(v||'');return m?'J'+m[1].replace(/\s+/g,''):v};return Object.assign({},e,{from:c(e.from),to:c(e.to)})}):null;if(K&&K.cameras){CAMS=K.cameras;CAMDEAD=new Set(Array.isArray(D.cameras_dead)?D.cameras_dead:(K.dead_fallback||[]))}renderNational(D)}).catch(e=>{$('upd').textContent='Could not load data.json ('+e+')'});
+</script></body></html>

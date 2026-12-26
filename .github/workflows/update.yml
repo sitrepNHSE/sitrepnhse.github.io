@@ -32,14 +32,14 @@ jobs:
       - name: Commit if changed
         id: commit
         run: |
-          if git status --porcelain data.json x_ticker.json x_ticker_state.json | grep -q .; then
+          if git status --porcelain data.json x_ticker.json x_ticker_state.json national/data.json national/tomtom_state.json | grep -q .; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add data.json x_ticker.json x_ticker_state.json
+            git add data.json x_ticker.json x_ticker_state.json national/data.json national/tomtom_state.json
             git commit -m "Update data $(date -u +%Y-%m-%dT%H:%MZ)"
             for i in 1 2 3 4 5; do
               if git push; then break; fi
-              git pull --rebase -X theirs origin main || { git rebase --abort; git fetch origin main; git reset --soft origin/main; git add data.json x_ticker.json x_ticker_state.json; git commit -m "Update data $(date -u +%Y-%m-%dT%H:%MZ)"; }
+              git pull --rebase -X theirs origin main || { git rebase --abort; git fetch origin main; git reset --soft origin/main; git add data.json x_ticker.json x_ticker_state.json national/data.json national/tomtom_state.json; git commit -m "Update data $(date -u +%Y-%m-%dT%H:%MZ)"; }
               sleep $((i*3))
             done
             echo "changed=true" >> "$GITHUB_OUTPUT"
