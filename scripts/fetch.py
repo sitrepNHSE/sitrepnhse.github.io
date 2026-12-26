@@ -107,6 +107,24 @@ def in_london(lat, lon):
     return c
 
 
+# Hide TomTom incident-type entries (not roadworks 9, road closed 8, lane closed 7)
+# that have been up for more than 36 hours with no delay (Andrew, 26 Dec 2026).
+TT_STALE_KEEP = {7, 8, 9}
+TT_STALE_HOURS = 36
+def stale_tt(p):
+    import datetime as _dt
+    if p.get("iconCategory") in TT_STALE_KEEP or (p.get("delay") or 0) > 0:
+        return False
+    st = p.get("startTime")
+    if not st:
+        return False
+    try:
+        t = _dt.datetime.fromisoformat(st.replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    return (_dt.datetime.now(_dt.timezone.utc) - t).total_seconds() > TT_STALE_HOURS * 3600
+
+
 def london_incident(pts, lat, lon):
     """True if the incident is mostly or entirely inside Greater London, or (at least) its midpoint is inside."""
     if not LONDON_RING:
@@ -155,6 +173,8 @@ def tomtom_part():
             continue
         if not LONDON_EXEMPT.intersection(keep) and london_incident(pts, lat, lon):
             continue                 # inside Greater London (TfL area), except M25 / A282
+        if stale_tt(p):
+            continue                 # long-running (>36 h) incident-type item with no delay: likely stale
         ev = [x.get("description") for x in p.get("events", []) if x.get("description")]
         out.append({"type": TT_TYPES.get(p.get("iconCategory"), "Incident"), "cat": p.get("iconCategory"), "roads": keep, "events": ev,
                     "from": p.get("from") or "", "to": p.get("to") or "", "delay_s": p.get("delay") or 0,
