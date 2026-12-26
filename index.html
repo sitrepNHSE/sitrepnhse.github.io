@@ -1406,12 +1406,13 @@ function csDrawStrip(box){
   const x=X(kms[i]); const cur=i===CS.idx;
   const g=mk('g',{class:'cs-dot','data-i':i,tabindex:0,role:'button'});
   g.setAttribute('aria-label','Show camera '+(i+1)+' of '+seq.list.length);
-  g.appendChild(mk('circle',{cx:x,cy:y,r:21,fill:'transparent'}));
   if(cur)g.appendChild(mk('circle',{cx:x,cy:y,r:12,fill:'none',stroke:'#ffb000','stroke-width':3}));
   g.appendChild(mk('circle',{cx:x,cy:y,r:cur?7:5.5,fill:cur?'#ffb000':'#7fb3ff',stroke:'#0b0f14','stroke-width':1.5}));
-  g.addEventListener('click',()=>{CS.lastDir=i>CS.idx?1:-1;CS.idx=i;csShow()});
   svg.appendChild(g);
  });
+ // tap anywhere on the strip jumps to the nearest camera dot
+ svg.style.cursor='pointer';
+ svg.addEventListener('click',ev=>{const rc=svg.getBoundingClientRect();const px=(ev.clientX-rc.left)*(W/rc.width);let bi=0,bd=1e9;kms.forEach((k,i)=>{const d=Math.abs(X(k)-px);if(d<bd){bd=d;bi=i}});if(bd<=40){CS.lastDir=bi>CS.idx?1:-1;CS.idx=bi;csShow()}});
  const l=mk('text',{x:pad-14,y:H-4,fill:'#9fb0c0','font-size':11});l.textContent=seq.known?'◀ upstream':'◀';svg.appendChild(l);
  const r=mk('text',{x:W-pad+14,y:H-4,'text-anchor':'end',fill:'#9fb0c0','font-size':11});r.textContent=seq.known?'downstream ▶':'▶';svg.appendChild(r);
  box.appendChild(svg);
