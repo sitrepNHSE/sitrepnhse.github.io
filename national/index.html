@@ -211,6 +211,17 @@ a.xlink.ext,a.xlink.fwd,a.typ-all.ext,a.typ-all.fwd{display:inline-flex;align-it
 .idv-map{height:260px;border-radius:8px;background:#aad3df;margin-top:10px;color:#111}
 @media(min-width:700px){.idv-map{height:340px}}
 .idv-nomap{height:auto;background:#111923;color:#c9d6e2;padding:10px;font-size:14px}
+.idv-legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13.5px;color:#dbe6f1;margin-top:6px}
+.idv-legend i{display:inline-block;width:22px;height:5px;border-radius:3px;margin-right:5px;vertical-align:2px}
+.idv-note{background:#111923;border-left:4px solid #ffb000;border-radius:6px;padding:7px 10px;margin-top:10px;font-size:13.5px;color:#dbe6f1}
+.idv-note b{display:block;color:#fff;font-size:14px}
+.idv-note span{display:block;margin-top:2px}
+.idv-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.idv-btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;min-width:46px;padding:0 16px;border-radius:8px;font:inherit;font-size:15px;font-weight:700;text-decoration:none;cursor:pointer}
+.idv-full{border:1px solid #3a5a80;background:#15212f;color:#cfe2ff!important}
+.idv-close{border:2px solid #ffb000;background:#ffb000;color:#111;margin-left:auto}
+.idv-endmk{background:#fff;border:2px solid #111;border-radius:50%;width:14px!important;height:14px!important;margin:-7px 0 0 -7px!important}
+a.divlnk.on{background:#ffb000;border-color:#ffb000;color:#111}
 .nbanner{display:flex;align-items:center;gap:10px;background:#0b3d91;border:1px solid #2b62c4;border-radius:8px;padding:8px 12px;margin:0 0 8px;color:#fff;font-weight:800;letter-spacing:.06em;text-transform:uppercase;font-size:14px}
 .nbanner .sq{width:10px;height:10px;background:#ffd400;flex:none}
 .nbanner .back{margin-left:auto;color:#dbe8ff;font-weight:600;letter-spacing:0;text-transform:none;font-size:13px;display:inline-flex;align-items:center;min-height:42px;padding:0 6px}
@@ -578,8 +589,33 @@ function divMatch0(x){
  });
  scored.sort((a,b)=>b.sc-a.sc||(a.e.no-b.e.no));
  const top=scored.length?scored[0].sc:0;
+ // Andrew 26 Dec 2026: exact junction pair first, then a same-road, same-direction route that covers the closed stretch,
+ // then the nearest published route (labelled as nearest in the card).
+ const f0=fromJ[0],t0=toJ[toJ.length-1];
+ const exact=scored.filter(s=>{const ef=divNorm(s.e.from).replace(/ /g,''),et=divNorm(s.e.to).replace(/ /g,'');return f0&&t0&&ef===f0&&et===t0&&!(dl&&s.edl&&s.edl!==dl)});
+ if(exact.length)return exact[0].e;
+ const allJ=divJ(x.auth?[x.from,x.to].join(' '):x.location).map(divJN).filter(n=>n!=null);
+ const cLo=allJ.length?Math.min(...allJ):null, cHi=allJ.length?Math.max(...allJ):null;
+ const spanOf=e=>{const a=divJN(divNorm(e.from).replace(/ /g,'')),b=divJN(divNorm(e.to).replace(/ /g,''));return (a==null||b==null)?null:[Math.min(a,b),Math.max(a,b)]};
+ if(cLo!=null&&cHi!=null&&cLo!==cHi){
+  const cov=[];
+  scored.forEach(s=>{
+   const e=s.e;
+   if(dl&&s.edl&&s.edl!==dl)return;
+   if(/\blink\b/i.test(e.desc||''))return;
+   const sp=spanOf(e);
+   if(sp&&sp[0]<=cLo&&sp[1]>=cHi)cov.push({e,span:sp[1]-sp[0],sc:s.sc,dist:s.dist});
+  });
+  cov.sort((a,b)=>a.span-b.span||b.sc-a.sc||((a.dist==null?99:a.dist)-(b.dist==null?99:b.dist))||(a.e.no-b.e.no));
+  if(cov.length)return cov[0].e;
+ }
  const best=scored.filter(s=>s.sc>=6&&s.sc>=top-1);
- if(best.length)return best[0].e;
+ if(best.length){
+  const e=best[0].e,sp=spanOf(e);
+  // a route that only touches the closed stretch at one end (or lies beside it) is a nearest route, not a match
+  if(sp&&cLo!=null&&cHi!=null&&cLo!==cHi&&Math.min(sp[1],cHi)-Math.max(sp[0],cLo)<=0)DIV_NEAREST=true;
+  return e;
+ }
  const f=fromJ[0],t=toJ[toJ.length-1];
  const fb=[];
  if(f||t){
