@@ -130,6 +130,14 @@ li.idvopen{scroll-margin-top:8px}
 .inc-ctr span{width:8px;height:8px;border-radius:50%}
 .inc-ctr.sel{outline:2px solid #fff}
 #map.inc-placing{cursor:crosshair}
+/* Fan-out of overlapping incident counters (display only; stored positions never change) */
+.inc-ctr-wrap{background:transparent;border:none}
+.inc-ctr-wrap .inc-ctr{position:absolute;left:0;top:0;transform:translate(0,-50%);box-sizing:border-box;min-height:26px;cursor:pointer}
+.leader-line{pointer-events:none}
+.inc-anchor-dot{pointer-events:none}
+.cluster-badge{transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:6px 14px;border-radius:999px;background:#0f172a;color:#fff;border:2px solid #facc15;font:800 13px/1.2 sans-serif;white-space:nowrap;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.45);box-sizing:border-box}
+.cluster-badge-car{width:12px;height:12px;border-radius:3px;background:repeating-linear-gradient(45deg,#facc15 0 4px,#111827 4px 8px)}
+.cluster-collapse{min-height:36px;font-size:12px}
 
 @media (max-width:520px){.topbar{flex-wrap:wrap;row-gap:2px}.topbar .upd{order:5;flex-basis:100%;padding-left:2px}#map .leaflet-top{top:22px}}
 /* Andrew 26 Dec 2026: closures list above the map (phones: list on top, map below; desktop: list beside the map on the left) */
@@ -1172,7 +1180,7 @@ document.getElementById('incForm').addEventListener('submit',async e=>{
 
 async function showOverlay(){
  on=true;btn.classList.add('active');btn.setAttribute('aria-pressed','true');
- panel.classList.add('open');layer.addTo(map);
+ panel.classList.add('open');layer.addTo(map);leaderLayer.addTo(map);
  document.getElementById('incDeskLbl').textContent=desk();
  try{
   units=await store.load();callSigns=await store.loadCallSigns();
@@ -1184,7 +1192,7 @@ async function showOverlay(){
 }
 function hideOverlay(){
  on=false;placing=false;selected=null;btn.classList.remove('active');btn.setAttribute('aria-pressed','false');
- panel.classList.remove('open');layer.clearLayers();map.removeLayer(layer);
+ panel.classList.remove('open');layer.clearLayers();map.removeLayer(layer);leaderLayer.clearLayers();map.removeLayer(leaderLayer);badgeMarkers=[];markersById.clear();expandedClusters.clear();
  if(unsub){unsub();unsub=null}if(unsubCS){unsubCS();unsubCS=null}
  units=[];callSigns=[];
  document.getElementById('incList').innerHTML='';document.getElementById('incCS').innerHTML='';
@@ -1231,18 +1239,152 @@ map.on('click',async e=>{
  document.getElementById('incNew').value='';
 });
 function ukhm(t){try{return new Date(t).toLocaleTimeString('en-GB',{timeZone:'Europe/London',hour:'2-digit',minute:'2-digit'})}catch(e){return ''}}
+// ---------- Fan-out of overlapping counters (ported from /incident-map/, 21 Dec). Display only. ----------
+const markersById=new Map();
+const leaderLayer=L.layerGroup();
+let badgeMarkers=[];
+const expandedClusters=new Set();
+const FAN_COLLAPSE_ABOVE=6;
+function counterBox(u,m){
+ // Overlay counters are anchored at their left edge, vertically centred.
+ let w=0,h=0;const el=m&&m.getElement();const c=el&&el.querySelector('.inc-ctr');
+ if(c){const r=c.getBoundingClientRect();w=r.width;h=r.height}
+ if(!w)w=Math.ceil(String(u.callSign||'').length*7.4)+26;
+ if(!h)h=26;
+ w=Math.max(w,40);
+ return {w,h,left:0,right:w,top:-h/2,bottom:h/2};
+}
+function boxesOverlap(a,b,pa,pb){
+ const gap=3;
+ return pa.x+a.left-gap<pb.x+b.right+gap&&pb.x+b.left-gap<pa.x+a.right+gap&&pa.y+a.top-gap<pb.y+b.bottom+gap&&pb.y+b.top-gap<pa.y+a.bottom+gap;
+}
+function clusterUnits(items){
+ const parent=items.map((_,i)=>i);
+ const find=i=>(parent[i]===i?i:(parent[i]=find(parent[i])));
+ for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length;j++)if(boxesOverlap(items[i].box,items[j].box,items[i].pt,items[j].pt))parent[find(i)]=find(j);
+ const groups=new Map();
+ items.forEach((it,i)=>{const r=find(i);if(!groups.has(r))groups.set(r,[]);groups.get(r).push(it)});
+ return Array.from(groups.values());
+}
+// Visual centres (layer px) for each member, arranged so boxes don't overlap.
+function fanCentres(group,centre){
+ const n=group.length;
+ const maxW=Math.max(...group.map(g=>g.box.w)),maxH=Math.max(...group.map(g=>g.box.h));
+ if(n===2){const dx=maxW/2+5;return [L.point(centre.x-dx,centre.y),L.point(centre.x+dx,centre.y)]}
+ const out=[];let placed=0,ring=0;
+ while(placed<n){
+  const remaining=n-placed;
+  const count=ring===0?Math.min(remaining,8):Math.min(remaining,8+ring*4);
+  const spacing=maxW+8;
+  let radius=count>1?spacing/(2*Math.sin(Math.PI/count)):0;
+  radius=Math.max(radius,maxH*0.9+14)+ring*(maxH+10);
+  const start=-Math.PI/2+(ring%2?Math.PI/count:0);
+  for(let k=0;k<count;k++){const ang=start+(2*Math.PI*k)/count;out.push(L.point(centre.x+radius*Math.cos(ang),centre.y+radius*Math.sin(ang)*0.92))}
+  placed+=count;ring++;
+ }
+ return out;
+}
+function isCollapsed(group){
+ if(group.length<=FAN_COLLAPSE_ABOVE)return false;
+ return !expandedClusters.has(group.map(g=>g.u.id).sort().join('|'));
+}
+// Group centre in visual-centre coordinates.
+function groupCentre(group){
+ const cx=group.reduce((s,g)=>s+g.pt.x+g.box.w/2,0)/group.length;
+ const cy=group.reduce((s,g)=>s+g.pt.y,0)/group.length;
+ return L.point(cx,cy);
+}
+function groupPlacements(group){
+ if(group.length===1)return [{box:group[0].box,pt:group[0].pt}];
+ const centre=groupCentre(group);
+ if(isCollapsed(group))return [{box:{w:120,h:42,left:-60,right:60,top:-21,bottom:21},pt:centre}];
+ const disp=fanCentres(group,centre);
+ const out=group.map((g,i)=>({box:{w:g.box.w,h:g.box.h,left:-g.box.w/2,right:g.box.w/2,top:g.box.top,bottom:g.box.bottom},pt:disp[i]}));
+ if(group.length>FAN_COLLAPSE_ABOVE){const topY=Math.min(...disp.map((p,i)=>p.y+group[i].box.top))-26;out.push({box:{w:120,h:36,left:-60,right:60,top:-18,bottom:18},pt:L.point(centre.x,topY)})}
+ return out;
+}
+function clearFan(){
+ leaderLayer.clearLayers();
+ for(const b of badgeMarkers)layer.removeLayer(b);
+ badgeMarkers=[];
+}
+function layoutCounters(){
+ if(!on||!map.hasLayer(layer))return;
+ clearFan();
+ const items=units.filter(u=>markersById.has(u.id)&&isFinite(u.lat)&&isFinite(u.lon)).map(u=>{const m=markersById.get(u.id);return {u,m,pt:map.latLngToLayerPoint([u.lat,u.lon]),box:counterBox(u,m)}});
+ let groups=clusterUnits(items);
+ // Fanned counters can land on neighbouring counters: merge groups whose display placements overlap and lay out again.
+ for(let iter=0;iter<25&&groups.length>1;iter++){
+  const placements=groups.map(groupPlacements);
+  const parent=groups.map((_,i)=>i);
+  const find=i=>(parent[i]===i?i:(parent[i]=find(parent[i])));
+  let merged=false;
+  for(let i=0;i<groups.length;i++)for(let j=i+1;j<groups.length;j++){
+   if(find(i)===find(j))continue;
+   let hit=false;
+   for(const a of placements[i]){for(const b of placements[j]){if(boxesOverlap(a.box,b.box,a.pt,b.pt)){hit=true;break}}if(hit)break}
+   if(hit){parent[find(i)]=find(j);merged=true}
+  }
+  if(!merged)break;
+  const byRoot=new Map();
+  groups.forEach((g,i)=>{const r=find(i);if(!byRoot.has(r))byRoot.set(r,[]);byRoot.get(r).push(...g)});
+  groups=Array.from(byRoot.values());
+ }
+ for(const group of groups){
+  if(group.length===1){
+   const g=group[0];
+   if(!layer.hasLayer(g.m))layer.addLayer(g.m);
+   g.m.setLatLng([g.u.lat,g.u.lon]);
+   continue;
+  }
+  group.sort((x,y)=>String(x.u.callSign).localeCompare(String(y.u.callSign))||String(x.u.id).localeCompare(String(y.u.id)));
+  const centre=groupCentre(group);
+  const key=group.map(g=>g.u.id).sort().join('|');
+  const seen=new Set();
+  for(const g of group){
+   const k=Number(g.u.lat).toFixed(5)+','+Number(g.u.lon).toFixed(5);
+   if(seen.has(k))continue;seen.add(k);
+   L.circleMarker([g.u.lat,g.u.lon],{radius:4,color:'#0f172a',weight:1.5,fillColor:'#facc15',fillOpacity:1,interactive:false,className:'inc-anchor-dot'}).addTo(leaderLayer);
+  }
+  if(isCollapsed(group)){
+   for(const g of group)if(layer.hasLayer(g.m))layer.removeLayer(g.m);
+   const badge=L.marker(map.layerPointToLatLng(centre),{icon:L.divIcon({className:'inc-ctr-wrap',html:'<div class="cluster-badge" role="button" aria-label="'+group.length+' counters here, tap to expand"><span class="cluster-badge-car"></span>'+group.length+' counters</div>',iconSize:[0,0],iconAnchor:[0,0]}),keyboard:true,zIndexOffset:1300});
+   badge.on('click',ev=>{L.DomEvent.stopPropagation(ev);expandedClusters.add(key);layoutCounters()});
+   layer.addLayer(badge);badgeMarkers.push(badge);
+   continue;
+  }
+  const disp=fanCentres(group,centre);
+  group.forEach((g,i)=>{
+   if(!layer.hasLayer(g.m))layer.addLayer(g.m);
+   const anchor=L.point(disp[i].x-g.box.w/2,disp[i].y);
+   const all=map.layerPointToLatLng(anchor);
+   g.m.setLatLng(all);
+   L.polyline([[g.u.lat,g.u.lon],map.layerPointToLatLng(disp[i])],{color:'#0f172a',weight:1.5,opacity:0.8,interactive:false,className:'leader-line'}).addTo(leaderLayer);
+  });
+  if(group.length>FAN_COLLAPSE_ABOVE){
+   const topY=Math.min(...disp.map((p,i)=>p.y+group[i].box.top))-26;
+   const chip=L.marker(map.layerPointToLatLng(L.point(centre.x,topY)),{icon:L.divIcon({className:'inc-ctr-wrap',html:'<div class="cluster-badge cluster-collapse" role="button" aria-label="Collapse '+group.length+' counters">'+group.length+' counters ✕</div>',iconSize:[0,0],iconAnchor:[0,0]}),keyboard:true,zIndexOffset:1300});
+   chip.on('click',ev=>{L.DomEvent.stopPropagation(ev);expandedClusters.delete(key);layoutCounters()});
+   layer.addLayer(chip);badgeMarkers.push(chip);
+  }
+ }
+}
+map.on('zoomend moveend viewreset resize',()=>layoutCounters());
+
 function draw(){
  if(!on)return;
  layer.clearLayers();
+ markersById.clear();badgeMarkers=[];
  units.forEach(u=>{
   if(!isFinite(u.lat)||!isFinite(u.lon))return;
   const t=TYPE[u.type]||TYPE.patrol;
-  const m=L.marker([u.lat,u.lon],{icon:L.divIcon({className:'',html:'<div class="inc-ctr'+(selected===u.id?' sel':'')+'" style="border-color:'+t[2]+'"><span style="background:'+t[2]+'"></span>'+esc(u.callSign)+'</div>',iconSize:[90,28],iconAnchor:[0,14]}),zIndexOffset:1000,title:u.callSign});
-  m.on('click',()=>{selected=u.id;draw();const li=document.querySelector('#incList [data-id="'+CSS.escape(u.id)+'"]');if(li)li.scrollIntoView({block:'nearest'})});
-  layer.addLayer(m);
+  const m=L.marker([u.lat,u.lon],{icon:L.divIcon({className:'inc-ctr-wrap',html:'<div class="inc-ctr'+(selected===u.id?' sel':'')+'" style="border-color:'+t[2]+'"><span style="background:'+t[2]+'"></span>'+esc(u.callSign)+'</div>',iconSize:[0,0],iconAnchor:[0,0]}),zIndexOffset:1000,title:u.callSign});
+  m.on('click',ev=>{L.DomEvent.stopPropagation(ev);selected=u.id;draw();const li=document.querySelector('#incList [data-id="'+CSS.escape(u.id)+'"]');if(li)li.scrollIntoView({block:'nearest'})});
+  layer.addLayer(m);markersById.set(u.id,m);
  });
  const list=document.getElementById('incList');
  list.innerHTML=units.length?units.map(u=>{const t=TYPE[u.type]||TYPE.patrol;return '<div class="inc-item'+(selected===u.id?' sel':'')+'" data-id="'+esc(u.id)+'"><span class="inc-sw" style="background:'+t[2]+'"></span><div class="inc-txt"><b>'+esc(u.callSign)+'</b> · '+esc(t[1])+'<br><small>'+esc(u.locationLabel||[u.road,u.postRef].filter(Boolean).join(' ')||'Map position')+' · '+esc(u.updatedBy||'')+' '+ukhm(u.updatedAt)+'</small></div><button type="button" class="mbtn" data-go="'+esc(u.id)+'">Go</button><button type="button" class="mbtn inc-del" data-del="'+esc(u.id)+'" aria-label="Remove '+esc(u.callSign)+'">Remove</button></div>'}).join(''):'<div class="inc-note">No counters placed.</div>';
+ layoutCounters();
 }
 document.getElementById('incList').addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b||!on)return;
