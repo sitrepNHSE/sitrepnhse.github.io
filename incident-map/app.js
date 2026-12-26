@@ -322,6 +322,8 @@
   let posts = [];       // [roadIdx, ref, tnIdx, lat, lon, lt]
   let junctions = [];   // [road, junc, lat, lon]
   let slips = [];       // [id, road, junc, label, postRef, midLat, midLon, coords]
+  let jpoints = [];     // [road, junction, junctionLabel, kind, direction, label, lat, lon, nearestPostRef, junctionName]
+  let jGrid = new Map();
   let postGrid = new Map();
   let mainGrid = new Map(); // main-carriageway P posts (standard P ref, not slip/link records)
   let slipGrid = new Map();
@@ -454,8 +456,80 @@
     }
   }
 
-  // Snap lat/lon to nearest slip road (within 65 m) or nearest marker post (within 800 m)
+  function buildJunctionGrid() {
+    jGrid.clear();
+    for (let i = 0; i < jpoints.length; i++) {
+      const p = jpoints[i];
+      const key = Math.floor(p[6] * 100) + "," + Math.floor(p[7] * 100);
+      let arr = jGrid.get(key);
+      if (!arr) { arr = []; jGrid.set(key, arr); }
+      arr.push(i);
+    }
+  }
+
+  // Position saved for a junction plot point (roundabout / junction centre / entry or exit slip).
+  // Same fields as any other position, so it is stored exactly like a marker post or slip position.
+  function junctionPointSnap(p) {
+    const slip = p[3] === "entry" || p[3] === "exit";
+    return {
+      lat: p[6],
+      lon: p[7],
+      road: p[0],
+      junction: p[1] || "",
+      postRef: p[8] || "",
+      locationLabel: p[5],
+      snapKind: slip ? "slip" : "junction",
+    };
+  }
+
+  function nearestJunctionPoint(lat, lon, maxM) {
+    const gx = Math.floor(lat * 100), gy = Math.floor(lon * 100);
+    let best = null, bd = maxM;
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dy = -1; dy <= 1; dy++) {
+        const arr = jGrid.get((gx + dx) + "," + (gy + dy));
+        if (!arr) continue;
+        for (const idx of arr) {
+          const p = jpoints[idx];
+          const d = distM(lat, lon, p[6], p[7]);
+          if (d < bd) { bd = d; best = p; }
+        }
+      }
+    }
+    return best ? { p: best, d: bd } : null;
+  }
+
+  function nearestPostDist(lat, lon, maxM) {
+    const gx = Math.floor(lat * 100), gy = Math.floor(lon * 100);
+    let bd = maxM;
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dy = -1; dy <= 1; dy++) {
+        const arr = postGrid.get((gx + dx) + "," + (gy + dy));
+        if (!arr) continue;
+        for (const idx of arr) {
+          const p = posts[idx];
+          const d = distM(lat, lon, p[3], p[4]);
+          if (d < bd) bd = d;
+        }
+      }
+    }
+    return bd;
+  }
+
+  const JPOINT_SNAP_M = 45;   // tap within 45 m of a junction plot point
+  const POST_KEEP_M = 15;     // ...unless a marker post (incl. CR3-style slip/link markers) is within 15 m
+
+  // Snap lat/lon to nearest slip road (within 65 m) or nearest marker post (within 800 m).
+  // Junction plot points win when the tap is close to one and not on a marker post.
   function snapLocation(lat, lon) {
+    const jp = nearestJunctionPoint(lat, lon, JPOINT_SNAP_M);
+    if (jp && nearestPostDist(lat, lon, POST_KEEP_M + 1) > POST_KEEP_M) {
+      return junctionPointSnap(jp.p);
+    }
+    return snapLegacy(lat, lon);
+  }
+
+  function snapLegacy(lat, lon) {
     const gx = Math.floor(lat * 100);
     const gy = Math.floor(lon * 100);
 
@@ -570,7 +644,7 @@
 
   // Search junctions, marker posts, and slips
   function searchLocations(query, limit = 12) {
-    const q = (query || "").trim().toUpperCase();
+    const q = (query || "").replace(/-/g, " ").trim().toUpperCase();
     if (!q) return [];
     const tokens = q.split(/\s+/).filter(Boolean);
     const out = [];
@@ -589,6 +663,30 @@
           snap: () => snapLocation(j[2], j[3]),
         });
       }
+    }
+
+    // 1b. Junction plot points ("M25 J5 roundabout", "M25 J5 CW entry slip")
+    const jMatches = [];
+    for (let i = 0; i < jpoints.length; i++) {
+      const p = jpoints[i];
+      const hay = (p[5] + " " + (p[9] || "") + " " + p[2] + (p[10] ? " " + p[10] + " SLIP" : "")).toUpperCase().replace(/-/g, " ").replace(/ANTI-CLOCKWISE/g, "ACW").replace(/CLOCKWISE/g, "CW");
+      const hay2 = hay.replace(/\bACW\b/g, "ANTI-CLOCKWISE").replace(/\bCW\b/g, "CLOCKWISE");
+      const words = (hay + " " + hay2).split(/\s+/);
+      if (tokens.every((t) => t.length === 1 ? words.includes(t) : (hay.includes(t) || hay2.includes(t)))) {
+        jMatches.push(p);
+      }
+    }
+    const kindName = { roundabout: "Roundabout", junction: "Junction", entry: "Entry slip", exit: "Exit slip" };
+    for (const p of jMatches) {
+      if (out.length >= limit + 8) break;
+      out.push({
+        kind: kindName[p[3]] || "Junction",
+        title: p[5] + (p[9] && !p[5].includes(p[9]) ? " · " + p[9] : ""),
+        lat: p[6],
+        lon: p[7],
+        zoom: 16,
+        snap: () => junctionPointSnap(p),
+      });
     }
 
     // 2. Marker posts (like "M25 P45/6A" or "P45/6A" or "P150")
@@ -648,6 +746,39 @@
     return out;
   }
 
+  let jpointLayer = null;
+  function drawJunctionPoints() {
+    if (!map) return;
+    if (!jpointLayer) jpointLayer = L.layerGroup().addTo(map);
+    jpointLayer.clearLayers();
+    const z = map.getZoom();
+    if (z < 14) return;
+    const bounds = map.getBounds();
+    for (let i = 0; i < jpoints.length; i++) {
+      const p = jpoints[i];
+      if (!bounds.contains([p[6], p[7]])) continue;
+      const centre = p[3] === "roundabout" || p[3] === "junction";
+      const m = L.circleMarker([p[6], p[7]], {
+        radius: z >= 16 ? 6 : 5,
+        color: centre ? "#7c3aed" : "#0369a1",
+        weight: 1.5,
+        fillColor: "#ffffff",
+        fillOpacity: 0.45,
+        opacity: 0.6,
+        interactive: true,
+        bubblingMouseEvents: false,
+        className: "jpoint-dot",
+      }).addTo(jpointLayer);
+      m.bindPopup("<b>" + escapeHtml(p[5]) + "</b>" + (p[9] ? "<br>" + escapeHtml(p[9]) : "") + "<br><span class='muted'>Junction plot point (OpenStreetMap)</span>");
+      m.on("click", (ev) => {
+        L.DomEvent.stopPropagation(ev);
+        if (relocatingId) { finishRelocate(junctionPointSnap(p)); return; }
+        if (pendingPlace) { placePendingSnap(junctionPointSnap(p)); return; }
+        m.openPopup();
+      });
+    }
+  }
+
   // Render map overlays (slips at zoom >= 12, marker posts at zoom >= 14)
   function updateOverlays() {
     if (!map) return;
@@ -670,6 +801,8 @@
         }).addTo(slipOverlayLayer);
       }
     }
+
+    drawJunctionPoints();
 
     postOverlayLayer.clearLayers();
     if (showPosts && z >= 14) {
@@ -821,7 +954,7 @@
     marker.bindPopup(html, { className: "post-popup", offset: [0, -2], closeButton: true, autoPan: true });
     marker.off("click", marker._openPopup, marker); // we open the popup ourselves so placement taps don't open it
     marker.on("mouseover", () => {
-      if (isTouchLike() || pendingPlace) return;
+      if (isTouchLike() || pendingPlace || relocatingId) return;
       marker.closePopup();
       marker.openTooltip();
     });
@@ -835,6 +968,10 @@
     marker.on("click", (ev) => {
       L.DomEvent.stopPropagation(ev);
       marker.closeTooltip();
+      if (relocatingId) {
+        finishRelocate(snapLocation(posts[idx][3], posts[idx][4]));
+        return;
+      }
       if (pendingPlace) {
         // In placement mode a tap on a post places the counter there (snapped), as a map tap would.
         placePendingAt(posts[idx][3], posts[idx][4]);
@@ -842,6 +979,24 @@
       }
       marker.openPopup();
     });
+  }
+
+  async function placePendingSnap(snapped) {
+    if (!pendingPlace) return;
+    const unit = {
+      id: uid("u"),
+      callSign: pendingPlace.callSign,
+      type: pendingPlace.type,
+      ...snapped,
+      isDemo: false,
+      updatedBy: getDeskName(),
+      updatedAt: Date.now(),
+    };
+    exitPlaceMode();
+    const ok = await tryStore("adding " + unit.callSign, () => store.add(unit));
+    if (!ok) return;
+    selectUnit(unit.id);
+    showToast("Placed " + unit.callSign + " at " + snapped.locationLabel);
   }
 
   async function placePendingAt(lat, lng) {
@@ -1170,6 +1325,41 @@
     if (u) renderDetailSheet(u);
   }
 
+  // ---------- Relocate: move an existing counter by tapping its new position ----------
+  let relocatingId = null;
+  function startRelocate(id) {
+    const u = units.find((x) => x.id === id);
+    if (!u) return;
+    exitPlaceMode();
+    relocatingId = id;
+    closeDetailSheet();
+    document.getElementById("place-banner-text").textContent =
+      "Tap new position, or Cancel";
+    document.getElementById("place-banner").classList.remove("hidden");
+  }
+  function cancelRelocate() {
+    if (!relocatingId) return;
+    relocatingId = null;
+    document.getElementById("place-banner").classList.add("hidden");
+  }
+  async function finishRelocate(snapped) {
+    const id = relocatingId;
+    if (!id) return;
+    const u = units.find((x) => x.id === id);
+    relocatingId = null;
+    document.getElementById("place-banner").classList.add("hidden");
+    if (!u) return;
+    // Same update path and fields as dragging a counter.
+    const ok = await tryStore("moving " + u.callSign, () => store.update(u.id, {
+      ...snapped,
+      updatedBy: getDeskName(),
+      updatedAt: Date.now(),
+    }));
+    if (ok) showToast(u.callSign + " moved to " + snapped.locationLabel);
+    selectUnit(u.id);
+    layoutCounters();
+  }
+
   function renderDetailSheet(u) {
     const t = TYPE_BY_ID[u.type] || UNIT_TYPES[0];
     document.getElementById("detail-icon").innerHTML = vehicleSvg(u.type);
@@ -1326,8 +1516,9 @@
 
   function enterPlaceMode(callSign, type) {
     pendingPlace = { callSign, type };
+    cancelRelocate();
     document.getElementById("place-banner-text").textContent =
-      "Tap map to place " + callSign + " (snaps to nearest post or slip)";
+      "Tap map to place " + callSign + " (snaps to nearest post, slip or junction point)";
     document.getElementById("place-banner").classList.remove("hidden");
     document.getElementById("add-overlay").classList.add("hidden");
     closeDetailSheet();
@@ -1589,7 +1780,10 @@
     });
 
     // Placement mode cancel
-    document.getElementById("place-cancel").addEventListener("click", exitPlaceMode);
+    document.getElementById("place-cancel").addEventListener("click", () => { exitPlaceMode(); cancelRelocate(); });
+    document.getElementById("detail-relocate").addEventListener("click", () => {
+      if (selectedUnitId) startRelocate(selectedUnitId);
+    });
 
     // Detail sheet actions
     document.getElementById("detail-close").addEventListener("click", closeDetailSheet);
@@ -1853,7 +2047,9 @@
     map.on("moveend zoomend", updateOverlays);
     map.on("moveend zoomend viewreset", () => layoutCounters());
     map.on("click", async (ev) => {
-      if (pendingPlace) {
+      if (relocatingId) {
+        await finishRelocate(snapLocation(ev.latlng.lat, ev.latlng.lng));
+      } else if (pendingPlace) {
         await placePendingAt(ev.latlng.lat, ev.latlng.lng);
       } else {
         closeDetailSheet();
@@ -1864,9 +2060,10 @@
 
     // 2. Load SE marker posts and slip roads
     try {
-      const [pResp, sResp] = await Promise.all([
+      const [pResp, sResp, jResp] = await Promise.all([
         fetch("data/posts.json"),
         fetch("data/slips.json"),
+        fetch("data/junction_points.json").catch(() => null),
       ]);
       const pData = await pResp.json();
       const sData = await sResp.json();
@@ -1875,7 +2072,12 @@
       posts = pData.p || [];
       junctions = pData.j || [];
       slips = sData.s || [];
+      try {
+        const jData = jResp && jResp.ok ? await jResp.json() : null;
+        jpoints = (jData && jData.p) || [];
+      } catch (e) { jpoints = []; }
       buildSpatialGrids();
+      buildJunctionGrid();
       updateOverlays();
     } catch (e) {
       console.error("Failed to load road datasets:", e);

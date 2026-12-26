@@ -1,4 +1,4 @@
-const CACHE_NAME = "nh-se-plotting-v10";
+const CACHE_NAME = "nh-se-plotting-v11";
 const ASSETS = [
   "./",
   "./index.html",
@@ -9,6 +9,7 @@ const ASSETS = [
   "./app.js",
   "./data/posts.json",
   "./data/slips.json",
+  "./data/junction_points.json",
 ];
 
 self.addEventListener("install", (event) => {

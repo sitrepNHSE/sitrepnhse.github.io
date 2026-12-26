@@ -117,7 +117,7 @@ li.idvopen{scroll-margin-top:8px}
 .inc-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .inc-row>*{flex:1}
 .inc-primary{background:#1d5fb5!important}
-#incPanel{position:absolute;left:8px;bottom:64px;z-index:1100;width:min(340px,calc(100% - 76px));max-height:52vh;overflow:auto;background:rgba(15,24,34,.96);border:1px solid #3a5a80;border-radius:10px;padding:8px;display:none;flex-direction:column;gap:6px;color:#e8eef5}
+#incPanel{position:absolute;left:8px;bottom:64px;z-index:1100;width:min(420px,calc(100% - 16px));max-height:52vh;overflow:auto;background:rgba(15,24,34,.96);border:1px solid #3a5a80;border-radius:10px;padding:8px;display:none;flex-direction:column;gap:6px;color:#e8eef5}
 #incPanel.open{display:flex}
 #incPanel .mbtn,#incPanel a.mbtn{min-height:42px;flex:0 0 auto;display:inline-flex;align-items:center;text-decoration:none}
 .inc-head{display:flex;gap:6px;align-items:center}.inc-head span{flex:1;font-size:12px;color:#b7c5d3;overflow:hidden;text-overflow:ellipsis}
@@ -133,7 +133,12 @@ li.idvopen{scroll-margin-top:8px}
 .inc-locres{display:flex;flex-direction:column;border:1px solid #3a5a80;border-radius:8px;overflow:hidden;margin-top:4px}
 .inc-locitem{display:flex;justify-content:space-between;gap:8px;align-items:center;min-height:42px;padding:4px 10px;background:#0b1118;color:#e8eef5;border:0;border-bottom:1px solid #24384d;font:inherit;font-size:13px;text-align:left;cursor:pointer}
 .inc-locitem small{color:#9fb3c8;white-space:nowrap}
-.inc-item{flex-wrap:wrap}.inc-txt{flex:1 1 120px;min-width:0}
+.inc-item{flex-wrap:nowrap}.inc-txt{flex:1 1 auto;min-width:0}
+.inc-item .mbtn{white-space:nowrap;padding:0 9px;font-size:13px;min-height:42px}
+.inc-item .inc-txt small,.inc-item .inc-txt b{white-space:nowrap}
+.inc-item .inc-txt small{display:block;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:360px){.inc-item .mbtn{padding:0 6px;font-size:12px}}
+.inc-reloc span{white-space:nowrap}
 .jpoint-dot{cursor:pointer}
 .inc-ctr{display:inline-flex;align-items:center;gap:4px;background:#0b1118;color:#fff;border:2px solid #facc15;border-radius:6px;padding:1px 6px;font:700 12px/20px sans-serif;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.6)}
 .inc-ctr span{width:8px;height:8px;border-radius:50%}
@@ -916,10 +921,80 @@ let SE_DIVIDX=null;
 
 // ---------- drawing ----------
 function clearGroups(){Object.values(groups).forEach(g=>g.clearLayers())}
+// NH slip road closures (kind "slip", including "(from signs)"): put the marker on the matching
+// entry/exit slip plot point for that junction and direction when the text says exit or entry and a match is found.
+// Display position only; the data and counts are unchanged.
+let SLIPJ=null,SLIPJ_P=null;
+function loadSlipJ(){
+ if(SLIPJ_P)return SLIPJ_P;
+ SLIPJ_P=fetch('../incident-map/data/junction_points.json').then(r=>r.ok?r.json():null).then(d=>{SLIPJ=(d&&d.p)||[];if(SLIPJ.length&&SE)drawData()}).catch(()=>{SLIPJ=[]});
+ return SLIPJ_P;
+}
+loadSlipJ();
+function slipDist(a,b,c,d){const dy=(c-a)*111320,dx=(d-b)*111320*Math.cos((a+c)*Math.PI/360);return Math.hypot(dx,dy)}
+function slipDir(t){
+ t=String(t||'').toLowerCase();
+ if(/anti-?clockwise/.test(t))return 'ACW';
+ if(/clockwise/.test(t))return 'CW';
+ const m=t.match(/\b(north|south|east|west)bound\b/);
+ return m?m[1]+'bound':'';
+}
+function slipNorm(t){return String(t||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()}
+function slipClosurePoint(o){
+ if(!SLIPJ||!SLIPJ.length||!o||o.full||o.kind!=='slip'||o.src==='TomTom'||o.lat==null)return null;
+ const desc=String(o.desc||''), loc=String(o.location||''), sign=String(o.sign_text||'');
+ const txt=(desc+' '+loc+' '+sign).toLowerCase();
+ // Only slip road closures: the description (or the sign text) must say slip, and must not be a carriageway/link/roundabout closure.
+ const saysSlip=/\bslip\b/.test(desc.toLowerCase())||!desc.trim()||/\bslip\b/.test(sign.toLowerCase());
+ if(!saysSlip)return null;
+ if(/\blanes?\b/.test(desc.toLowerCase())&&!/\bslip road closure\b/.test(desc.toLowerCase()))return null;
+ if(/\b(carriageway|link road|roundabout|tunnel|quadrant)\b/.test(desc.toLowerCase())&&!/\bslip\b/.test(desc.toLowerCase()))return null;
+ let typ=null;
+ const src1=(/\bslip\b/.test(desc.toLowerCase())?desc:txt).toLowerCase();
+ const dExit=/\bexits?\b/.test(src1), dEntry=/\b(entry|entrance)\b/.test(src1);
+ if(dExit!==dEntry)typ=dExit?'exit':'entry';
+ else{
+  const lExit=/\bexits?\b/.test(loc.toLowerCase()), lEntry=/\baccess\b/.test(loc.toLowerCase());
+  if(lExit!==lEntry)typ=lExit?'exit':'entry';
+ }
+ if(!typ)return null;
+ const road=String(o.road||'').toUpperCase();
+ // Direction: the description first, then the direction field, then the location text.
+ const dir=slipDir(desc)||slipDir(o.direction)||slipDir(loc);
+ const jsrc=(desc+' '+loc).toUpperCase();
+ const jall=[...jsrc.matchAll(/\bJ(?:CT|UNCTION)?\s*(\d+\s*[A-Z]?)\b/g)].map(m=>'J'+m[1].replace(/\s+/g,''));
+ const juniq=[...new Set(jall)];
+ if(juniq.length>1)return null; // e.g. "Jct 10 to Jct 10a": not a single slip
+ const jn=juniq[0]||'';
+ // Junction name from the description, e.g. "A2 eastbound Pepperhill entry slip road closure"
+ let nm='';
+ const mm=desc.match(/\b(?:north|south|east|west)bound\s+(.+?)\s+(?:entry|exit|entrance)\s+slip/i)||desc.match(/^(.+?)\s+(?:entry|exit|entrance)\s+slip/i);
+ if(mm)nm=slipNorm(mm[1].replace(/\b(interchange|junction|roundabout)\b/ig,''));
+ if(/^(jct|j)\s*\d/i.test(nm)||/^\d/.test(nm))nm='';
+ const roads=r=>String(r).toUpperCase()===road||(road==='A282'&&String(r).toUpperCase()==='M25')||(road==='M25'&&String(r).toUpperCase()==='A282');
+ let best=null,bd=1200;
+ for(const p of SLIPJ){
+  if(p[3]!==typ||!roads(p[0]))continue;
+  const d=slipDist(o.lat,o.lon,p[6],p[7]);
+  if(d>2500)continue;
+  if(dir&&p[4]&&p[4]!==dir)continue;
+  if(dir&&!p[4]&&d>400)continue;
+  if(jn){
+   if(p[1]!==jn)continue;
+  }else if(nm){
+   const lab=slipNorm(String(p[2]||'')+' '+String(p[9]||''));
+   // Same junction under another name (e.g. "Westerham" = Chipstead, "Ebbsfleet" = Spring Head): accept only if very close.
+   if(!lab.includes(nm)&&d>160)continue;
+  }else if(d>500)continue;
+  if(d<bd){bd=d;best=p}
+ }
+ return best;
+}
 function addPoint(layer,o,src,opts){
  if(o.lat==null||o.lon==null)return false;
  const unpl=src==='lane'&&o.planned===false; // NH closures only; TomTom incidents keep their normal marker
- const m=L.marker([o.lat,o.lon],{icon:ptIcon(o,30,unpl),keyboard:true,title:(o.road||'')+' '+(o.location||'')});
+ const sp=src==='lane'?slipClosurePoint(o):null;
+ const m=L.marker(sp?[sp[6],sp[7]]:[o.lat,o.lon],{icon:ptIcon(o,30,unpl),keyboard:true,title:(o.road||'')+' '+(o.location||'')});
  m.on('click',()=>{if(opts&&opts.nat){loadNationalDivs().catch(()=>{})}else useSEDivs();showDetails(o,src,opts)});
  groups[layer].addLayer(m);return true;
 }
@@ -1342,12 +1417,13 @@ async function placeAt(snap){
  document.getElementById('incNew').value='';
 }
 function locSearch(q){
- q=(q||'').trim().toUpperCase();if(!q)return [];
+ q=(q||'').replace(/-/g,' ').trim().toUpperCase();if(!q)return [];
  const toks=q.split(/\s+/).filter(Boolean),out=[];
  for(const p of (JPTS||[])){
-  const hay=(p[5]+' '+(p[9]||'')).toUpperCase();
+  const hay=(p[5]+' '+(p[9]||'')+' '+p[2]+(p[10]?' '+p[10]+' SLIP':'')).toUpperCase().replace(/-/g,' ');
   const hay2=hay.replace(/\bCW\b/g,'CLOCKWISE').replace(/\bACW\b/g,'ANTI-CLOCKWISE');
-  if(toks.every(t=>hay.includes(t)||hay2.includes(t)))out.push({kind:p[3]==='entry'?'Entry slip':p[3]==='exit'?'Exit slip':p[3]==='roundabout'?'Roundabout':'Junction',title:p[5]+(p[9]&&!p[5].includes(p[9])?' · '+p[9]:''),lat:p[6],lon:p[7],snap:()=>jSnap(p)});
+  const words=(hay+' '+hay2).split(/\s+/);
+  if(toks.every(t=>t.length===1?words.includes(t):(hay.includes(t)||hay2.includes(t))))out.push({kind:p[3]==='entry'?'Entry slip':p[3]==='exit'?'Exit slip':p[3]==='roundabout'?'Roundabout':'Junction',title:p[5]+(p[9]&&!p[5].includes(p[9])?' · '+p[9]:''),lat:p[6],lon:p[7],snap:()=>jSnap(p)});
   if(out.length>=8)break;
  }
  let n=0;
