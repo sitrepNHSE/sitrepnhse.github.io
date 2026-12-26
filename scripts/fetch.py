@@ -402,6 +402,24 @@ def _road_axis(road, lat0, lon0, direction, cams):
     return ux, uy
 
 
+
+def step_cameras(steps_file, anchors):
+    """Andrew 26 Dec 2026: cameras reachable by stepping up to 4 upstream/downstream from an anchor camera
+    (cam_steps.json chains), so the placeholder check also covers the step-through camera view."""
+    try:
+        steps = json.load(open(steps_file))
+    except Exception:
+        return set()
+    out = set()
+    for a in anchors:
+        st = steps.get(a)
+        if not st:
+            continue
+        for side in st:
+            for cid, _km in side[:5]:
+                out.add(cid)
+    return out
+
 def camera_shortlist(body, cams, n, skip=frozenset()):
     """For each map-linked row, the n nearest cameras it could be linked to (same road within 3 km, or any
     in-scope road within 1.5 km), plus the top upstream and downstream cameras on the same road within 10 km.
@@ -478,6 +496,8 @@ def cameras_blank_part(body, old_data, dead, now):
         cams = json.load(open(os.path.join(os.path.dirname(OUT), "cameras.json")))["cameras"]
         ids = {c[0] for c in cams}
         cands = camera_shortlist(body, cams, BLANK_SHORTLIST, set(dead or []))
+        cands |= step_cameras(os.path.join(os.path.dirname(OUT), "cam_steps.json"), set(cands))
+        cands -= set(dead or [])
         due = []
         for cid in sorted(cands):
             t = checked.get(cid)

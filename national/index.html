@@ -234,6 +234,21 @@ details.upc>summary{min-height:42px;display:flex;align-items:center;margin:0;col
 .regnav a{display:inline-flex;align-items:center;min-height:42px;padding:0 10px;border:1px solid #26384d;border-radius:8px;background:#15212f;color:#9cc6ff;text-decoration:none;font-size:12.5px;font-weight:600}
 .warn{background:#3a2f12;color:#ffe7a3;border-radius:8px;padding:7px 10px;font-size:13px;margin:8px 0}
 
+
+#camstep{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:9999;display:flex;align-items:center;justify-content:center;padding:8px}
+.cs-panel{background:#0f1822;border:2px solid #3a5a80;border-radius:12px;width:min(720px,100%);max-height:96vh;overflow:auto;padding:10px 12px 12px;color:#e6edf3;box-sizing:border-box}
+.cs-top{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.cs-title{flex:1;font-weight:800;font-size:16px;line-height:1.25}
+.cs-close{min-width:42px;min-height:42px;border-radius:8px;border:1px solid #3a5a80;background:#15212f;color:#e6edf3;font-size:18px;cursor:pointer}
+.cs-imgw{background:#000;border-radius:8px;overflow:hidden;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center}
+.cs-img{width:100%;height:100%;object-fit:contain;display:block}
+.cs-cap{margin-top:6px;font-size:15px;font-weight:700;color:#fff}
+.cs-strip{margin-top:4px}
+.cs-dot{cursor:pointer}
+.cs-nav{display:flex;gap:8px;margin-top:6px}
+.cs-btn{flex:1;min-height:46px;border-radius:9px;border:1px solid #3a5a80;background:#1a2a3d;color:#dbeafe;font:inherit;font-size:16px;font-weight:800;cursor:pointer}
+.cs-btn:disabled{opacity:.35;cursor:default}
+.cs-ext{display:inline-flex;align-items:center;min-height:42px;margin-top:4px;color:#7fb3ff;font-size:14px}
 </style></head>
 <body><!-- Traffic sign images: Crown copyright, Open Government Licence, via Wikimedia Commons. -->
 <div class="wrap">
@@ -366,6 +381,7 @@ function camBtn(t,kind,shortLab,fullLab){
  a.addEventListener('click',e=>e.stopPropagation());
  return a}
 function camLink(li,o){
+ li._camRow=o;
  const r=rowCams(o);if(!r)return;
  const bar=el('div','cambar');
  bar.classList.add('cam5');
@@ -401,6 +417,7 @@ function shortDir(d){
  if(s.includes('west'))return 'WB';
  return ''}
 function addCamThumb(li,o){
+ li._camRow=o;
  const r=rowCams(o);if(!r)return false;
  const c=r.near[1],a=li.querySelector(':scope > a.tt');if(!a)return false;
  const row=el('div','camrow');
@@ -894,5 +911,181 @@ function renderNational(D){
  try{extIconPass(document.body)}catch(e){}
  try{divRestoreOpen()}catch(e){}
 }
-Promise.all([fetch('data.json?'+Date.now()).then(r=>r.json()),fetch('cameras.json').then(r=>r.ok?r.json():null).catch(()=>null),fetch('diversions_index.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null)]).then(([D,K,DV])=>{DIVIDX=Array.isArray(DV)?DV.map(e=>{const c=v=>{const js=divJ(v);if(js.length===1)return js[0].toUpperCase();const m=/^\s*(\d+\s*[A-Za-z]?)\s*$/.exec(v||'');return m?'J'+m[1].replace(/\s+/g,''):v};return Object.assign({},e,{from:c(e.from),to:c(e.to)})}):null;if(K&&K.cameras){CAMS=K.cameras;CAMDEAD=new Set(Array.isArray(D.cameras_dead)?D.cameras_dead:(K.dead_fallback||[]))}renderNational(D)}).catch(e=>{$('upd').textContent='Could not load data.json ('+e+')'});
+Promise.all([fetch('data.json?'+Date.now()).then(r=>r.json()),fetch('cameras.json').then(r=>r.ok?r.json():null).catch(()=>null),fetch('diversions_index.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null),fetch('cam_steps.json').then(r=>r.ok?r.json():null).catch(()=>null)]).then(([D,K,DV,CS_])=>{CAMSTEPS=CS_;DIVIDX=Array.isArray(DV)?DV.map(e=>{const c=v=>{const js=divJ(v);if(js.length===1)return js[0].toUpperCase();const m=/^\s*(\d+\s*[A-Za-z]?)\s*$/.exec(v||'');return m?'J'+m[1].replace(/\s+/g,''):v};return Object.assign({},e,{from:c(e.from),to:c(e.to)})}):null;if(K&&K.cameras){CAMS=K.cameras;CAMDEAD=new Set(Array.isArray(D.cameras_dead)?D.cameras_dead:(K.dead_fallback||[]))}renderNational(D)}).catch(e=>{$('upd').textContent='Could not load data.json ('+e+')'});
+// Andrew 26 Dec 2026: step-through camera view. From a card's camera icon, step up to 4 cameras upstream and downstream
+// along the same carriageway (chains precomputed from OSM road geometry in cam_steps.json), with a road strip.
+let CAMSTEPS=null;
+const CAMSTEP_MAX=4;
+const CAM_IMG='https://public.highwaystrafficcameras.co.uk/cctvpublicaccess/images/';
+const CAM_PAGE='https://public.highwaystrafficcameras.co.uk/cctvpublicaccess/html/';
+function csCamById(id){return CAMS?CAMS.find(c=>c[0]===id):null}
+function csKnownDir(d){d=(d||'').toLowerCase();return /(north|south|east|west)bound|clockwise/.test(d)}
+function csAnchor(o){
+ const r=rowCams(o); if(!r) return null;
+ let c0=r.near[1];
+ const roads=new Set((o.roads&&o.roads.length?o.roads:[o.road]).filter(Boolean));
+ if(csKnownDir(o.direction)){
+  const want=(o.direction||'').toLowerCase();
+  const live=CAMS.filter(c=>!CAMDEAD.has(c[0])&&roads.has(c[1])&&(c[3]||'').toLowerCase()===want).map(c=>[camKm(o.lat,o.lon,c[4],c[5]),c]).sort((a,b)=>a[0]-b[0]);
+  if(live.length&&live[0][0]<=3&&live[0][0]<=r.near[0]+1.5) c0=live[0][1];
+ }
+ return c0;
+}
+function csSeq(o){
+ // returns {list:[{id,pos,km}], anchor, known, leftLab, rightLab, flowRight}
+ const anchor=csAnchor(o); if(!anchor) return null;
+ const st=CAMSTEPS&&CAMSTEPS[anchor[0]];
+ const ok=id=>!CAMDEAD.has(id)&&csCamById(id);
+ const ups=[],dns=[];
+ if(st){
+  for(const [id,km] of st[0]){ if(ups.length>=CAMSTEP_MAX) break; if(ok(id)) ups.push([id,km]); }
+  for(const [id,km] of st[1]){ if(dns.length>=CAMSTEP_MAX) break; if(ok(id)) dns.push([id,km]); }
+ }
+ const list=[];
+ ups.slice().reverse().forEach(([id,km])=>list.push({id,km,side:'up'}));
+ list.push({id:anchor[0],km:0,side:'anchor'});
+ dns.forEach(([id,km])=>list.push({id,km,side:'dn'}));
+ const known=csKnownDir(o.direction)||csKnownDir(anchor[3]);
+ // direction of travel along the chain: downstream camera relative to anchor
+ let leftLab,rightLab;
+ if(known){leftLab='◀ Upstream';rightLab='Downstream ▶'}
+ else{
+  const ref=dns.length?csCamById(dns[0][0]):null, ref2=ups.length?csCamById(ups[0][0]):null;
+  let dx=0,dy=0;
+  if(ref){dx=ref[5]-anchor[5];dy=ref[4]-anchor[4]} else if(ref2){dx=anchor[5]-ref2[5];dy=anchor[4]-ref2[4]}
+  let fwd;
+  if(anchor[1]==='M25'||anchor[1]==='M60'){fwd='CW'}
+  else if(Math.abs(dx)>=Math.abs(dy)) fwd=dx>=0?'East':'West'; else fwd=dy>=0?'North':'South';
+  const opp={CW:'ACW',ACW:'CW',East:'West',West:'East',North:'South',South:'North'};
+  // left button goes upstream side (st[0]); label it with the direction you move
+  rightLab=fwd+' ▶'; leftLab='◀ '+opp[fwd];
+ }
+ return {list,anchor,known,leftLab,rightLab};
+}
+function csDistTxt(km){return km<1?Math.round(km*1000)+' m':km.toFixed(1)+' km'}
+function csItemLabel(o,it,seq){
+ const c=csCamById(it.id); const where=[c[1],c[2]].filter(Boolean).join(' ');
+ if(it.side==='anchor') return 'Nearest camera · '+where;
+ let rel;
+ if(seq.known) rel=it.side==='up'?'upstream':'downstream';
+ else rel='away';
+ return csDistTxt(it.km)+' '+rel+' · '+where;
+}
+let CS=null;
+function csClose(){const v=document.getElementById('camstep');if(v)v.remove();document.body.style.overflow='';CS=null}
+function csOpen(o,li,startId){
+ const seq=csSeq(o); if(!seq) return false;
+ csClose();
+ let idx=seq.list.findIndex(x=>x.id===startId); if(idx<0) idx=seq.list.findIndex(x=>x.side==='anchor');
+ CS={o,li,seq,idx,lastDir:1};
+ const v=el('div');v.id='camstep';v.setAttribute('role','dialog');v.setAttribute('aria-modal','true');v.setAttribute('aria-label','Camera view');
+ const p=el('div','cs-panel');
+ const top=el('div','cs-top');
+ const h=el('div','cs-title');top.appendChild(h);
+ const x=el('button','cs-close','✕');x.type='button';x.setAttribute('aria-label','Close camera view');x.addEventListener('click',csClose);top.appendChild(x);
+ p.appendChild(top);
+ const imgw=el('div','cs-imgw');const img=document.createElement('img');img.className='cs-img';img.alt='Traffic camera';imgw.appendChild(img);p.appendChild(imgw);
+ const cap=el('div','cs-cap');p.appendChild(cap);
+ const strip=el('div','cs-strip');p.appendChild(strip);
+ const nav=el('div','cs-nav');
+ const b1=el('button','cs-btn cs-prev',seq.leftLab);b1.type='button';
+ const b2=el('button','cs-btn cs-next',seq.rightLab);b2.type='button';
+ b1.addEventListener('click',()=>csMove(-1));b2.addEventListener('click',()=>csMove(1));
+ nav.appendChild(b1);nav.appendChild(b2);p.appendChild(nav);
+ const ext=el('a','cs-ext','Open camera page');ext.target='_blank';ext.rel='noopener noreferrer';p.appendChild(ext);
+ v.appendChild(p);
+ v.addEventListener('click',e=>{if(e.target===v)csClose()});
+ document.body.appendChild(v);document.body.style.overflow='hidden';
+ document.addEventListener('keydown',csKey);
+ csShow();
+ return true;
+}
+function csKey(e){if(!CS)return;if(e.key==='Escape')csClose();else if(e.key==='ArrowLeft')csMove(-1);else if(e.key==='ArrowRight')csMove(1)}
+function csMove(d){
+ if(!CS)return; const n=CS.idx+d; if(n<0||n>=CS.seq.list.length)return;
+ CS.idx=n;CS.lastDir=d;csShow();
+}
+function csShow(){
+ const v=document.getElementById('camstep'); if(!v||!CS)return;
+ const {seq,o,li}=CS; const it=seq.list[CS.idx]; const c=csCamById(it.id);
+ v.querySelector('.cs-title').textContent=[c[1],c[2],c[3]].filter(Boolean).join(' · ');
+ const img=v.querySelector('.cs-img');
+ img.onerror=()=>{ // image failed: skip to the next camera in the direction of travel through the list
+  const bad=CS.idx; seq.list.splice(bad,1);
+  if(!seq.list.length){csClose();return}
+  CS.idx=Math.max(0,Math.min(seq.list.length-1, CS.lastDir<0?bad-1:bad));
+  csShow();
+ };
+ img.src=CAM_IMG+it.id+'.jpg?t='+Date.now();
+ v.querySelector('.cs-cap').textContent=csItemLabel(o,it,seq);
+ const ext=v.querySelector('.cs-ext');ext.href=CAM_PAGE+it.id+'.html';
+ v.querySelector('.cs-prev').disabled=CS.idx===0;
+ v.querySelector('.cs-next').disabled=CS.idx===seq.list.length-1;
+ csDrawStrip(v.querySelector('.cs-strip'));
+}
+function csDrawStrip(box){
+ const {seq,o,li}=CS; box.innerHTML='';
+ const W=Math.max(260,box.clientWidth||340),H=92,pad=26,y=46;
+ const kms=seq.list.map(it=>it.side==='up'?-it.km:it.km);
+ // incident position relative to anchor: signed along-road offset from straight-line distance (small)
+ let inc=0;
+ const a=seq.anchor;
+ if(o.lat!=null){inc=0}
+ let lo=Math.min(-0.3,...kms,inc),hi=Math.max(0.3,...kms,inc);
+ const span=(hi-lo)*1.08; const mid=(hi+lo)/2; lo=mid-span/2; hi=mid+span/2;
+ const X=k=>pad+(k-lo)/(hi-lo)*(W-2*pad);
+ const NS='http://www.w3.org/2000/svg';
+ const svg=document.createElementNS(NS,'svg');svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.setAttribute('width','100%');svg.setAttribute('height',H);svg.setAttribute('role','img');
+ svg.setAttribute('aria-label','Position of this camera relative to the incident');
+ const mk=(t,at)=>{const e=document.createElementNS(NS,t);for(const k in at)e.setAttribute(k,at[k]);return e};
+ svg.appendChild(mk('line',{x1:pad-12,y1:y,x2:W-pad+12,y2:y,stroke:'#5b6b7d','stroke-width':8,'stroke-linecap':'round'}));
+ // traffic flow arrow: downstream is to the right
+ const ax=W-pad+2;
+ svg.appendChild(mk('path',{d:'M'+(ax-14)+' '+(y-16)+' H'+(ax+4)+' l-5 -5 m5 5 l-5 5',stroke:'#ffd24a','stroke-width':2.5,fill:'none','stroke-linecap':'round'}));
+ const fl=mk('text',{x:ax-18,y:y-12,'text-anchor':'end',fill:'#ffd24a','font-size':11,'font-weight':700});fl.textContent='Traffic flow';svg.appendChild(fl);
+ // junction ticks where a camera location names a single junction
+ const seenJ=new Set();
+ seq.list.forEach((it,i)=>{
+  const c=csCamById(it.id); const m=/^\s*(J\d+\s*[A-Z]?)\s*$/i.exec(c[2]||'');
+  if(!m)return; const jn=m[1].replace(/\s+/g,'').toUpperCase(); if(seenJ.has(jn))return; seenJ.add(jn);
+  const x=X(kms[i]);
+  svg.appendChild(mk('line',{x1:x,y1:y-12,x2:x,y2:y+12,stroke:'#c9d6e2','stroke-width':1.5,'stroke-dasharray':'2 2'}));
+  const t=mk('text',{x:x,y:y+26,'text-anchor':'middle',fill:'#c9d6e2','font-size':11});t.textContent=jn;svg.appendChild(t);
+ });
+ // incident marker: card icon
+ const ix=X(inc);
+ const icon=li&&li.querySelector('.ticon');
+ if(icon){
+  const fo=mk('foreignObject',{x:ix-13,y:y-34,width:26,height:26});
+  const d=document.createElement('div');d.setAttribute('xmlns','http://www.w3.org/1999/xhtml');d.style.cssText='width:26px;height:26px;display:flex;align-items:center;justify-content:center';
+  const cl=icon.cloneNode(true);cl.style.cssText='float:none;margin:0;width:26px;height:26px';cl.querySelectorAll('img,svg').forEach(n=>{n.setAttribute('width',26);n.setAttribute('height',26);n.style.cssText='width:26px;height:26px'});
+  d.appendChild(cl);fo.appendChild(d);svg.appendChild(fo);
+ } else {
+  svg.appendChild(mk('path',{d:'M'+ix+' '+(y-32)+' l11 20 h-22 z',fill:'#e53935',stroke:'#fff','stroke-width':1.5}));
+ }
+ svg.appendChild(mk('line',{x1:ix,y1:y-8,x2:ix,y2:y+8,stroke:'#ff5252','stroke-width':3}));
+ // camera dots
+ seq.list.forEach((it,i)=>{
+  const x=X(kms[i]); const cur=i===CS.idx;
+  const g=mk('g',{class:'cs-dot','data-i':i,tabindex:0,role:'button'});
+  g.setAttribute('aria-label','Show camera '+(i+1)+' of '+seq.list.length);
+  g.appendChild(mk('circle',{cx:x,cy:y,r:21,fill:'transparent'}));
+  if(cur)g.appendChild(mk('circle',{cx:x,cy:y,r:12,fill:'none',stroke:'#ffb000','stroke-width':3}));
+  g.appendChild(mk('circle',{cx:x,cy:y,r:cur?7:5.5,fill:cur?'#ffb000':'#7fb3ff',stroke:'#0b0f14','stroke-width':1.5}));
+  g.addEventListener('click',()=>{CS.lastDir=i>CS.idx?1:-1;CS.idx=i;csShow()});
+  svg.appendChild(g);
+ });
+ const l=mk('text',{x:pad-14,y:H-4,fill:'#9fb0c0','font-size':11});l.textContent=seq.known?'◀ upstream':'◀';svg.appendChild(l);
+ const r=mk('text',{x:W-pad+14,y:H-4,'text-anchor':'end',fill:'#9fb0c0','font-size':11});r.textContent=seq.known?'downstream ▶':'▶';svg.appendChild(r);
+ box.appendChild(svg);
+}
+document.addEventListener('click',e=>{
+ const a=e.target.closest&&e.target.closest('a.cambtn, a.camthumb-btn');
+ if(!a||!CAMS)return;
+ const li=a.closest('li'); if(!li||!li._camRow)return;
+ const m=/html\/(\d+)\.html/.exec(a.getAttribute('href')||''); if(!m)return;
+ if(e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+ if(csOpen(li._camRow,li,m[1])){e.preventDefault();e.stopPropagation()}
+},true);
+
 </script></body></html>

@@ -168,6 +168,8 @@ def cameras_blank_national(prev_check, body, dead, ids, now):
         cams = json.load(open(CAMS))["cameras"]
         items = list(body.get("closures") or []) + list(body.get("upcoming") or [])
         cands = fetch.camera_shortlist({"lanes": items}, cams, fetch.BLANK_SHORTLIST, set(dead or []))
+        cands |= fetch.step_cameras(os.path.join(OUT_DIR, "cam_steps.json"), set(cands))
+        cands -= set(dead or [])
         due = []
         for cid in sorted(cands):
             t = checked.get(cid)
