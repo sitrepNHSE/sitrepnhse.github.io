@@ -876,6 +876,9 @@ function divMatch0(x){
   fb.sort((a,b)=>b.kind-a.kind||b.order-a.order||a.span-b.span||b.sc-a.sc||((a.dist==null?99:a.dist)-(b.dist==null?99:b.dist))||(a.e.no-b.e.no));
  }
  if(fb.length){DIV_NEAREST=true;return fb[0].e}
+ // No junction numbers (e.g. A249 'Iwade to Queenborough'): fall back to the nearest same-road route within 3 km
+ const near=scored.filter(s=>s.dist!=null&&s.dist<=3&&!(dl&&s.edl&&s.edl!==dl)&&!/\blink\b/i.test(s.e.desc||''));
+ if(near.length){near.sort((a,b)=>a.dist-b.dist||(a.e.no-b.e.no));DIV_NEAREST=true;return near[0].e}
  return null;
 }
 function divHrefFor(x){
