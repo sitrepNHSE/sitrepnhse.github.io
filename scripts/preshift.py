@@ -808,7 +808,7 @@ def airports_part(now, old):
 def dartford_part(nh, signs, speed, tomtom):
     near = re.compile(r"DARTFORD|A282|\bJ\s*(1[AB]|2)\b|JUNCTION\s*(1[AB]|2)\b", re.I)
     cl = [{"kind": c["kind"], "full": c["full"], "planned": c["planned"], "road": c["road"], "direction": c["direction"], "location": c["location"][:160],
-           "lanes": c["lanes"], "start": c["start"], "end": c["end"]}
+           "lanes": c["lanes"], "start": c["start"], "end": c["end"], **{k: c[k] for k in ("from_signs", "sign_text", "slip_from_signs") if k in c}}
           for c in nh if c["road"] == "A282" or (c["road"] == "M25" and near.search(c["location"])) or re.search("DARTFORD", c["location"], re.I)]
     sg = [{"road": s["road"], "direction": s["direction"], "location": s["location"], "lines": s["lines"], "sig": s["sig"]}
           for s in signs if s["road"] == "A282" or "DARTFORD" in s["location"].upper() or (s["road"] == "M25" and near.search(s["location"]))]

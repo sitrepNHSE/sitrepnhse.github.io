@@ -779,12 +779,13 @@ function detailRows(o,src){
  add('Planned or unplanned',o.planned?'planned':'unplanned');
  add('Start',ukt(o.start));add(o.planned?'Planned end':(o.end?'End':''),ukt(o.end));
  add('Cause',o.reason);add('Lanes affected',o.lanes);add('Marker posts',o.mp);add('Description',o.desc&&o.desc!==o.location?o.desc:'');
+ if(o.from_signs){add('Set by','roadside signs/signals');add('Sign reads',o.sign_text)}
  add('Region',o.region);add('Source','National Highways – Road and Lane Closures');return R;
 }
 function showDetails(o,src,opts){
  opts=opts||{};
  sheet.innerHTML='';
- const kind=src==='sign'?(o.journey?'Journey-time sign':'Sign set'):src==='tt'?'TomTom incident':(o.full||o.kind==='full'?(o.kind==='slip'?'Slip road closed':'Full closure'):o.kind==='shoulder'?'Hard shoulder closed':'Lane closure');
+ const kind=src==='sign'?(o.journey?'Journey-time sign':'Sign set'):src==='tt'?'TomTom incident':(o.full||o.kind==='full'?(o.kind==='slip'?'Slip road closed':'Full closure'):o.kind==='shoulder'?'Hard shoulder closed':o.kind==='slip'?'Slip road closed':'Lane closure')+(src!=='sign'&&o.from_signs?' (from signs)':'');
  const cls=src==='sign'?'sign':(o.full||o.kind==='full'||o.kind==='slip'?'':'lane');
  sheetHead((o.road||'')+(o.direction?' '+o.direction:''),kind,(opts.nat?'nat ':'')+cls);
  if(src!=='sign'&&o.location)sheet.appendChild(el('div',null,o.location));
@@ -799,7 +800,7 @@ function showDetails(o,src,opts){
   acts.appendChild(b);
  }
  const holder=el('div');
- const isFull=src!=='sign'&&(o.full||o.kind==='full'||o.kind==='slip');
+ const isFull=src!=='sign'&&(o.full||o.kind==='full'||o.kind==='slip')&&!o.slip_from_signs;
  if(isFull){
   const openDiv=()=>{
    const mi=divMatchInfo(o);
@@ -850,7 +851,7 @@ function drawData(){
  const D=SE||{};
  let nf=0,nl=0;
  (D.lanes||[]).forEach(x=>{
-  const full=x.full||x.kind==='full'||x.kind==='slip';
+  const full=(x.full||x.kind==='full'||x.kind==='slip')&&!x.slip_from_signs;
   if(x.src==='TomTom'){if(addPoint('tt',x,'tt')){} ;return}
   if(full){if(addPoint('full',x,'lane'))nf++}else{if(addPoint('lane',x,'lane'))nl++}
  });

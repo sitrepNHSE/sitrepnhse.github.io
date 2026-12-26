@@ -532,6 +532,7 @@ function infoRows(o,src){
   add('Cause',o.reason);add('Road',o.road);add('Direction / carriageway',o.direction);
   add('Lanes affected',o.lanes);add('Location',o.location+(o.more?' (+'+o.more+' more)':''));
   add('Marker posts',o.mp);add('Description',o.desc&&o.desc!==o.location?o.desc:'');
+  if(o.from_signs){add('Set by','roadside signs/signals');add('Sign reads',o.sign_text)}
   add('Situation ID',o.sid);return R}
  add('Source','TomTom Traffic Incidents');
  add('Page fetched data',ukt(fetched));
@@ -728,7 +729,7 @@ function renderPre(D){
  {const c=pcard('Dartford Crossing','QEII Bridge and tunnels','preshift2');const d=P.dartford;
   if(!okS(D,'dartford')||!d)c.appendChild(el('p','none','Dartford Crossing status unavailable right now.'));
   else{const rows=[];
-   d.closures.forEach(x=>{const li=pli(x.full?'closure':'major',x.full?'FULL CLOSURE':'Closure','',x.road+(x.direction?' '+x.direction:''),[x.location,x.lanes.length&&!x.full?'closed: '+x.lanes.join(', '):'',x.start?'from '+setTime(x.start):'',x.end?'until '+setTime(x.end):''].filter(Boolean).join(' \u00b7 '));addIcon(li,x);rows.push(li)});
+   d.closures.forEach(x=>{const li=pli(x.full?'closure':'major',(x.full?'FULL CLOSURE':x.kind=='slip'?'Slip road closed':'Closure')+(x.from_signs?' (from signs)':''),'',x.road+(x.direction?' '+x.direction:''),[x.location,x.from_signs&&x.sign_text?'sign reads: '+x.sign_text:'',x.lanes.length&&!x.full?'closed: '+x.lanes.join(', '):'',x.start?'from '+setTime(x.start):'',x.end?'until '+setTime(x.end):''].filter(Boolean).join(' \u00b7 '));addIcon(li,x);rows.push(li)});
    d.incidents.forEach(i=>{const li=pli(i.mag>=3?'major':'',i.type,'',i.roads.join(', '),[(i.from&&i.to&&i.from!=i.to?i.from+' \u2192 '+i.to:(i.from||i.to)),(i.events||[]).join(', '),i.delay_s?'delay '+mins(i.delay_s)+' min':''].filter(Boolean).join(' \u00b7 '));mapLink(li,i);camLink(li,i);addIcon(li,i);rows.push(li)});
    {const g=new Map();d.signs.filter(s=>s.sig>=2).forEach(s=>{const k=s.road+'|'+s.direction+'|'+s.lines.join('/');if(!g.has(k))g.set(k,{s:s,n:0});g.get(k).n++});g.forEach(v=>{const s=v.s;rows.push(pli(s.sig>=3?'closure':'major','Sign'+(v.n>1?' \u00d7'+v.n:''),'',s.road+(s.direction?' '+s.direction:'')+' \u00b7 '+s.lines.join(' / '),s.location))})}
    d.speed.forEach(s=>rows.push(pli('minor',s.mph+' mph','',s.road+(s.direction?' '+s.direction:''),s.location+' \u00b7 '+(s.kind=='signals'?'set by roadside signals':'roadworks'))));
@@ -1234,10 +1235,10 @@ function render(D,X){
  try{renderPre(D)}catch(e){$('preshift').appendChild(el('p','none','Pre-shift snapshot could not be shown ('+e+').'))}
  const L=$('lanes'),LN=unplannedFirst(D.lanes||[],x=>x.src=='NH'?!!x.planned:ttPlanned(x));if(!LN.length)L.appendChild(el('p','none',(D.status.closures||'ok')=='ok'?'No lane or road closures reported in scope.':'National Highways closures unavailable right now.'));
  else{const u=el('ul','l');LN.forEach(x=>{const li=el('li',x.full?'closure':x.planned?'minor':'major');const top=el('div');
-  top.appendChild(el('span','tag',x.full?'FULL CLOSURE':x.kind=='shoulder'?'Hard shoulder closed':x.kind=='slip'?'Slip road closed':'Lane closed'));
+  top.appendChild(el('span','tag',(x.full?'FULL CLOSURE':x.kind=='shoulder'?'Hard shoulder closed':x.kind=='slip'?'Slip road closed':'Lane closed')+(x.from_signs?' (from signs)':'')));
   top.appendChild(el('b',null,x.road+(x.direction?' '+x.direction:'')));top.appendChild(el('span','src2',' \u00b7 '+(x.src=='NH'?'National Highways, '+(x.planned?'planned':'unplanned'):'TomTom')));li.appendChild(top);
   let where=x.location||'';if(x.src=='TomTom')where=(x.from&&x.to&&x.from!=x.to?x.from+' \u2192 '+x.to:(x.from||x.to||''));
-  const m=[where,(x.lanes&&x.lanes.length&&!x.full)?'closed: '+x.lanes.join(', '):'',x.src=='TomTom'&&x.events?x.events.join(', '):'',x.delay_s?'delay '+Math.max(1,Math.round(x.delay_s/60))+' min':'',x.start?'from '+setTime(x.start):'',x.end?'until '+setTime(x.end):''].filter(Boolean).join(' \u00b7 ');
+  const m=[where,x.from_signs&&x.sign_text?'sign reads: '+x.sign_text:'',(x.lanes&&x.lanes.length&&!x.full)?'closed: '+x.lanes.join(', '):'',x.src=='TomTom'&&x.events?x.events.join(', '):'',x.delay_s?'delay '+Math.max(1,Math.round(x.delay_s/60))+' min':'',x.start?'from '+setTime(x.start):'',x.end?'until '+setTime(x.end):''].filter(Boolean).join(' \u00b7 ');
   if(m)li.appendChild(el('div','meta',m));mapLink(li,x);camLink(li,x);addIcon(li,x);infoBtn(li,x,'lane');addCamThumb(li,x);divAddToCard(li,x);u.appendChild(li)});L.appendChild(u)}
  const inc=$('inc');if(!D.incidents.length)inc.appendChild(el('p','none',D.status.tomtom=='ok'?'No incidents reported in scope.':'TomTom incidents unavailable right now.'));
  else{const u=el('ul','l'),u2=el('ul','l');unplannedFirst(D.incidents,ttPlanned).forEach((i,n)=>{const li=el('li',i.mag>=4||i.type=='Road closed'?'closure':i.mag>=3?'major':i.mag<=1?'minor':'');const top=el('div');top.appendChild(el('span','tag',i.type));top.appendChild(el('b',null,i.roads.join(', ')));li.appendChild(top);
@@ -1254,7 +1255,7 @@ function render(D,X){
  try{divRestoreOpen()}catch(e){}
 }
 Promise.all([fetch('data.json?'+Date.now()).then(r=>r.json()),fetch('cameras.json').then(r=>r.ok?r.json():null).catch(()=>null),fetch('x_ticker.json?'+Date.now()).then(r=>r.ok?r.json():null).catch(()=>null),fetch('diversions/data/index.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null),fetch('cam_steps.json').then(r=>r.ok?r.json():null).catch(()=>null)]).then(([D,K,X,DV,CS_])=>{CAMSTEPS=CS_;DIVIDX=Array.isArray(DV)?DV:null;if(K&&K.cameras){CAMS=K.cameras;CAMDEAD=new Set(Array.isArray(D.cameras_dead)?D.cameras_dead:(K.dead_fallback||[]))}render(D,X)}).catch(e=>{$('upd').textContent='Could not load data.json ('+e+')'});
-let NATN=null;fetch('national/data.json?'+Date.now()).then(r=>r.ok?r.json():null).then(N=>{if(!N||!N.counts||N.counts.closures==null)return;NATN=N.counts.closures;const v=document.querySelector('#tile-national .v');if(v)v.textContent=String(NATN)}).catch(()=>{});
+let NATN=null;fetch('national/data.json?'+Date.now()).then(r=>r.ok?r.json():null).then(N=>{if(!N||!N.counts||N.counts.closures==null)return;NATN=N.counts.closures-(N.closures||[]).filter(c=>c.slip_from_signs).length;const v=document.querySelector('#tile-national .v');if(v)v.textContent=String(NATN)}).catch(()=>{});
 // Andrew 26 Dec 2026: step-through camera view. From a card's camera icon, step up to 4 cameras upstream and downstream
 // along the same carriageway (chains precomputed from OSM road geometry in cam_steps.json), with a road strip.
 let CAMSTEPS=null;

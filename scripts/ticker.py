@@ -187,6 +187,8 @@ def _format_nh_closure(c):
     if not reason and c.get("planned"):
         reason = "planned roadworks"
     text = ("%s – %s" % (head, reason)) if reason else head
+    if c.get("from_signs"):
+        text += " (from signs)"      # 26 Dec 2026: closure record set from roadside signs/signals
     return _clean(text, 140)
 
 
@@ -234,6 +236,10 @@ def _nh_items(nh, signs=None, bbc_items=None):
     fulls = [c for c in nh_only if c.get("full")]
     fulls.sort(key=lambda c: (1 if c.get("planned") else 0, c.get("road") or "", c.get("location") or ""))
     unplanned_lanes = [c for c in nh_only if not c.get("full") and not c.get("planned") and c.get("kind") == "lane"]
+    # 26 Dec 2026: slip road closures that come only from a sign legend (e.g. "SLIP ROAD / CLOSED-SLOW") are listed as
+    # amber slip road closures, not as red full closures, so they never raise the red closure banner.
+    sign_slips = [c for c in nh_only if c.get("slip_from_signs") and not c.get("planned")]
+    sign_slips.sort(key=lambda c: (c.get("road") or "", c.get("location") or ""))
     unplanned_lanes.sort(key=lambda c: (c.get("road") or "", c.get("location") or ""))
 
     out = []
@@ -291,6 +297,23 @@ def _nh_items(nh, signs=None, bbc_items=None):
         })
     n_unpl = sum(1 for c in fulls if not c.get("planned"))
     out[n_unpl:n_unpl] = sig_items + tt_out
+    for c in sign_slips:
+        lat, lon = c.get("lat"), c.get("lon")
+        loc = (c.get("location") or "").split(";")[0].strip()
+        loc = re.sub(r"\s+(?:within|at)\s+", " ", loc) or (c.get("road") or "")
+        text = loc + " slip road closed (from signs)"
+        if c.get("sign_text"):
+            text += " – sign: " + c["sign_text"]
+        out.append({
+            "source": "NH",
+            "label": "NH SLIP ROAD",
+            "severity": "amber",
+            "text": _clean(text, 140),
+            "time": c.get("start") or c.get("upd"),
+            "url": ("https://www.google.com/maps/@?api=1&map_action=map&center=%s,%s&zoom=15&layer=traffic" % (lat, lon)
+                    if (lat is not None and lon is not None) else TE_URL),
+            "expires": c.get("end"),
+        })
     for c in unplanned_lanes:
         lat, lon = c.get("lat"), c.get("lon")
         url = (

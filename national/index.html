@@ -523,6 +523,7 @@ function infoRows(o,src){
   add('Cause',o.reason);add('Road',o.road);add('Direction / carriageway',o.direction);
   add('Lanes affected',o.lanes);add('Location',o.location+(o.more?' (+'+o.more+' more)':''));
   add('Marker posts',o.mp);add('Description',o.desc&&o.desc!==o.location?o.desc:'');
+  if(o.from_signs){add('Set by','roadside signs/signals');add('Sign reads',o.sign_text)}
   add('Situation ID',o.sid);return R}
  add('Source','National Highways');
  add('Page fetched data',ukt(fetched));
@@ -699,6 +700,7 @@ function divLinkForClosure(x,li){
 }
 function divAddToCard(li,x){
  if(!x.full&&x.kind!=='slip')return;
+ if(x.slip_from_signs)return; // slip road closure known only from a sign legend: no full-closure diversion
  if(x.planned!==true){const au=divAuthFor(String(x.road||'').split(/\s*,\s*/)[0].trim(),window.LIVEDATA);if(au)x=au}
  let bar=li.querySelector(':scope > .cambar');
  if(!bar){bar=el('div','cambar');li.classList.add('camh');li.appendChild(bar)}
@@ -864,13 +866,13 @@ function rid(r){return 'reg-'+r.toLowerCase().replace(/[^a-z]+/g,'-')}
 function closureCard(x,plannedSection){
  const li=el('li',(x.full||x.kind==='slip')?'closure':x.planned?'minor':'major');
  const top=el('div');
- top.appendChild(el('span','tag',x.full?'FULL CLOSURE':x.kind==='slip'?'Slip road closed':'Lane closed'));
+ top.appendChild(el('span','tag',(x.full?'FULL CLOSURE':x.kind==='slip'?'Slip road closed':'Lane closed')+(x.from_signs?' (from signs)':'')));
  if(plannedSection==='upcoming')top.appendChild(el('span','tag amb','PLANNED'));
  top.appendChild(el('b',null,x.road+(x.direction?' '+x.direction:'')));
  top.appendChild(el('span','src2',' · National Highways, '+(x.planned?'planned':'unplanned')));
  li.appendChild(top);
  let where=x.location||'';if(!where&&x.from)where=(x.from&&x.to&&x.from!=x.to?x.from+' → '+x.to:(x.from||x.to||''));
- const m=[where,x.delay_s?'delay '+Math.max(1,Math.round(x.delay_s/60))+' min':'',x.start?(plannedSection==='upcoming'?'starts ':'from ')+setTime(x.start):'',x.end?'until '+setTime(x.end):''].filter(Boolean).join(' · ');
+ const m=[where,x.from_signs&&x.sign_text?'sign reads: '+x.sign_text:'',x.delay_s?'delay '+Math.max(1,Math.round(x.delay_s/60))+' min':'',x.start?(plannedSection==='upcoming'?'starts ':'from ')+setTime(x.start):'',x.end?'until '+setTime(x.end):''].filter(Boolean).join(' · ');
  if(m)li.appendChild(el('div','meta',m));
  mapLink(li,x);camLink(li,x);addIcon(li,x);infoBtn(li,x,'lane');addCamThumb(li,x);divAddToCard(li,x);
  return li}
@@ -885,7 +887,7 @@ function renderNational(D){
  if(st.closures&&st.closures!=='ok')notes.push('National Highways closures unavailable right now.');
  const W=$('warn');W.textContent='';notes.forEach(n=>W.appendChild(el('div','warn',n)));
  const C=D.counts||{},T=$('tiles');T.textContent='';
- [['Full closures',C.closures,'regs'],['Unplanned',C.unplanned,'regs'],['Planned in force',C.planned,'regs'],['Starting in 12 h',C.upcoming,'upcoming']].forEach(([l,v,id])=>{
+ [['Full closures',C.closures==null?null:C.closures-(D.closures||[]).filter(c=>c.slip_from_signs).length,'regs'],['Unplanned',C.unplanned,'regs'],['Planned in force',C.planned,'regs'],['Starting in 12 h',C.upcoming,'upcoming']].forEach(([l,v,id])=>{
   const x=el('a','tile');x.href='#'+id;x.appendChild(el('div','v',v==null?'–':v));x.appendChild(el('div','l',l));T.appendChild(x)});
  const all=(D.closures||[]);
  const regs=REGIONS.concat(Object.keys(D.by_region||{}).filter(r=>!REGIONS.includes(r)));

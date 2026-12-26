@@ -237,6 +237,16 @@ def build(now, captured, se_status=None):
     if un_pages is None and pl_pages is None and pl12_pages is None:
         upcoming = old.get("upcoming") or []
     allc = closures
+    # 26 Dec 2026: sign-derived closures say what the sign shows (slip road -> kind "slip") and are marked from_signs.
+    try:
+        se_signs = json.load(open(os.path.join(ROOT, "data.json"))).get("signs") or []
+    except Exception:
+        se_signs = []
+    try:
+        fetch.label_sign_closures(allc, {s.get("sid"): s.get("lines") for s in se_signs}, national_fallback=True,
+                                  previous=fetch.previous_sign_texts((OUT, "closures"), (os.path.join(ROOT, "data.json"), "lanes")))
+    except BaseException as ex:
+        print("WARN national sign closures", (str(ex)[:60] or type(ex).__name__), file=sys.stderr)
     rank = lambda x: (0 if not x["planned"] else 1, x["road"])
     allc.sort(key=rank)
     upcoming.sort(key=lambda x: (x["start"] or "", x["road"]))

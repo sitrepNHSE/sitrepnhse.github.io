@@ -235,6 +235,66 @@ def on_old_local_stretch(roads, lon):
     return False
 
 
+
+# 26 Dec 2026 (Andrew): unplanned closure records come from roadside signs/signals (situation id "signs/..."), and the
+# record itself says "carriagewayClosures" even when the sign only closes a slip road (e.g. M25 J2 "SLIP ROAD / CLOSED-SLOW").
+# Such items are relabelled from the sign text: slip / exit / entry / link wording -> slip road closure (kind "slip",
+# full false); any other sign-derived full closure stays full but is marked from_signs. The sign text is kept in sign_text.
+SIGN_SLIP_RE = re.compile(r"\bSLIP|\bEXITS?\b|\bENTRY\b|\bENTRANCE\b|\bLINK\b", re.I)
+
+
+def is_sign_derived(c):
+    return c.get("src", "NH") == "NH" and (str(c.get("sid") or "").startswith("signs/")
+                                          or str(c.get("reason") or "").lower().startswith("set from roadside"))
+
+
+def sign_legends_national():
+    """controller id -> text lines, from the national VMS feed (only called when a sign-derived closure is outside the SE signs)."""
+    api = sitrep.Api()
+    pages = api.pages(sitrep.HOST + "/dvms/v1.0/vms")
+    raw = matrix.raw_lines_by_controller(pages)
+    return {k: [matrix.clean(x) for x in v["lines"]] for k, v in raw.items()}
+
+
+def previous_sign_texts(*paths_and_keys):
+    """sid -> sign_text remembered in earlier output files (only closure legends are stored there)."""
+    prev = {}
+    for path, key in paths_and_keys:
+        try:
+            for c in json.load(open(path)).get(key) or []:
+                if c.get("sid") and c.get("sign_text") and c["sid"] not in prev:
+                    prev[c["sid"]] = c["sign_text"]
+        except Exception:
+            pass
+    return prev
+
+
+def label_sign_closures(items, legends, national_fallback=False, previous=None):
+    legends = dict(legends or {})
+    todo = [c for c in items if is_sign_derived(c)]
+    if national_fallback and any(c.get("sid") not in legends for c in todo):
+        try:
+            legends.update({k: v for k, v in sign_legends_national().items() if k not in legends})
+        except BaseException as ex:
+            print("WARN sign legends", (str(ex)[:60] or type(ex).__name__), file=sys.stderr)
+    for c in todo:
+        c["from_signs"] = True
+        lines = [x for x in (legends.get(c.get("sid")) or []) if x and x.strip()]
+        text = " / ".join(x.strip() for x in lines)
+        # the sign may have been changed since the closure record was set (e.g. now a journey-time legend):
+        # only use the text if it still mentions a closure
+        if text and re.search(r"CLOS", text, re.I):
+            c["sign_text"] = text
+        else:
+            # sign cleared or changed since: keep the closure legend seen on an earlier run (carried in the previous data file)
+            text = (previous or {}).get(c.get("sid")) or ""
+            if text:
+                c["sign_text"] = text
+        if c.get("kind") == "full" and text and SIGN_SLIP_RE.search(text):
+            c["kind"], c["full"] = "slip", False
+            c["slip_from_signs"] = True
+    return items
+
 def lanes_part(nh, tt):
     out = list(nh)
     for i in tt:
@@ -557,6 +617,11 @@ def _main_se():
     except BaseException as ex:
         nh, status["closures"] = [], "unavailable (%s)" % (str(ex)[:60] or type(ex).__name__)
         print("WARN closures", status["closures"], file=sys.stderr)
+    try:
+        label_sign_closures(nh, {s.get("sid"): s.get("lines") for s in data["signs"]}, national_fallback=True,
+                            previous=previous_sign_texts((OUT, "lanes")))
+    except BaseException as ex:
+        print("WARN sign closures", (str(ex)[:60] or type(ex).__name__), file=sys.stderr)
     lanes = lanes_part(nh, data["tomtom"])
     try:
         old_data = json.load(open(OUT))
