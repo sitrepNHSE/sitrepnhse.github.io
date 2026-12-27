@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Waze live map – South East – seroc.uk</title>
+<meta name="description" content="The public Waze Live Map centred on the National Highways South East region, showing live traffic and reports from Waze users.">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;background:#0b0f14;color:#e6edf3;font:15px/1.45 -apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif}
+body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+.wrap{width:100%;max-width:1400px;margin:0 auto;padding:10px 12px 20px;flex:1;display:flex;flex-direction:column}
+a{color:#7fb3ff}
+.topbar{display:flex;align-items:center;gap:8px;margin:2px 0 6px;flex-wrap:wrap}
+a.backbtn,.btn{display:inline-flex;align-items:center;justify-content:center;min-height:42px;min-width:42px;padding:0 12px;border-radius:8px;border:1px solid #26384d;background:#15212f;color:#7fb3ff;text-decoration:none;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.btn{border-color:#3a5a80;color:#cfe2ff;font-weight:700}
+a.backbtn:hover,a.backbtn:focus-visible,.btn:hover,.btn:focus-visible{background:#1d3046;border-color:#4b74a3}
+.topbar .sp{flex:1}
+h1{font-size:22px;margin:4px 0 4px}
+.sub,.src,.note{color:#9fb0c0;font-size:13px}
+.sub{margin-bottom:8px}
+.mapbox{position:relative;width:100%;flex:1 1 auto;height:calc(100vh - 250px);height:calc(100dvh - 250px);min-height:420px;border:1px solid #223040;border-radius:10px;overflow:hidden;background:#e8e4dc}
+.mapbox iframe{display:block;width:100%;height:100%;border:0}
+.note{margin-top:8px}
+footer{margin-top:6px}
+.src{font-size:12px;margin-top:10px}
+@media(max-width:480px){h1{font-size:20px}.mapbox{min-height:380px}}
+</style><!-- SEROC Live home-screen web app -->
+<meta name="theme-color" content="#0b0f14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SEROC Live">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+<style id="pwa-safe-area">html.seroc-standalone body{box-sizing:border-box;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}</style>
+<script src="/pwa.js" defer></script>
+</head>
+<body><div class="wrap">
+<div class="topbar"><a class="backbtn" href="../">&larr; Live sitrep</a><span class="sp"></span><button type="button" class="btn" id="recentre">&#8634; Re-centre on South East</button></div>
+<h1>Waze live map &ndash; South East</h1>
+<div class="sub">The public Waze Live Map, centred on the National Highways South East region.</div>
+
+<div class="mapbox">
+<iframe id="wazemap" title="Waze Live Map centred on the South East" src="https://embed.waze.com/en-GB/iframe?zoom=8&amp;lat=51.20&amp;lon=-0.25" allowfullscreen loading="eager" referrerpolicy="no-referrer-when-downgrade"></iframe>
+</div>
+<p class="note">Live map and user reports from <a href="https://www.waze.com/live-map" target="_blank" rel="noopener noreferrer">Waze</a>. Public Waze Live Map embed; reports are from Waze users and are unverified.</p>
+
+<footer>
+<div class="src" style="margin-top:6px">Powered by National Highways' Transport Data Feeds.</div>
+<div class="src" style="margin-top:6px;font-size:0.85em;opacity:0.8">* Unofficial personal project, not a National Highways service. Created using publicly available data.</div>
+</footer>
+</div>
+<script>
+(function(){
+  // Default view: zoom 8 centred on 51.20, -0.25 shows the whole South East region
+  // (Ringwood/M27 to Dover, M25 to the south coast) on an iPad-width screen.
+  var SRC = "https://embed.waze.com/en-GB/iframe?zoom=8&lat=51.20&lon=-0.25";
+  var frame = document.getElementById("wazemap");
+  document.getElementById("recentre").addEventListener("click", function(){
+    // reload the embed at the default view (the blank step forces a reload even if the URL is unchanged)
+    frame.src = "about:blank";
+    setTimeout(function(){ frame.src = SRC; }, 30);
+  });
+})();
+</script>
+</body></html>
