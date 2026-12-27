@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>South East marker post lookup - National Highways</title>
 <meta name="description" content="Look up marker posts (driver location signs) on National Highways South East roads by post reference, junction, services, place or your location, with a map.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
@@ -109,7 +109,18 @@ a.camthumb-btn:focus-visible .camthumb-frame{outline:2px solid #7fb3ff;outline-o
 .nlegend i.cam{border-radius:50%;background:#0b0f14;border:2px solid #fff}
 footer{margin-top:24px}
 .subnav{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}.subnav a{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 14px;border:1px solid #3a5a80;border-radius:8px;background:#15212f;color:#9cc6ff;text-decoration:none;font-size:13.5px;font-weight:600}
-</style></head>
+</style><!-- SEROC Live home-screen web app -->
+<meta name="theme-color" content="#0b0f14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SEROC Live">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+<style id="pwa-safe-area">html.seroc-standalone body{box-sizing:border-box;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}</style>
+<script src="/pwa.js" defer></script>
+</head>
 <body><div class="wrap">
 <div class="topbar"><a class="backbtn" href="../">&larr; Live sitrep</a></div>
 <h1>South East marker post lookup</h1>

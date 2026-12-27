@@ -2,7 +2,7 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title>South East Region - restricted page</title>
 <style>
@@ -15,6 +15,17 @@ label.r{display:flex;gap:8px;align-items:center;color:#9fb0c0;font-size:13px;mar
 button{width:100%;margin-top:6px;font:inherit;font-weight:700;border-radius:9px;border:1px solid #ffb000;background:#ffb000;color:#111;padding:12px;min-height:44px}
 #msg{color:#ff7a59;font-size:13px;min-height:18px;margin-top:8px}
 </style>
+<!-- SEROC Live home-screen web app -->
+<meta name="theme-color" content="#0b0f14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SEROC Live">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+<style id="pwa-safe-area">html.seroc-standalone body{box-sizing:border-box;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}</style>
+<script src="/pwa.js" defer></script>
 </head>
 <body>
 <form id="f" autocomplete="on">

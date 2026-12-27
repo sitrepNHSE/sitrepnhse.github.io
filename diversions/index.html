@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>South East diversion routes - National Highways</title>
 <meta name="description" content="Published National Highways diversion routes for full closures on the South East strategic road network, listed by road, with maps.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
@@ -56,7 +56,18 @@ h4.dir{font-size:14px;margin:10px 0 4px;color:#c9d6e2;text-transform:capitalize}
 .nearnote{font-size:13px;color:#ffcf5a;margin:2px 0 4px}.tag.near{background:#5a4a1a;color:#ffe7a3}
 .src{font-size:12px;margin-top:26px}
 footer{margin-top:24px}
-</style></head>
+</style><!-- SEROC Live home-screen web app -->
+<meta name="theme-color" content="#0b0f14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SEROC Live">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+<style id="pwa-safe-area">html.seroc-standalone body{box-sizing:border-box;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}</style>
+<script src="/pwa.js" defer></script>
+</head>
 <body><div class="wrap">
 <div class="topbar"><a class="backbtn" href="../">&larr; Live sitrep</a></div>
 <h1>South East diversion routes</h1>
