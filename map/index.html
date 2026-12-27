@@ -98,6 +98,12 @@ li.idvopen{scroll-margin-top:8px}
 .cs-imgw{background:#000;border-radius:8px;overflow:hidden;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center}
 .cs-img{width:100%;height:100%;object-fit:contain;display:block}
 .cs-cap{margin-top:6px;font-size:15px;font-weight:700;color:#fff}
+
+/* Camera number (public NH camera id) and copy toast, Andrew 27 Dec 2026 */
+.camid,.cs-camid{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-weight:800;letter-spacing:.03em;cursor:pointer}
+.cs-camid{display:inline-block;min-height:42px;padding:4px 10px;margin-left:2px;border-radius:8px;border:1px solid #4b74a3;background:#15212f;color:#ffd24a;font-size:15px;vertical-align:middle}
+.camtoast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(8px);background:#ffd24a;color:#111;font-weight:800;font-size:15px;padding:9px 16px;border-radius:9px;box-shadow:0 4px 14px rgba(0,0,0,.45);z-index:100000;opacity:0;pointer-events:none;transition:opacity .15s,transform .15s}
+.camtoast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .cs-strip{margin-top:4px}
 .cs-dot{cursor:pointer}
 .cs-nav{display:flex;gap:8px;margin-top:6px}
@@ -686,6 +692,36 @@ function csItemLabel(o,it,seq){
  else rel='away';
  return csDistTxt(it.km)+' '+rel+' · '+where;
 }
+
+// Andrew 27 Dec 2026: show the public National Highways camera number (the "id" field in the public camera feed
+// trafficengland.uk/data/cameras.geojson, stored as the first item of each cameras.json record; the public camera page
+// labels it "Camera: 14440") so operators can search for it on their own CCTV system. Tap the number to copy it.
+function camCopyText(txt){
+ if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(txt).catch(()=>camCopyFallback(txt));
+ return camCopyFallback(txt);
+}
+function camCopyFallback(txt){
+ return new Promise((res,rej)=>{
+  const ta=document.createElement('textarea');ta.value=txt;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;top:0;left:0;opacity:0';
+  document.body.appendChild(ta);ta.select();
+  let ok=false;try{ok=document.execCommand('copy')}catch(e){}
+  ta.remove();ok?res():rej(new Error('copy failed'));
+ });
+}
+let camToastT=null;
+function camToast(msg){
+ let t=document.getElementById('camtoast');
+ if(!t){t=document.createElement('div');t.id='camtoast';t.className='camtoast';t.setAttribute('role','status');t.setAttribute('aria-live','polite');document.body.appendChild(t)}
+ t.textContent=msg;t.classList.add('show');
+ clearTimeout(camToastT);camToastT=setTimeout(()=>t.classList.remove('show'),1600);
+}
+function camCopyId(id){camCopyText(String(id)).then(()=>camToast('Copied '+id)).catch(()=>camToast('Could not copy '+id))}
+function camIdButton(id,cls){
+ const b=document.createElement('button');b.type='button';b.className=cls;b.textContent='Cam '+id;
+ b.title='Tap to copy camera number '+id;b.setAttribute('aria-label','Copy camera number '+id);
+ b.addEventListener('click',e=>{e.stopPropagation();camCopyId(id)});
+ return b;
+}
 let CS=null;
 // Andrew 27 Dec 2026: Refresh button in the camera view. Loads the latest public National Highways camera image
 // (public.highwaystrafficcameras.co.uk, cache-busted) and shows when it was fetched, UK time. The feed sends no
@@ -772,7 +808,7 @@ function csShow(){
  v.querySelector('.cs-title').textContent=[c[1],c[2],c[3]].filter(Boolean).join(' · ');
  const img=v.querySelector('.cs-img');
  csLoad(false);
- v.querySelector('.cs-cap').textContent=csItemLabel(o,it,seq);
+ {const cap=v.querySelector('.cs-cap');cap.textContent=csItemLabel(o,it,seq)+' \u00b7 ';cap.appendChild(camIdButton(it.id,'cs-camid'))}
  const ext=v.querySelector('.cs-ext');ext.href=CAM_PAGE+it.id+'.html';
  v.querySelector('.cs-prev').disabled=CS.idx===0;
  v.querySelector('.cs-next').disabled=CS.idx===seq.list.length-1;
