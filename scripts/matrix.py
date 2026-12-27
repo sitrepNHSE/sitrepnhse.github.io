@@ -165,7 +165,7 @@ def main():
     else:
         now = datetime.now(sitrep.UTC)
         api = sitrep.Api()
-        b = ",".join(str(x) for x in sitrep.SE_BOX)
+        b = ",".join(str(x) for x in sitrep.VMS_BOX)
         pages = api.pages(sitrep.HOST + "/dvms/v1.0/vms?bBox=" + b)
         json.dump(pages, open(raw_path, "w"))
         json.dump({"fetched_at": now.isoformat(), "api_calls": api.calls}, open(meta_path, "w"))

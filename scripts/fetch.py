@@ -16,7 +16,7 @@ MAG = {0: "unknown", 1: "minor", 2: "moderate", 3: "major", 4: "closure"}
 
 def vms_part(now):
     api = sitrep.Api()
-    pages = api.pages(sitrep.HOST + "/dvms/v1.0/vms?bBox=" + ",".join(str(x) for x in sitrep.SE_BOX))
+    pages = api.pages(sitrep.HOST + "/dvms/v1.0/vms?bBox=" + ",".join(str(x) for x in sitrep.VMS_BOX))
     pages, dropped = sitrep.dedupe_vms_pages(pages)
     signs, stats, _ = sitrep.process_vms(pages, now)
     raw = matrix.raw_lines_by_controller(pages)
@@ -140,6 +140,7 @@ def london_incident(pts, lat, lon):
 def tomtom_part():
     key = os.environ["TOMTOM_API_KEY"]
     s, w, n, e = sitrep.SE_BOX
+    w = min(w, -1.80)   # Andrew 27 Dec 2026: include the A31 Ringwood-Cadnam stretch, which runs west of -1.65
     fields = "{incidents{type,geometry{type,coordinates},properties{id,iconCategory,magnitudeOfDelay,events{description,code,iconCategory},startTime,endTime,from,to,length,delay,roadNumbers,timeValidity}}}"
     edges = [w + (e - w) * i / 4 for i in range(5)]
     got = {}
@@ -161,9 +162,9 @@ def tomtom_part():
             pts = [co]
         else:
             continue
-        if not sitrep.in_box(lat, lon):
-            continue
         roads = [sitrep.norm_road(x) for x in (p.get("roadNumbers") or [])]
+        if not sitrep.in_box(lat, lon) and not ("A31" in roads and sitrep.in_se_box(lat, lon, "A31")):
+            continue
         keep = []
         for r in roads:
             if r not in sitrep.SE_ROADS or r in TOMTOM_EXCLUDE:

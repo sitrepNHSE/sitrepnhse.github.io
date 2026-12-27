@@ -91,7 +91,7 @@ def coords_of(g):
 
 
 # ---------------------------------------------------------------- South East filter
-DROP_ROADS = {"M4", "M40", "A33", "A31", "A26", "A30", "A228", "A329", "A329(M)", "A22", "A229", "A299"}
+DROP_ROADS = {"M4", "M40", "A33", "A26", "A30", "A228", "A329", "A329(M)", "A22", "A229", "A299"}
 
 
 def norm_road(r):
@@ -105,7 +105,7 @@ def in_scope(road, stretch_pts, m25_text=""):
     if road in DROP_ROADS or road not in sitrep.SE_ROADS or not stretch_pts:
         return False
     m = stretch_pts[len(stretch_pts) // 2]
-    if not any(sitrep.in_box(c[1], c[0]) for c in (stretch_pts[0], m, stretch_pts[-1])):
+    if not any(sitrep.in_se_box(c[1], c[0], road) for c in (stretch_pts[0], m, stretch_pts[-1])):
         return False
     if sitrep.wscc_drop(road, m[1], m[0]) or fetch.on_old_local_stretch(road, m[0]):
         return False
@@ -554,7 +554,7 @@ def build(argv):
             ref = cl(p.get("Reference"))
             # scope: use the route ends (they sit at the ends of the closed stretch)
             ends = [a, b]
-            if not (sitrep.in_box(a[1], a[0]) or sitrep.in_box(b[1], b[0])):
+            if not (sitrep.in_se_box(a[1], a[0], road) or sitrep.in_se_box(b[1], b[0], road)):
                 continue
             mid_e = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
             if (sitrep.wscc_drop(road, mid_e[1], mid_e[0]) or fetch.on_old_local_stretch(road, mid_e[0])

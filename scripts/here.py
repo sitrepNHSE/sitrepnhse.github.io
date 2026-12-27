@@ -12,7 +12,7 @@ RETRY_AFTER_FAIL_MIN = 60
 MONTH_CAP = 1100            # hard stop, under 50% of the lowest free allowance found (2,500 requests/month)
 SLICES = 4
 LAT_S, LAT_N = 50.72, 51.72  # 1.00 degree tall, the API maximum; covers every TomTom-kept incident (50.77 to 51.51)
-LON_W, LON_E = sitrep.SE_BOX[1], sitrep.SE_BOX[3]
+LON_W, LON_E = min(sitrep.SE_BOX[1], -1.80), sitrep.SE_BOX[3]   # -1.80: A31 Ringwood-Cadnam stretch (Andrew 27 Dec 2026)
 TYPE_LABEL = {"accident": "Accident", "congestion": "Congestion", "construction": "Road works", "roadClosure": "Road closed",
               "laneRestriction": "Lane restriction", "disabledVehicle": "Broken-down vehicle", "roadHazard": "Road hazard",
               "other": "Incident", "plannedEvent": "Planned event", "weather": "Weather"}
@@ -103,13 +103,16 @@ def process(results, now, tomtom_exclude, m25_ok, london_incident, london_exempt
         if not pts:
             continue
         mid = pts[len(pts) // 2]
-        if not sitrep.in_box(*mid):
+        in_main_box = sitrep.in_box(*mid)
+        if not in_main_box and not sitrep.a31_on_stretch(*mid):
             continue
         samp = [pts[int(i * (len(pts) - 1) / 6)] for i in range(7)] if len(pts) > 7 else pts
         roads = [r for r in (match_road(p) for p in samp) if r]
         if not roads or len(roads) * 2 < len(samp):
             continue
         road = max(set(roads), key=roads.count)
+        if not in_main_box and road != "A31":
+            continue                 # west of the SE box only the A31 Ringwood-Cadnam stretch is in scope
         if road not in sitrep.SE_ROADS or road in tomtom_exclude:
             continue
         if sitrep.wscc_drop(road, mid[0], mid[1]):

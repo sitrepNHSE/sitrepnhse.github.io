@@ -29,7 +29,7 @@ CSV_URL = "https://datamillnorth.org/download/2gpjw/58ebbe5f-bfb2-4a01-bf30-6458
 OSM_RAW = os.path.join(HERE, "markerposts_osm_raw.json.gz")
 SRC_DATE = "25 September 2026"
 UA = {"User-Agent": "sitrepnhse-markerposts/1.0 (personal project)"}
-DROP_ROADS = {"M4", "M40", "A33", "A31", "A26", "A30", "A228", "A329", "A329(M)", "A22", "A229", "A299"}
+DROP_ROADS = {"M4", "M40", "A33", "A26", "A30", "A228", "A329", "A329(M)", "A22", "A229", "A299"}
 T = Transformer.from_crs(27700, 4326, always_xy=True)
 
 # Interchange link-road marker posts carry the interchange name in the road column.
@@ -91,7 +91,7 @@ def in_scope(dd, x):
     lat, lon = x["lat"], x["lon"]
     if dd in LINK_ROADS:
         return sitrep.in_box(lat, lon)
-    if road in DROP_ROADS or road not in sitrep.SE_ROADS or not sitrep.in_box(lat, lon):
+    if road in DROP_ROADS or road not in sitrep.SE_ROADS or not sitrep.in_se_box(lat, lon, road):
         return False
     if sitrep.wscc_drop(road, lat, lon) or fetch.on_old_local_stretch(road, lon):
         return False

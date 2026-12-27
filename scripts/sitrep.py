@@ -34,9 +34,12 @@ MAX_CALLS_PER_MIN = 9          # official limit is 10 per key per minute; keep o
 # South East box (lat_min, lon_min, lat_max, lon_max). West edge -1.65 stops M4/A303 leaking into the
 # South West (Swindon/Wiltshire) and A34/M40 into the Midlands; checked against real VMS data (see README).
 SE_BOX = (50.70, -1.65, 51.75, 1.50)
+# VMS request box: reaches west to -1.80 so signs on the A31 Ringwood-Cadnam stretch (west of -1.65) are returned;
+# everything outside SE_BOX is still dropped client-side except A31 on that stretch (in_se_box).
+VMS_BOX = (50.70, -1.80, 51.75, 1.50)
 SE_ROADS = {
     "M25", "M2", "M20", "M23", "M26", "M27", "M271", "M3",
-    "A2", "A20", "A21", "A23", "A27", "A3", "A3(M)", "A303", "A34",
+    "A2", "A20", "A21", "A23", "A27", "A3", "A3(M)", "A303", "A31", "A34",
     "A404", "A404(M)", "A308(M)", "A249", "A282", "A2070", "A259",
     "A24", "A40",
 }
@@ -206,9 +209,37 @@ def in_west_sussex(lat, lon):
     return c
 
 
+# Andrew 27 Dec 2026: bring the A31 back, but only the National Highways trunk stretch from the A338 junction at
+# Ringwood (~1.791W, 50.850N) east to M27 J1 / Cadnam (~1.59W, 50.918N). Still dropped: the A31 west of Ringwood
+# (Dorset: Ringwood bypass, Ferndown, Wimborne) and the A31 east of Cadnam (Romsey Road, Winchester, Alton, Farnham,
+# Guildford). Checked against OpenStreetMap: the A338 crosses the A31 at lon -1.791; the NH trunk A31 ends at the
+# Cadnam interchange (M27 J1) around lon -1.589, and the council A31 (primary) carries on north-east from there.
+# The stretch runs roughly west-east, so a longitude window plus a latitude band is enough. The western part of the
+# stretch (Ringwood to about lon -1.65) lies west of the South East box, so in_se_box() lets A31 points there through.
+A31_NH_MIN_LON, A31_NH_MAX_LON = -1.794, -1.580
+A31_NH_MIN_LAT, A31_NH_MAX_LAT = 50.835, 50.935
+
+
+def a31_on_stretch(lat, lon):
+    """True if the point is on the NH A31 between the A338 at Ringwood and M27 J1 (Cadnam)."""
+    if lat is None or lon is None:
+        return False
+    return (A31_NH_MIN_LON <= lon <= A31_NH_MAX_LON) and (A31_NH_MIN_LAT <= lat <= A31_NH_MAX_LAT)
+
+
+def in_se_box(lat, lon, road=None):
+    """South East box test; A31 points on the Ringwood-Cadnam stretch west of the box's west edge (-1.65) also pass."""
+    if in_box(lat, lon):
+        return True
+    return road == "A31" and lon is not None and lon < SE_BOX[1] and a31_on_stretch(lat, lon)
+
+
 def wscc_drop(road, lat, lon):
     """True for council (non-NH) road locations: A259 west of Pevensey, A27 outside the NH trunk stretch
-    (Portsbridge to Pevensey), the TfL A3 Kingston bypass inside Greater London, or any non-NH road inside West Sussex."""
+    (Portsbridge to Pevensey), the TfL A3 Kingston bypass inside Greater London, or any non-NH road inside West Sussex.
+    Also True for A31 outside the NH trunk stretch Ringwood (A338) to M27 J1 (Cadnam), Andrew 27 Dec 2026."""
+    if road == "A31":
+        return not a31_on_stretch(lat, lon)      # Andrew 27 Dec 2026: A31 only Ringwood (A338) to M27 J1
     if lat is None or lon is None:
         return False
     if road == "A259" and not (A259_NH_MIN_LON <= lon <= A259_NH_MAX_LON):
@@ -315,7 +346,7 @@ def seg_in_se(seg):
         return False
     if wscc_drop(seg["road"], *seg["pts"][len(seg["pts"]) // 2]):
         return False
-    return any(in_box(*seg["pts"][i]) for i in {0, len(seg["pts"]) // 2, len(seg["pts"]) - 1})
+    return any(in_se_box(*seg["pts"][i], seg["road"]) for i in {0, len(seg["pts"]) // 2, len(seg["pts"]) - 1})
 
 
 def classify(seg, rec_type, source):
@@ -461,10 +492,13 @@ def process_vms(pages, now):
                 if m:
                     roads.add(norm_road(m.group(1)))
                 lat, lon = pc.get("latitude"), pc.get("longitude")
-                if lat is None or not roads & SE_ROADS or not in_box(lat, lon):
+                if lat is None or not roads & SE_ROADS:
                     stats["outside_south_east"] += 1
                     continue
                 sign_road = sorted(r for r in roads if r in SE_ROADS)[0]
+                if not in_se_box(lat, lon, sign_road):
+                    stats["outside_south_east"] += 1
+                    continue
                 if wscc_drop(sign_road, lat, lon):
                     stats["outside_south_east"] += 1
                     continue
@@ -642,7 +676,7 @@ def main():
         f = lambda dt: dt.strftime("%Y-%m-%dT%H:%M:%S")
         u = HOST + "/roads/v2.0/closures?closureType=unplanned&startDateTime=%s&endDateTime=%s" % (f(now - timedelta(hours=24)), f(now + timedelta(hours=24)))
         raw["unplanned"] = api.pages(u)
-        b = ",".join(str(x) for x in SE_BOX)
+        b = ",".join(str(x) for x in VMS_BOX)
         raw["vms"] = api.pages(HOST + "/dvms/v1.0/vms?bBox=" + b)
         if a.skip_planned:
             raw["planned"] = []
