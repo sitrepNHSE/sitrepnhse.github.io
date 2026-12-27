@@ -1686,6 +1686,24 @@
     btn.querySelector(".eye-off").classList.toggle("hidden", !show);
   }
 
+  // "Signs to check" link in Tools & settings: created only while a desk session is signed in,
+  // removed on sign-out, so it is never in the page when signed out (Andrew, 27 Dec 2026).
+  function setSignsToCheckLink(signedIn) {
+    const existing = document.getElementById("link-signs-to-check");
+    if (!signedIn) {
+      if (existing) existing.remove();
+      return;
+    }
+    if (existing) return;
+    const link = document.createElement("a");
+    link.id = "link-signs-to-check";
+    link.className = "btn btn-surface btn-block";
+    link.href = "../tm-check/";
+    link.textContent = "Signs to check";
+    const clearBtn = document.getElementById("btn-clear-all");
+    if (clearBtn && clearBtn.parentNode) clearBtn.parentNode.insertBefore(link, clearBtn);
+  }
+
   function bindEvents() {
 
     const pwToggle = document.getElementById("login-password-toggle");
@@ -1973,6 +1991,7 @@
     document.getElementById("btn-signout").addEventListener("click", async () => {
       if (store && store.signOut) {
         await store.signOut();
+        setSignsToCheckLink(false);
         document.getElementById("login-overlay").classList.remove("hidden");
       }
     });
@@ -2090,7 +2109,11 @@
     if (store.mode === "supabase") {
       try {
         await store.init();
+        if (store.onAuthStateChange) {
+          store.onAuthStateChange((s) => setSignsToCheckLink(!!s && store.mode === "supabase"));
+        }
         const session = await store.getSession();
+        setSignsToCheckLink(!!session);
         const loginOverlay = document.getElementById("login-overlay");
         const loginForm = document.getElementById("login-form");
         const loginErr = document.getElementById("login-error");
@@ -2106,6 +2129,7 @@
           try {
             await store.signIn(email, password, desk);
             setDeskName(desk);
+            setSignsToCheckLink(true);
             loginOverlay.classList.add("hidden");
             try { await startDataSync(); } catch (e) { showLoadBanner("Couldn't load the shared table: " + errMsg(e)); }
           } catch (err) {
