@@ -867,6 +867,7 @@ const counts={};
 function renderLayerPanel(){
  const box=document.getElementById('layers');box.innerHTML='';
  Object.keys(LAYERS).forEach(k=>{
+  if(k==='tt'&&SE&&SE.status&&SE.status.tomtom==='off')return;   // TomTom switched off: no TomTom layer to show
   const lab=el('label');const cb=document.createElement('input');cb.type='checkbox';cb.checked=LAYERS[k].on;cb.dataset.k=k;
   cb.addEventListener('change',()=>{LAYERS[k].on=cb.checked;syncLayers();if(k==='nat'&&cb.checked)loadNational();if(k==='post')drawPosts();});
   lab.appendChild(cb);lab.appendChild(el('span',null,LAYERS[k].label));lab.appendChild(el('span','cnt',counts[k]==null?'':String(counts[k])));
@@ -1223,7 +1224,7 @@ async function loadAll(){
   drawData();syncLayers();renderClosureList();
   const t=D.updated_at?ukTime(D.updated_at):'';
   let s=t?'Updated '+t+' UK':'';
-  if(D.status&&D.status.tomtom&&D.status.tomtom!=='ok')s+=' · TomTom unavailable';
+  if(D.status&&D.status.tomtom&&D.status.tomtom!=='ok'&&D.status.tomtom!=='off')s+=' · TomTom unavailable';
   document.getElementById('upd').textContent=s;
  }catch(e){document.getElementById('upd').textContent='Could not load data'}
 }

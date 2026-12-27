@@ -20,7 +20,7 @@
     var notes = [], st = data.status || {};
     if (now - Date.parse(data.updated_at) > 30 * 60000) notes.push("Data is over 30 minutes old.");
     if (st.closures !== "ok") notes.push("NH closures unavailable, so the nearby check is off.");
-    else if (st.tomtom !== "ok") notes.push("TomTom unavailable, so the nearby check uses NH closures only and skips queue and delay messages.");
+    else if (st.tomtom !== "ok" && st.tomtom !== "off") notes.push("TomTom unavailable, so the nearby check uses NH closures only and skips queue and delay messages.");
     $("note").textContent = notes.join(" "); $("note").hidden = !notes.length;
     $("count").textContent = rows.length ? rows.length + (rows.length === 1 ? " sign" : " signs") + " to check, longest first" : "Nothing to check at this setting.";
     var list = $("list"); list.textContent = "";

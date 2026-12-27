@@ -87,6 +87,10 @@ def m25_ok(lat, lon):
     return lat <= 51.47 and -0.55 <= lon <= 0.33 and not (lon > 0.23 and lat > 51.44)
 
 
+# Andrew 27 Dec 2026: TomTom switched off completely. While False no TomTom request is made by any script or workflow.
+# The TOMTOM_API_KEY secret is kept so TomTom can be switched back on by setting this to True.
+TOMTOM_ENABLED = False
+
 TOMTOM_EXCLUDE = {"A40", "A24", "A404"}  # Andrew 13 Dec 2026: drop these from TomTom incidents only
 
 # Andrew 13 Dec 2026: drop TomTom incidents inside the TfL / Greater London boundary (ONS London region, scripts/greater_london.json).
@@ -138,6 +142,8 @@ def london_incident(pts, lat, lon):
 
 
 def tomtom_part():
+    if not TOMTOM_ENABLED:
+        return []                  # switched off: no TomTom call
     key = os.environ["TOMTOM_API_KEY"]
     s, w, n, e = sitrep.SE_BOX
     w = min(w, -1.80)   # Andrew 27 Dec 2026: include the A31 Ringwood-Cadnam stretch, which runs west of -1.65
@@ -315,7 +321,7 @@ def lanes_part(nh, tt):
 
 def preshift_block(now, status, old_ps, nh, data):
     """'Before your shift' sections. Each part is isolated: a failure only sets its own status and leaves that part empty."""
-    ps, partial = {}, [k for k in ("closures", "speed", "tomtom") if status.get(k) != "ok"]
+    ps, partial = {}, [k for k in ("closures", "speed", "tomtom") if status.get(k) not in ("ok", "off")]
 
     def run(key, skey, fn):
         try:
@@ -607,6 +613,9 @@ def _main_se():
     data["signs"], dropped = vms_part(now)              # failure here fails the run; data.json stays as it was
     status["vms"] = "ok"
     for name, fn in (("speed", lambda: speed_part(now)), ("tomtom", tomtom_part)):
+        if name == "tomtom" and not TOMTOM_ENABLED:
+            data[name], status[name] = [], "off"   # switched off: not an error, pages show nothing about TomTom
+            continue
         try:
             data[name], status[name] = fn(), "ok"
         except BaseException as ex:                       # SystemExit from sitrep.Api included: skip gracefully
