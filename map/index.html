@@ -1223,7 +1223,11 @@ function renderClosureList(){
  t.addEventListener('click',()=>{if(matchMedia('(min-width:800px)').matches)return;const c=sec.classList.toggle('collapsed');t.setAttribute('aria-expanded',c?'false':'true');try{localStorage.setItem('seroc_map_clist',c?'collapsed':'open')}catch(e){}upd()});
 })();
 renderLayerPanel();syncLayers();
-loadAll();
+// ?at=lat,lon opens the map zoomed to that point
+const AT=(new URLSearchParams(location.search).get('at')||'').split(',').map(Number);
+const goAt=()=>{if(AT.length===2&&AT.every(isFinite)&&AT[0]){map.setView(AT,15,{animate:false});L.circleMarker(AT,{radius:14,color:'#ffb000',weight:4,fill:false,interactive:false}).addTo(map)}};
+goAt();
+loadAll().then(goAt);
 setInterval(loadAll,5*60*1000);
 
 </script>

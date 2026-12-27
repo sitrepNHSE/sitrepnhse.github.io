@@ -70,6 +70,8 @@ def speed_part(now):
                                 "location": seg["desc"] or "", "mph": round(kmh / 1.609344), "kind": "signals" if src == "Signs and Signals" else "roadworks",
                                 "mandatory": r.get("complianceOption") == "mandatory", "comment": com,
                                 "ends": None if src == "Signs and Signals" else ends}
+                        if src == "Signs and Signals":
+                            item["since"] = sitrep.get_in(r, "validity", "validityTimeSpecification", "overallStartTime")
                         k = (item["road"], item["location"], item["mph"], com, item["kind"])
                         if k not in seen:
                             seen.add(k)

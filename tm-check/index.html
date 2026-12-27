@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>Team check</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;background:#0b0f14;color:#e6edf3;font:15px/1.45 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:14px 12px 40px}
+[hidden]{display:none!important}
+h1{font-size:22px;margin:4px 0}.sub{color:#9fb0c0;font-size:13px}.warn{color:#ffd479;font-size:13px;margin-top:4px}
+button,input{font:inherit;min-height:44px;border-radius:8px;border:1px solid #3a5a80;background:#15212f;color:#e6edf3}
+button{min-width:52px;padding:0 14px;font-weight:700;cursor:pointer}
+button.on{background:#ffb000;border-color:#ffb000;color:#111}
+input{width:100%;padding:0 12px;margin:4px 0 12px;font-size:16px}
+form{max-width:360px;margin:32px auto}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:12px 0}
+.bar .lbl{color:#9fb0c0;font-size:13px}.bar .sp{flex:1}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:800px){ul{grid-template-columns:repeat(2,minmax(0,1fr))}}
+li{background:#111923;border:1px solid #223040;border-left:4px solid #ffb000;border-radius:10px;padding:10px 12px;min-width:0;overflow-wrap:anywhere}
+.top{display:flex;gap:8px;align-items:baseline;justify-content:space-between}
+.road{font-weight:800;font-size:16px}.age{font-weight:800;color:#ffb000;white-space:nowrap;font-size:17px}
+.leg{font:700 15px/1.35 ui-monospace,Menlo,Consolas,monospace;color:#ffc53d;background:#05070a;border-radius:6px;padding:6px 10px;margin:6px 0;text-align:center;white-space:pre-line}
+.why{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 0}.why span{font-size:12px;border:1px solid #3a5a80;border-radius:999px;padding:1px 8px;color:#cfe2ff}
+.meta{font-size:13px;color:#9fb0c0}
+a.map{display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin-top:8px;padding:0 14px;border-radius:8px;border:1px solid #3a5a80;background:#15212f;color:#cfe2ff;font-weight:700;text-decoration:none}
+.foot{color:#9fb0c0;font-size:12px;margin-top:28px}
+.err{color:#ff8f8f;margin-top:10px}
+html.seroc-standalone body{padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+</style></head><body><div class="wrap">
+<p class="sub" id="wait">Loading…</p>
+<form id="login" hidden autocomplete="on">
+  <h1>Team sign in</h1>
+  <p class="sub">Use the desk login.</p>
+  <label for="em">Email</label><input id="em" type="email" autocomplete="username" required>
+  <label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required>
+  <button type="submit" class="on" id="go">Sign in</button>
+  <div class="err" id="err" role="alert"></div>
+</form>
+<main id="app" hidden>
+  <h1>Signs to check</h1>
+  <div class="sub">Long-running signs · South East</div>
+  <div class="sub" id="upd"></div>
+  <div class="warn" id="note" hidden></div>
+  <div class="bar"><span class="lbl">Longer than</span><span id="th"></span><span class="sp"></span><button type="button" id="ref">Refresh</button><button type="button" id="out">Sign out</button></div>
+  <p class="sub" id="count" aria-live="polite"></p>
+  <ul id="list"></ul>
+</main>
+<div class="foot"><div>Powered by National Highways' Transport Data Feeds.</div><div>* Unofficial personal project, not a National Highways service. Created using publicly available data.</div></div>
+</div>
+<script src="../incident-map/config.js"></script>
+<script src="../incident-map/supabase-adapter.js"></script>
+<script src="auth.js"></script>
+<script src="rules.js"></script>
+<script src="page.js"></script>
+</body></html>
