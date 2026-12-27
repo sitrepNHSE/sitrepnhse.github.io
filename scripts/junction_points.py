@@ -35,6 +35,9 @@ R_ROUND = 450
 MAIN_SNAP = 35
 ROUND_SNAP = 30
 SLIP_BACK = 110
+# Entry slips (K/M): plot point this far back along the slip from its roundabout / local-road end,
+# so it sits on the slip near the roundabout without overlapping the roundabout point.
+ENTRY_FROM_END = 30
 DEDUP_M = 28
 
 
@@ -294,6 +297,21 @@ def main():
                 return W[wid]
         return None
 
+    node_ids = {}
+    for r0 in W.values():
+        for n0, p0 in zip(r0["nodes"], r0["pts"]):
+            node_ids[(round(p0[0], 7), round(p0[1], 7))] = n0
+
+    def touches_road_or_roundabout(p):
+        n = node_ids.get((round(p[0], 7), round(p[1], 7)))
+        if n is None:
+            return False
+        for wid in node_ways[n]:
+            o = W.get(wid)
+            if o and (is_round_way(o) or o["hw"] not in LINK_CLASSES):
+                return True
+        return False
+
     def extend_chain(r, go_forward, max_m=900):
         """Polyline from the mainline end of link r, going away from the mainline along connected links."""
         pts = list(r["pts"] if go_forward else r["pts"][::-1])
@@ -432,9 +450,22 @@ def main():
             elif me and not ms:
                 chain = extend_chain(r, False)
                 L = way_len(chain)
+                # chain runs from the mainline join to the roundabout / local-road end: step back from that end.
+                # Stop at the first roundabout or local/main road the chain meets, if it carries on past it.
+                cum = [0.0]
+                for k in range(1, len(chain)):
+                    cum.append(cum[-1] + dist(chain[k - 1][0], chain[k - 1][1], chain[k][0], chain[k][1]))
+                L_end = L
+                for k in range(1, len(chain)):
+                    if touches_road_or_roundabout(chain[k]):
+                        L_end = cum[k]
+                        break
+                back = ENTRY_FROM_END if L_end >= 2 * ENTRY_FROM_END else L_end * 0.5
+                pt_end = point_from_start(chain, max(0.0, L_end - back))
+                # Selection and de-duplication still use the original mid-slip position, so the same points survive.
                 pt = point_from_start(chain, min(SLIP_BACK, L * 0.5))
                 mp = nearest_main_post(e[0], e[1], road)
-                found.append({"type": "entry", "dir": mp[5] if mp else "", "pt": pt, "join": e, "len": L})
+                found.append({"type": "entry", "dir": mp[5] if mp else "", "pt": pt, "join": e, "len": L, "pt_end": pt_end})
         uniq = []
         for f in sorted(found, key=lambda f: -f["len"]):
             if any(u["type"] == f["type"] and (dist(u["pt"][0], u["pt"][1], f["pt"][0], f["pt"][1]) < 60 or dist(u["join"][0], u["join"][1], f["join"][0], f["join"][1]) < 80) for u in uniq):
@@ -462,7 +493,8 @@ def main():
                     lab = J["label"] + " " + slip_letter + "-slip (" + cw + " cway " + typ + ", " + dshort + ")"
                 else:
                     lab = J["label"] + (" " + dshort if dshort else "") + " " + typ + " slip"
-                jpts.append({"kind": typ, "label": lab, "lat": f["pt"][0], "lon": f["pt"][1], "dir": dshort, "slip": slip_letter, "cway": cw or ""})
+                jpts.append({"kind": typ, "label": lab, "lat": f["pt"][0], "lon": f["pt"][1], "dir": dshort, "slip": slip_letter, "cway": cw or "",
+                             "end": f.get("pt_end") if typ == "entry" else None})
         for p in jpts:
             p["road"] = road
             p["junction"] = J["jn"]
@@ -483,7 +515,14 @@ def main():
                 p["label"] += " " + str(seen[p["label"]])
             if any(dist(p["lat"], p["lon"], q["lat"], q["lon"]) < DEDUP_M for q in final):
                 continue
+            p["dlat"], p["dlon"] = p["lat"], p["lon"]
             final.append(p)
+
+    # Move entry slip points to the roundabout / local-road end (after selection, so the same points are kept).
+    for p in final:
+        if p["kind"] == "entry" and p.get("end"):
+            p["lat"], p["lon"] = p["end"]
+            p["postRef"] = nearest_post_ref(p["lat"], p["lon"], p["road"])
 
     # tidy numbered labels ("... (central) 2") when only one point with that label survives
     base = collections.Counter(re.sub(r" \d+$", "", p["label"]) for p in final)

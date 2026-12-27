@@ -1,4 +1,4 @@
-const CACHE_NAME = "nh-se-plotting-v11";
+const CACHE_NAME = "nh-se-plotting-v12";
 const ASSETS = [
   "./",
   "./index.html",
