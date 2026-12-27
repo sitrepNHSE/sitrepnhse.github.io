@@ -1,4 +1,4 @@
-/* SEROC Live root service worker (v1).
+/* SEROC Live root service worker (v2).
    - Pages (navigations): network-first. Every successful load is saved; if the network fails,
      the last saved copy is shown with an "Offline – showing last saved copy" banner.
      If there is no saved copy, /offline.html is shown.
@@ -6,13 +6,13 @@
      (If offline, the page's own "could not load" handling applies.)
    - /incident-map/ is left entirely to its own service worker (scope /incident-map/).
    - Other files (scripts, icons, map tiles, CDNs): not handled, normal browser loading. */
-const VERSION = "seroc-live-root-v1";
+const VERSION = "seroc-live-root-v2";
 const PAGES = VERSION + "-pages";
 const OFFLINE_URL = "/offline.html";
 const BANNER_ID = "seroc-offline-banner";
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(PAGES).then((c) => c.add(new Request(OFFLINE_URL, { cache: "reload" }))).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(PAGES).then((c) => c.addAll([new Request(OFFLINE_URL, { cache: "reload" }), new Request("/icons/icon-192.png", { cache: "reload" })])).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (event) => {
