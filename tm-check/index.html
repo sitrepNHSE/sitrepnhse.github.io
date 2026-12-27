@@ -27,7 +27,17 @@ a.map{display:inline-flex;align-items:center;justify-content:center;min-height:4
 .foot{color:#9fb0c0;font-size:12px;margin-top:28px}
 .err{color:#ff8f8f;margin-top:10px}
 html.seroc-standalone body{padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
-</style></head><body><div class="wrap">
+</style><!-- SEROC Live home-screen web app -->
+<meta name="theme-color" content="#0b0f14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SEROC Live">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+<script src="/pwa.js" defer></script>
+</head><body><div class="wrap">
 <p class="sub" id="wait">Loading…</p>
 <form id="login" hidden autocomplete="on">
   <h1>Team sign in</h1>
