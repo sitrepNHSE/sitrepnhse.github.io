@@ -118,7 +118,7 @@ footer{margin-top:6px}
   <h2 class="pane-h" id="h-se">SEROC Live map <span>&ndash; tap for nearest cameras and marker posts</span></h2>
   <div class="mapbox">
    <div id="semap" aria-label="SEROC Live South East map"></div>
-   <div class="hint" id="hint">See an alert on Waze? Tap the same spot here for nearest cameras and marker posts.</div>
+   <div class="hint" id="hint">See an alert on Waze? Tap the same spot here – both maps will line up on it, with nearest cameras and marker posts.</div>
   </div>
   <div class="result" id="result" aria-live="polite" hidden></div>
  </section>
@@ -570,19 +570,41 @@ function clearTap(){
  picked=[];drawCams();
  const box=document.getElementById('result');box.hidden=true;box.textContent='';
 }
+// Andrew 27 Dec 2026: one-way link. A tap on the SEROC Live map also re-centres the Waze embed on the same spot
+// with a pin (pin=1), and zooms the SEROC Live map to a matching level, so both maps show the same area.
+// With pin=1 the Waze embed ignores zoom values up to 15 and shows about the same scale as Leaflet zoom 15
+// (zoom 16 goes closer), so both use 15.
+const TAP_ZOOM=15;
+let wazeSyncT=null, wazeSyncSeq=0;
+function wazeTapSrc(lat,lon){return 'https://embed.waze.com/en-GB/iframe?zoom='+TAP_ZOOM+'&lat='+lat.toFixed(5)+'&lon='+lon.toFixed(5)+'&pin=1'}
+function loadWaze(src){
+ // the blank step forces a reload even if the URL is unchanged
+ const seq=++wazeSyncSeq;
+ wazeFrame.src='about:blank';
+ setTimeout(()=>{if(seq===wazeSyncSeq)wazeFrame.src=src},30);
+}
+function syncWaze(lat,lon){
+ clearTimeout(wazeSyncT);
+ // debounce rapid taps: only the last tap within 400 ms reloads the Waze embed
+ wazeSyncT=setTimeout(()=>{wazeSyncT=null;loadWaze(wazeTapSrc(lat,lon))},400);
+}
 semap.on('click',e=>{
  const {lat,lng}=e.latlng;
  if(pin)semap.removeLayer(pin);
  pin=L.marker([lat,lng],{icon:L.divIcon({className:'',html:'<div class="tap-pin"></div>',iconSize:[22,22],iconAnchor:[11,22]}),keyboard:false,interactive:false,zIndexOffset:2000}).addTo(semap);
  document.getElementById('hint').hidden=true;
+ semap.setView([lat,lng],TAP_ZOOM,{animate:false});
+ syncWaze(lat,lng);
  showResult(lat,lng);
 });
 
 document.getElementById('recentre').addEventListener('click',function(){
  // reload the Waze embed at the default view (the blank step forces a reload even if the URL is unchanged)
- wazeFrame.src='about:blank';
- setTimeout(function(){ wazeFrame.src=wazeSrc(); },30);
+ clearTimeout(wazeSyncT);wazeSyncT=null;
+ loadWaze(wazeSrc());
  seDefaultView();
+ clearTap();
+ document.getElementById('hint').hidden=false;
 });
 window.addEventListener('resize',()=>{semap.invalidateSize()});
 </script>
