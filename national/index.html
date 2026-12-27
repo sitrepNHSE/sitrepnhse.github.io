@@ -255,6 +255,14 @@ details.upc>summary{min-height:42px;display:flex;align-items:center;margin:0;col
 .cs-nav{display:flex;gap:8px;margin-top:6px}
 .cs-btn{flex:1;min-height:46px;border-radius:9px;border:1px solid #3a5a80;background:#1a2a3d;color:#dbeafe;font:inherit;font-size:16px;font-weight:800;cursor:pointer}
 .cs-btn:disabled{opacity:.35;cursor:default}
+.cs-refreshrow{display:flex;align-items:center;gap:10px;margin-top:6px;flex-wrap:wrap}
+.cs-refresh{min-width:42px;min-height:42px;padding:0 14px;border-radius:9px;border:1px solid #3a5a80;background:#1a2a3d;color:#dbeafe;font:inherit;font-size:16px;font-weight:800;cursor:pointer}
+.cs-refresh:disabled{opacity:.6;cursor:default}
+.cs-stamp{font-size:13px;color:#c9d6e2}
+.cs-stamp.cs-err{color:#ffb4a8;font-weight:700}
+.cs-imgw{position:relative}
+.cs-loading{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(11,15,20,.78);color:#fff;font-size:14px;font-weight:700;padding:8px 12px;border-radius:8px;pointer-events:none}
+.cs-loading[hidden]{display:none}
 .cs-ext{display:inline-flex;align-items:center;min-height:42px;margin-top:4px;color:#7fb3ff;font-size:14px}
 .impl-slip{margin-top:4px;font-size:12.5px;line-height:1.35;color:#ffc266;border-left:3px solid #ff9f1a;padding:1px 0 1px 7px}
 </style><script src="../implied_slips.js"></script><!-- SEROC Live home-screen web app -->
@@ -999,7 +1007,46 @@ function csItemLabel(o,it,seq){
  return csDistTxt(it.km)+' '+rel+' · '+where;
 }
 let CS=null;
-function csClose(){const v=document.getElementById('camstep');if(v)v.remove();document.body.style.overflow='';CS=null}
+// Andrew 27 Dec 2026: Refresh button in the camera view. Loads the latest public National Highways camera image
+// (public.highwaystrafficcameras.co.uk, cache-busted) and shows when it was fetched, UK time. The feed sends no
+// Last-Modified header and no CORS headers, so the image's own time cannot be read; the NH camera page says images refresh every 30 s.
+// Also reloads every 60 s while the view is open and the tab is visible.
+const CS_AUTO_MS=60000;
+function csUkHM(d){try{return new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(d)}catch(e){return d.toTimeString().slice(0,5)}}
+function csClose(){if(CS&&CS.timer){clearInterval(CS.timer);CS.timer=null}const v=document.getElementById('camstep');if(v)v.remove();document.body.style.overflow='';CS=null}
+function csBusy(v,on){
+ const ld=v.querySelector('.cs-loading');if(ld)ld.hidden=!on;
+ const rb=v.querySelector('.cs-refresh');if(rb){rb.disabled=on;rb.textContent=on?'\u27f3 Loading\u2026':'\u27f3 Refresh'}
+ v.querySelector('.cs-imgw').setAttribute('aria-busy',on?'true':'false');
+}
+// refresh=false: new camera shown (a failed image skips to the next camera, as before)
+// refresh=true: reload the same camera; on failure keep the old image and show a short error
+function csLoad(refresh){
+ const v=document.getElementById('camstep'); if(!v||!CS)return;
+ const {seq}=CS; const it=seq.list[CS.idx]; if(!it)return;
+ const img=v.querySelector('.cs-img'); const stamp=v.querySelector('.cs-stamp');
+ const tok=(CS.tok=(CS.tok||0)+1); const idx=CS.idx;
+ const had=refresh&&!!img.getAttribute('src');
+ csBusy(v,true);
+ if(!refresh){img.removeAttribute('src');if(stamp){stamp.textContent='';stamp.classList.remove('cs-err')}}
+ const pre=new Image();
+ pre.onload=()=>{
+  if(!CS||CS.tok!==tok||!document.getElementById('camstep'))return;
+  img.src=pre.src; csBusy(v,false);
+  if(stamp){stamp.classList.remove('cs-err');stamp.textContent='Image fetched '+csUkHM(new Date())+' UK time'}
+ };
+ pre.onerror=()=>{
+  if(!CS||CS.tok!==tok||!document.getElementById('camstep'))return;
+  csBusy(v,false);
+  if(had){if(stamp){stamp.classList.add('cs-err');stamp.textContent="Couldn't refresh – showing the previous image"}return}
+  // image failed: skip to the next camera in the direction of travel through the list
+  seq.list.splice(idx,1);
+  if(!seq.list.length){csClose();return}
+  CS.idx=Math.max(0,Math.min(seq.list.length-1, CS.lastDir<0?idx-1:idx));
+  csShow();
+ };
+ pre.src=CAM_IMG+it.id+'.jpg?t='+Date.now();
+}
 function csOpen(o,li,startId){
  const seq=csSeq(o); if(!seq) return false;
  csClose();
@@ -1011,8 +1058,14 @@ function csOpen(o,li,startId){
  const h=el('div','cs-title');top.appendChild(h);
  const x=el('button','cs-close','✕');x.type='button';x.setAttribute('aria-label','Close camera view');x.addEventListener('click',csClose);top.appendChild(x);
  p.appendChild(top);
- const imgw=el('div','cs-imgw');const img=document.createElement('img');img.className='cs-img';img.alt='Traffic camera';imgw.appendChild(img);p.appendChild(imgw);
+ const imgw=el('div','cs-imgw');const img=document.createElement('img');img.className='cs-img';img.alt='Traffic camera';imgw.appendChild(img);
+ const ld=el('div','cs-loading','Loading…');ld.hidden=true;ld.setAttribute('role','status');imgw.appendChild(ld);p.appendChild(imgw);
  const cap=el('div','cs-cap');p.appendChild(cap);
+ const rr=el('div','cs-refreshrow');
+ const rb=el('button','cs-refresh','⟳ Refresh');rb.type='button';rb.setAttribute('aria-label','Refresh camera image');
+ const stp=el('span','cs-stamp');stp.setAttribute('aria-live','polite');
+ rr.appendChild(rb);rr.appendChild(stp);p.appendChild(rr);
+ rb.addEventListener('click',()=>csLoad(true));
  const strip=el('div','cs-strip');p.appendChild(strip);
  const nav=el('div','cs-nav');
  const b1=el('button','cs-btn cs-prev',seq.leftLab);b1.type='button';
@@ -1025,6 +1078,7 @@ function csOpen(o,li,startId){
  document.body.appendChild(v);document.body.style.overflow='hidden';
  document.addEventListener('keydown',csKey);
  csShow();
+ CS.timer=setInterval(()=>{if(CS&&document.visibilityState==='visible'&&document.getElementById('camstep')){const b=document.querySelector('#camstep .cs-refresh');if(!b||!b.disabled)csLoad(true)}},CS_AUTO_MS);
  return true;
 }
 function csKey(e){if(!CS)return;if(e.key==='Escape')csClose();else if(e.key==='ArrowLeft')csMove(-1);else if(e.key==='ArrowRight')csMove(1)}
@@ -1037,13 +1091,7 @@ function csShow(){
  const {seq,o,li}=CS; const it=seq.list[CS.idx]; const c=csCamById(it.id);
  v.querySelector('.cs-title').textContent=[c[1],c[2],c[3]].filter(Boolean).join(' · ');
  const img=v.querySelector('.cs-img');
- img.onerror=()=>{ // image failed: skip to the next camera in the direction of travel through the list
-  const bad=CS.idx; seq.list.splice(bad,1);
-  if(!seq.list.length){csClose();return}
-  CS.idx=Math.max(0,Math.min(seq.list.length-1, CS.lastDir<0?bad-1:bad));
-  csShow();
- };
- img.src=CAM_IMG+it.id+'.jpg?t='+Date.now();
+ csLoad(false);
  v.querySelector('.cs-cap').textContent=csItemLabel(o,it,seq);
  const ext=v.querySelector('.cs-ext');ext.href=CAM_PAGE+it.id+'.html';
  v.querySelector('.cs-prev').disabled=CS.idx===0;
