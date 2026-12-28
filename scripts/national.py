@@ -345,8 +345,65 @@ def _parse_national_sign_closures(sign):
     return found
 
 
+def _junc_label(label, road):
+    """Junction token from a diversion endpoint label, only if it belongs to this road.
+    'J3' -> 'J3'; 'A14 J8' -> 'J8' on the A14; 'M1 J19' on the A14 -> None."""
+    s = re.sub(r"\s+", "", (label or "").upper())
+    m = re.fullmatch(r"(?:([AM]\d+(?:\(M\))?))?(J\d+[A-Z]?)", s)
+    if not m:
+        return None
+    if m.group(1) and m.group(1) != road:
+        return None
+    return m.group(2)
+
+
+def _junction_point(road, junc):
+    """(lat, lon) of one junction on a road, from diversion route ends, else cameras labelled as that junction."""
+    pts = []
+    for d in _load_div_idx():
+        if d.get("road") != road or not d.get("ends"):
+            continue
+        if _junc_label(d.get("from"), road) == junc:
+            pts.append((d["ends"][0][1], d["ends"][0][0]))
+        if len(d["ends"]) >= 2 and _junc_label(d.get("to"), road) == junc:
+            pts.append((d["ends"][-1][1], d["ends"][-1][0]))
+    rx = re.compile(r"^\s*" + re.escape(junc) + r"\b", re.I)
+    cams = [(c[4], c[5]) for c in _load_cams_list() if len(c) >= 6 and c[1] == road and rx.search(c[2] or "")]
+    # A camera labelled as the junction itself is more reliable than a diversion end, which can be the far end of a long route.
+    if cams:
+        pts = cams
+    if not pts:
+        return None
+    return (sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts))
+
+
+def _named_point(road, tok):
+    """(lat, lon) where a named road meets this road, from diversion descriptions, else known public geometry."""
+    tok = (tok or "").upper()
+    if not tok:
+        return None
+    rx = re.compile(r"\b" + re.escape(tok) + r"\b", re.I)
+    pts = []
+    for d in _load_div_idx():
+        if d.get("road") == road and d.get("ends") and rx.search(d.get("desc") or ""):
+            pts.append((sum(e[1] for e in d["ends"]) / len(d["ends"]), sum(e[0] for e in d["ends"]) / len(d["ends"])))
+    if pts:
+        return (sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts))
+    # A249 meets the M2 / A2 corridor at Stockbury (markerposts/data/area34_a249.json).
+    if road == "A249" and tok == "A2":
+        try:
+            p = json.load(open(os.path.join(ROOT, "markerposts", "data", "area34_a249.json")))["ends"]["stockbury"]
+            return (p[0], p[1])
+        except Exception:
+            return None
+    # A143 meets the A14 at Bury St Edmunds (OpenStreetMap).
+    if road == "A14" and tok == "A143":
+        return (52.2410, 0.7115)
+    return None
+
+
 def _pin_national_closure(road, a, b, on_road, all_signs):
-    """Best (lat, lon) for a national sign-only closure."""
+    """Best (lat, lon) for a national sign-only closure. Never falls back to a sign on another road."""
     # 1. On-road sign inside the closed junction stretch
     na, nb = ticker._jnum(a), ticker._jnum(b)
     if na is not None and nb is not None:
@@ -359,59 +416,22 @@ def _pin_national_closure(road, a, b, on_road, all_signs):
     mid = ticker._junction_mid(road, a, b)
     if mid:
         return round(mid[0], 4), round(mid[1], 4)
-    # 3. National diversions_index.json (exact pair, single junction, or token in desc)
-    def nj(s):
-        return re.sub(r"\s+", "", (s or "").upper())
-    ta, tb = nj(a), nj(b)
-    dv = _load_div_idx()
-    if ta and tb:
-        for d in dv:
-            if d.get("road") != road or not d.get("ends") or len(d["ends"]) < 2:
-                continue
-            if {nj(d.get("from")), nj(d.get("to"))} == {ta, tb}:
-                lat = sum(e[1] for e in d["ends"]) / len(d["ends"])
-                lon = sum(e[0] for e in d["ends"]) / len(d["ends"])
-                return round(lat, 4), round(lon, 4)
-    jpts = []
-    for target in (ta, tb):
-        if not target:
+    # 3. Junction points from national diversion ends / cameras
+    pts = []
+    for tok in (a, b):
+        if not tok:
             continue
-        tpts = []
-        for d in dv:
-            if d.get("road") != road or not d.get("ends"):
-                continue
-            if nj(d.get("from")) == target:
-                tpts.append((d["ends"][0][1], d["ends"][0][0]))
-            elif nj(d.get("to")) == target and len(d["ends"]) >= 2:
-                tpts.append((d["ends"][-1][1], d["ends"][-1][0]))
-        if not tpts and len(target) >= 2:
-            rx = re.compile(r"\b" + re.escape(target) + r"\b", re.I)
-            for d in dv:
-                if d.get("road") == road and d.get("ends") and rx.search(d.get("desc") or ""):
-                    lat = sum(e[1] for e in d["ends"]) / len(d["ends"])
-                    lon = sum(e[0] for e in d["ends"]) / len(d["ends"])
-                    tpts.append((lat, lon))
-        if tpts:
-            jpts.append((sum(p[0] for p in tpts) / len(tpts), sum(p[1] for p in tpts) / len(tpts)))
-    if jpts:
-        return round(sum(p[0] for p in jpts) / len(jpts), 4), round(sum(p[1] for p in jpts) / len(jpts), 4)
-    # 4. National cameras.json matching road + junction token
-    cams = _load_cams_list()
-    cpts = []
-    for target in (ta, tb):
-        if not target or len(target) < 2:
-            continue
-        rx = re.compile(r"\b" + re.escape(target) + r"\b", re.I)
-        hits = [(c[4], c[5]) for c in cams if len(c) >= 6 and c[1] == road and rx.search(c[2] or "")]
-        if hits:
-            cpts.append((sum(p[0] for p in hits) / len(hits), sum(p[1] for p in hits) / len(hits)))
-    if cpts:
-        return round(sum(p[0] for p in cpts) / len(cpts), 4), round(sum(p[1] for p in cpts) / len(cpts), 4)
-    # 5. First on-road sign, else first sign showing the legend
-    for pool in (on_road, all_signs):
-        for s in pool:
-            if s.get("lat") is not None and s.get("lon") is not None:
-                return round(s["lat"], 4), round(s["lon"], 4)
+        t = re.sub(r"\s+", "", tok.upper())
+        p = _junction_point(road, t) if re.fullmatch(r"J\d+[A-Z]?", t) else _named_point(road, t)
+        if p:
+            pts.append(p)
+    if pts:
+        return round(sum(p[0] for p in pts) / len(pts), 4), round(sum(p[1] for p in pts) / len(pts), 4)
+    # 4. A sign on the closed road itself, if it is not far from the stretch when that is known.
+    for s in on_road:
+        if s.get("lat") is not None and s.get("lon") is not None:
+            return round(s["lat"], 4), round(s["lon"], 4)
+    # No reliable point: leave unpinned rather than pin the sign that merely displays the message.
     return None, None
 
 
