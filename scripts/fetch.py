@@ -660,6 +660,22 @@ def _main_se():
         body["closures_live"] = ticker.live_closures(lanes, data["signs"])
     except BaseException as ex:
         print("WARN closures_live", str(ex)[:60], file=sys.stderr)
+    # 28 Dec 2026 (Andrew): a closure shown only on roadside signs (not yet in NH's closures feed) put the banner up while
+    # the lane closures section stayed empty, so sign-only full closures are also listed there, marked "(from signs)".
+    try:
+        for c in body.get("closures_live") or []:
+            if c.get("source") != "NH signs":
+                continue
+            a, b = c.get("from") or "", c.get("to") or ""
+            where = ("between %s and %s" % (a, b)) if a and b else (a or b)
+            lanes.append({"src": "NH", "kind": "full", "full": True, "planned": False, "road": c.get("road") or "",
+                          "direction": c.get("direction") or "", "location": where, "lanes": [], "desc": "",
+                          "start": c.get("start"), "end": None, "sid": "signclosure/%s-%s-%s" % (c.get("road"), a, b),
+                          "from_signs": True, "sign_text": c.get("location") or "", "signs_count": c.get("signs"),
+                          "lat": c.get("lat"), "lon": c.get("lon")})
+        body["counts"].update({"lanes": len(lanes), "lanes_full": sum(1 for x in lanes if x["full"])})
+    except BaseException as ex:
+        print("WARN sign closures to lanes", str(ex)[:60], file=sys.stderr)
     if cam_dead is not None:
         body["cameras_dead"] = cam_dead
     blank, checked = cameras_blank_part(body, old_data, cam_dead or [], now)
