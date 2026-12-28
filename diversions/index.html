@@ -67,6 +67,7 @@ footer{margin-top:24px}
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
 <style id="pwa-safe-area">html.seroc-standalone body{box-sizing:border-box;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}</style>
 <script src="/pwa.js" defer></script>
+<script src="../slip_diversion.js"></script>
 </head>
 <body><div class="wrap">
 <div class="topbar"><a class="backbtn" href="../">&larr; Live sitrep</a></div>
@@ -332,10 +333,25 @@ function matchLive(x){
 }
 function renderLive(D){
  const host=$('live');host.textContent='';
- const cs=liveClosures(D);
+ const cs=liveClosures(D).concat((D.lanes||[]).filter(x=>!x.full&&x.kind==='slip'&&!x.planned));
  LIVE=[];
  if(!cs.length){host.appendChild(el('p','none','No full road closures reported right now.'));return}
  cs.forEach(x=>{
+  if(!x.full&&x.kind==='slip'&&window.SlipDiversion){
+   const sd=window.SlipDiversion.forClosure(x,ENTRIES);
+   if(sd){
+    const srcName=x.from_signs?'National Highways signs':'National Highways';
+    const head=el('div','liveline','SLIP ROAD CLOSED \u00b7 '+x.road+(x.direction?' '+x.direction:'')+(x.location?' \u00b7 '+x.location:'')+' \u00b7 '+srcName);
+    host.appendChild(head);
+    const box=el('div','ent live');
+    const hb=el('div','hd');
+    const t=el('div','ttl');t.appendChild(document.createTextNode(sd.headline));t.appendChild(el('span','tag live','SLIP CLOSURE'));hb.appendChild(t);
+    hb.appendChild(el('div','meta',sd.detail));
+    hb.appendChild(el('div','meta',sd.note));
+    box.appendChild(hb);host.appendChild(box);
+    return;
+   }
+  }
   const m=matchLive(x);
   let where,srcName;
   if(x.auth){

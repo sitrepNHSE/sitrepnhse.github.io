@@ -15,9 +15,12 @@ MAG = {0: "unknown", 1: "minor", 2: "moderate", 3: "major", 4: "closure"}
 
 
 def vms_part(now):
+    global CAPTURED_VMS
     api = sitrep.Api()
-    pages = api.pages(sitrep.HOST + "/dvms/v1.0/vms?bBox=" + ",".join(str(x) for x in sitrep.VMS_BOX))
+    # 28 Dec 2026: fetch national VMS once (5 pages) and reuse for SE signs, sign_legends_national and national.py (0 extra calls).
+    pages = api.pages(sitrep.HOST + "/dvms/v1.0/vms")
     pages, dropped = sitrep.dedupe_vms_pages(pages)
+    CAPTURED_VMS = pages
     signs, stats, _ = sitrep.process_vms(pages, now)
     raw = matrix.raw_lines_by_controller(pages)
     out = []
@@ -258,9 +261,11 @@ def is_sign_derived(c):
 
 
 def sign_legends_national():
-    """controller id -> text lines, from the national VMS feed (only called when a sign-derived closure is outside the SE signs)."""
-    api = sitrep.Api()
-    pages = api.pages(sitrep.HOST + "/dvms/v1.0/vms")
+    """controller id -> text lines, from the national VMS feed (reuses CAPTURED_VMS when already fetched)."""
+    pages = CAPTURED_VMS
+    if pages is None:
+        api = sitrep.Api()
+        pages = api.pages(sitrep.HOST + "/dvms/v1.0/vms")
     raw = matrix.raw_lines_by_controller(pages)
     return {k: [matrix.clean(x) for x in v["lines"]] for k, v in raw.items()}
 
@@ -697,6 +702,7 @@ def _main_se():
 # 26 Dec 2026: National full closures page (national/data.json). The NH closure downloads made above are captured and
 # reused, so the national page adds no NH API calls. A failure here never affects the South East data.json.
 CAPTURED_CLOSURES = {}
+CAPTURED_VMS = None
 _ORIG_PAGES = sitrep.Api.pages
 
 
@@ -715,7 +721,7 @@ def main():
         sitrep.Api.pages = _ORIG_PAGES
         try:
             import national
-            national.build(dt.datetime.now(UTC), CAPTURED_CLOSURES)
+            national.build(dt.datetime.now(UTC), CAPTURED_CLOSURES, vms_pages=CAPTURED_VMS)
         except BaseException as ex:
             print("WARN national", (str(ex)[:80] or type(ex).__name__), file=sys.stderr)
 

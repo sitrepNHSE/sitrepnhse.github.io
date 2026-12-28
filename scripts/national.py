@@ -15,6 +15,8 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import sitrep  # noqa: E402
 import fetch  # noqa: E402
+import matrix  # noqa: E402
+import ticker  # noqa: E402
 
 OUT_DIR = os.path.join(ROOT, "national")
 OUT = os.path.join(OUT_DIR, "data.json")
@@ -139,6 +141,351 @@ def _pick(captured, ctype, hours_ahead=None):
     return None
 
 
+# ---------------------------------------------------------------- national sign-only closures (28 Dec 2026)
+_DIV_IDX = None
+_CAMS_LIST = None
+_SRN_ROADS = None
+
+_SKIP_SIGN_RE = re.compile(
+    r"\b(?:LANES?\s+CLOSURE|LANES?\s+CLOSED|\d+\s+LANES?|HARD\s+SHOULDER|NARROW\s+LANES?"
+    r"|REOPEN\w*|WILL\s+(?:BE\s+)?CLOSED?|TO\s+BE\s+CLOSED|PLANNED"
+    r"|NIGHT|WEEKNIGHT|WEEKEND|OVERNIGHT|TONIGHT"
+    r"|\d+\s*H(?:OU)?R\s+CLOSURES?"
+    r"|CLOSED\s+FROM\s+\d|\d{1,2}(?::\d{2})?\s*(?:AM|PM)"
+    r"|JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC"
+    r"|BLACKWALL|SILVERTOWN|ROTHERHITHE)\b",
+    re.I,
+)
+_RD_TOK = r"(M\s?\d{1,3}|A\s?\d{1,4}(?:\s?\(M\))?|A\d{1,3}\s?M)"
+_JP_TOK = r"(?:JCT\.?|JN|J)\s?(\d{1,2}\s?[A-Z]?)"
+_SEP_TOK = r"\s*(?:-|–|—|TO|AND|/|&)\s*"
+_DIR_OPT = r"(?:(?:NORTH|SOUTH|EAST|WEST)BOUND\s+|(?:N|S|E|W)\s+|CARRIAGEWAY\s+)?"
+# M42 CLOSED J3-J2 / M1 CLOSED J37-J36
+_NSIG_A = re.compile(r"\b" + _RD_TOK + r"\s+" + _DIR_OPT + r"(?:IS\s+)?CLOSED\s+(?:(?:BETWEEN|FROM|AT)\s+)?" + _JP_TOK + _SEP_TOK + _JP_TOK + r"\b", re.I)
+# M42 J3-J2 CLOSED / M42 J3-J2 Redditch closed / A14 J8-J3 closed
+_NSIG_B = re.compile(r"\b" + _RD_TOK + r"\s+" + _DIR_OPT + _JP_TOK + _SEP_TOK + _JP_TOK + r"\s+(?:(?:[A-Z]{2,}\s+){0,2})?(?:IS\s+)?CLOSED\b", re.I)
+# M69 J1 CLOSED
+_NSIG_J1 = re.compile(r"\b" + _RD_TOK + r"\s+" + _DIR_OPT + _JP_TOK + r"\s+(?:(?:[A-Z]{2,}\s+){0,2})?(?:IS\s+)?CLOSED\b", re.I)
+# A64 CLOSED A659 / A52 closed after A6464 / A249 CLOSED AFTER A2 / A14 closed after A143
+_NSIG_AT = re.compile(r"\b" + _RD_TOK + r"\s+" + _DIR_OPT + r"(?:IS\s+)?CLOSED\s+(?:(AFTER|AT|NEAR|BY|BEFORE)\s+)?(J\d{1,2}[A-Z]?|[AM]\d{1,4}(?:\(M\))?)\b", re.I)
+# EXIT CLOSED TO M42 NORTH / M1 J21A EXIT SLIP CLOSED
+_NSIG_SLIP_ROAD = re.compile(r"\b" + _RD_TOK + r"\s+(?:(" + _JP_TOK + r")\s+)?(?:(?:NORTH|SOUTH|EAST|WEST)BOUND\s+)?(?:EXIT|ENTRY|SLIP(?:\s+ROAD)?|LINK)\s+(?:SLIP\s+)?CLOSED\b", re.I)
+_NSIG_SLIP_LOCAL = re.compile(r"\b(EXIT|ENTRY|SLIP(?:\s+ROAD)?|LINK)\s+(?:SLIP\s+)?CLOSED(?:\s+(?:TO|FOR|AT)\s+([A-Z0-9()\s]{2,24}))?", re.I)
+
+
+def _load_div_idx():
+    global _DIV_IDX
+    if _DIV_IDX is None:
+        try:
+            _DIV_IDX = json.load(open(os.path.join(OUT_DIR, "diversions_index.json")))
+        except Exception:
+            _DIV_IDX = []
+    return _DIV_IDX
+
+
+def _load_cams_list():
+    global _CAMS_LIST
+    if _CAMS_LIST is None:
+        try:
+            _CAMS_LIST = json.load(open(CAMS))["cameras"]
+        except Exception:
+            _CAMS_LIST = []
+    return _CAMS_LIST
+
+
+def _srn_roads():
+    global _SRN_ROADS
+    if _SRN_ROADS is None:
+        r = set(ticker._SE_ROADS)
+        for c in _load_cams_list():
+            if c and len(c) > 1 and c[1]:
+                r.add(ticker._norm_road(c[1]))
+        for d in _load_div_idx():
+            if d.get("road"):
+                r.add(ticker._norm_road(d["road"]))
+        r.discard("A329(M)")
+        _SRN_ROADS = r
+    return _SRN_ROADS
+
+
+def _vms_signs_national(pages):
+    """Extract all non-travel-time VMS signs nationally without the South East filter."""
+    if not pages:
+        return []
+    raw = matrix.raw_lines_by_controller(pages)
+    out = []
+    for pg in pages:
+        for ctl in sitrep.get_in(pg, "D2Payload", "vmsControllerStatus", default=[]):
+            cid = sitrep.get_in(ctl, "vmsControllerReference", "idG")
+            for vs in ctl.get("vmsStatus", []):
+                s = vs.get("vmsStatus", {})
+                ext = s.get("vmsStatusExtensionG", {})
+                loc = get_in = sitrep.get_in(ext, "vmsLocation", "locPointLocation", default={})
+                pc = sitrep.get_in(loc, "pointByCoordinates", "pointCoordinates", default={})
+                spd = loc.get("supplementaryPositionalDescription", {})
+                roads = [sitrep.norm_road(x.get("roadName")) for x in spd.get("roadInformation", []) if x.get("roadName")]
+                desc = spd.get("locationDescription") or ""
+                m = re.match(r"\s*(A\d+\(?M?\)?|M\d+)", desc.upper())
+                if m:
+                    r0 = sitrep.norm_road(m.group(1))
+                    if r0 not in roads:
+                        roads.insert(0, r0)
+                lat, lon = pc.get("latitude"), pc.get("longitude")
+                for vm in s.get("vmsMessage", []):
+                    mm = vm.get("vmsMessage", {})
+                    vtype = ",".join(mm.get("messageInformationType", []))
+                    if "travelTime" in vtype:
+                        continue
+                    r = raw.get(cid, {"lines": [], "size": None})
+                    lines = [matrix.clean(x) for x in r["lines"]]
+                    while lines and not lines[-1]:
+                        lines.pop()
+                    if not lines:
+                        continue
+                    set_at = (sitrep.p_time(mm["timeLastSet"]).astimezone(sitrep.LON).isoformat(timespec="minutes")
+                              if mm.get("timeLastSet") else None)
+                    direction = sitrep.display_direction(desc, sitrep.get_in(spd, "supplementaryPositionalDescriptionExtensionG", "direction"))
+                    out.append({
+                        "sid": cid,
+                        "road": roads[0] if roads else "",
+                        "direction": direction or "",
+                        "location": desc,
+                        "lines": lines,
+                        "set_at": set_at,
+                        "lat": round(lat, 5) if lat is not None else None,
+                        "lon": round(lon, 5) if lon is not None else None,
+                    })
+    return out
+
+
+def _split_legend_segments(lines):
+    """Split a VMS legend on blank lines so two-closure legends (e.g. M1 + A64) parse separately."""
+    segs, cur = [], []
+    for ln in lines or []:
+        t = (ln or "").strip()
+        if not t:
+            if cur:
+                segs.append(" ".join(cur))
+                cur = []
+        else:
+            cur.append(t)
+    if cur:
+        segs.append(" ".join(cur))
+    return segs
+
+
+def _parse_national_sign_closures(sign):
+    """Return list of (road, kind, from_tok, to_tok, where_text, seg_legend) for live full/slip closures on a sign."""
+    lines = sign.get("lines") or []
+    full_t = ticker._legend_text(lines)
+    if "CLOS" not in full_t or _SKIP_SIGN_RE.search(full_t):
+        return []
+    srn = _srn_roads()
+    found = []
+    for seg in _split_legend_segments(lines):
+        t = re.sub(r"\s+", " ", seg).strip().upper()
+        if "CLOS" not in t or _SKIP_SIGN_RE.search(t):
+            continue
+        matched = False
+        # 1. Slip / exit / entry / link closure naming a road
+        m = _NSIG_SLIP_ROAD.search(t)
+        if m:
+            road = ticker._norm_road(m.group(1))
+            if road in srn:
+                j = ticker._norm_j(m.group(3)) if m.group(3) else ""
+                where = ("at " + j + " slip") if j else "slip road"
+                found.append((road, "slip", j, "", where, t))
+                matched = True
+        if matched:
+            continue
+        # 2. Junction-to-junction full closure
+        for rx in (_NSIG_A, _NSIG_B):
+            m = rx.search(t)
+            if m:
+                road = ticker._norm_road(m.group(1))
+                if road in srn:
+                    a, b = ticker._norm_j(m.group(2)), ticker._norm_j(m.group(3))
+                    kind = "slip" if fetch.SIGN_SLIP_RE.search(t) else "full"
+                    found.append((road, kind, a, b, "between %s and %s" % (a, b), t))
+                    matched = True
+                    break
+        if matched:
+            continue
+        # 3. Single junction full closure (e.g. M69 J1 / CLOSED)
+        m = _NSIG_J1.search(t)
+        if m:
+            road = ticker._norm_road(m.group(1))
+            if road in srn:
+                a = ticker._norm_j(m.group(2))
+                kind = "slip" if fetch.SIGN_SLIP_RE.search(t) else "full"
+                found.append((road, kind, a, "", "at " + a, t))
+                continue
+        # 4. Named road / junction closure (e.g. A64 CLOSED A659, A52 closed after A6464, A249 CLOSED AFTER A2)
+        m = _NSIG_AT.search(t)
+        if m:
+            road = ticker._norm_road(m.group(1))
+            if road in srn:
+                prep = (m.group(2) or "at").lower()
+                tok = ticker._norm_road(m.group(3)) if not m.group(3).upper().startswith("J") else ticker._norm_j(m.group(3)[1:])
+                kind = "slip" if fetch.SIGN_SLIP_RE.search(t) else "full"
+                found.append((road, kind, tok, "", "%s %s" % (prep, tok), t))
+                continue
+        # 5. Local slip/exit closure on the sign's own road (e.g. EXIT CLOSED / TO M42 NORTH on M1)
+        m = _NSIG_SLIP_LOCAL.search(t)
+        if m:
+            road = ticker._norm_road(sign.get("road"))
+            if road in srn:
+                s_kind = m.group(1).lower()
+                dest = (m.group(2) or "").strip()
+                dest_clean = re.sub(r"\s+", " ", dest).title() if dest else ""
+                # keep road numbers uppercase in dest_clean (e.g. M42 North)
+                dest_clean = re.sub(r"\b([am]\d+(?:\(m\))?)\b", lambda mm: mm.group(1).upper(), dest_clean, flags=re.I)
+                where = ("%s to %s" % (s_kind, dest_clean)) if dest_clean else (s_kind + " slip")
+                found.append((road, "slip", dest or s_kind.upper(), "", where, t))
+    return found
+
+
+def _pin_national_closure(road, a, b, on_road, all_signs):
+    """Best (lat, lon) for a national sign-only closure."""
+    # 1. On-road sign inside the closed junction stretch
+    na, nb = ticker._jnum(a), ticker._jnum(b)
+    if na is not None and nb is not None:
+        lo, hi = min(na, nb), max(na, nb)
+        for s in on_road:
+            js = [int(x) for x in re.findall(r"\bJ(\d+)", s.get("location") or "")]
+            if js and lo <= min(js) and max(js) <= hi and s.get("lat") is not None:
+                return round(s["lat"], 4), round(s["lon"], 4)
+    # 2. SE gazetteer midpoint
+    mid = ticker._junction_mid(road, a, b)
+    if mid:
+        return round(mid[0], 4), round(mid[1], 4)
+    # 3. National diversions_index.json (exact pair, single junction, or token in desc)
+    def nj(s):
+        return re.sub(r"\s+", "", (s or "").upper())
+    ta, tb = nj(a), nj(b)
+    dv = _load_div_idx()
+    if ta and tb:
+        for d in dv:
+            if d.get("road") != road or not d.get("ends") or len(d["ends"]) < 2:
+                continue
+            if {nj(d.get("from")), nj(d.get("to"))} == {ta, tb}:
+                lat = sum(e[1] for e in d["ends"]) / len(d["ends"])
+                lon = sum(e[0] for e in d["ends"]) / len(d["ends"])
+                return round(lat, 4), round(lon, 4)
+    jpts = []
+    for target in (ta, tb):
+        if not target:
+            continue
+        tpts = []
+        for d in dv:
+            if d.get("road") != road or not d.get("ends"):
+                continue
+            if nj(d.get("from")) == target:
+                tpts.append((d["ends"][0][1], d["ends"][0][0]))
+            elif nj(d.get("to")) == target and len(d["ends"]) >= 2:
+                tpts.append((d["ends"][-1][1], d["ends"][-1][0]))
+        if not tpts and len(target) >= 2:
+            rx = re.compile(r"\b" + re.escape(target) + r"\b", re.I)
+            for d in dv:
+                if d.get("road") == road and d.get("ends") and rx.search(d.get("desc") or ""):
+                    lat = sum(e[1] for e in d["ends"]) / len(d["ends"])
+                    lon = sum(e[0] for e in d["ends"]) / len(d["ends"])
+                    tpts.append((lat, lon))
+        if tpts:
+            jpts.append((sum(p[0] for p in tpts) / len(tpts), sum(p[1] for p in tpts) / len(tpts)))
+    if jpts:
+        return round(sum(p[0] for p in jpts) / len(jpts), 4), round(sum(p[1] for p in jpts) / len(jpts), 4)
+    # 4. National cameras.json matching road + junction token
+    cams = _load_cams_list()
+    cpts = []
+    for target in (ta, tb):
+        if not target or len(target) < 2:
+            continue
+        rx = re.compile(r"\b" + re.escape(target) + r"\b", re.I)
+        hits = [(c[4], c[5]) for c in cams if len(c) >= 6 and c[1] == road and rx.search(c[2] or "")]
+        if hits:
+            cpts.append((sum(p[0] for p in hits) / len(hits), sum(p[1] for p in hits) / len(hits)))
+    if cpts:
+        return round(sum(p[0] for p in cpts) / len(cpts), 4), round(sum(p[1] for p in cpts) / len(cpts), 4)
+    # 5. First on-road sign, else first sign showing the legend
+    for pool in (on_road, all_signs):
+        for s in pool:
+            if s.get("lat") is not None and s.get("lon") is not None:
+                return round(s["lat"], 4), round(s["lon"], 4)
+    return None, None
+
+
+def _feed_has_closure(feed_closures, road, a, b, kind):
+    """True if the NH DATEX feed already lists a closure on the same road and junction(s)."""
+    toks = [t for t in (a, b) if t and re.match(r"^(?:J\d+[A-Z]?|[AM]\d+(?:\(M\))?)$", t, re.I)]
+    for c in feed_closures or []:
+        roads = {ticker._norm_road(r) for r in str(c.get("road") or "").split(",") if r.strip()}
+        if road not in roads:
+            continue
+        loc = (c.get("location") or "").upper()
+        if toks:
+            if any(re.search(r"\b" + re.escape(t.upper()) + r"\b", loc) for t in toks):
+                return True
+        elif c.get("kind") == kind:
+            return True
+    return False
+
+
+def _national_sign_closures(vms_pages, feed_closures):
+    """Derive current sign-only full and slip closures nationally, filtered to NH England SRN."""
+    signs = _vms_signs_national(vms_pages)
+    groups = {}
+    for s in signs:
+        for road, kind, a, b, where, seg_t in _parse_national_sign_closures(s):
+            key = (road, kind, frozenset(x for x in (a, b) if x))
+            g = groups.setdefault(key, {
+                "road": road, "kind": kind, "orders": {}, "where": where, "dirs": {},
+                "n": 0, "on_road": [], "all_signs": [], "set_at": None, "legend": seg_t,
+            })
+            g["n"] += 1
+            if a or b:
+                g["orders"][(a, b, where)] = g["orders"].get((a, b, where), 0) + 1
+            if len(seg_t) > len(g["legend"]):
+                g["legend"] = seg_t
+            if s.get("lat") is not None:
+                g["all_signs"].append(s)
+            if ticker._norm_road(s.get("road")) == road:
+                dm = ticker._DIR_RX.search(s.get("location") or "") or ticker._DIR_RX.search(s.get("direction") or "")
+                if dm:
+                    d = dm.group(1).lower().replace("anticlockwise", "anti-clockwise")
+                    g["dirs"][d] = g["dirs"].get(d, 0) + 1
+                if s.get("lat") is not None:
+                    g["on_road"].append(s)
+            if s.get("set_at") and (g["set_at"] is None or s["set_at"] < g["set_at"]):
+                g["set_at"] = s["set_at"]
+    out = []
+    for g in groups.values():
+        a, b, where = "", "", g["where"]
+        if g["orders"]:
+            (a, b, where), _ = sorted(g["orders"].items(), key=lambda kv: -kv[1])[0]
+        if _feed_has_closure(feed_closures, g["road"], a, b, g["kind"]):
+            continue
+        direction = sorted(g["dirs"].items(), key=lambda kv: -kv[1])[0][0] if g["dirs"] else ""
+        lat, lon = _pin_national_closure(g["road"], a, b, g["on_road"], g["all_signs"])
+        if lat is not None and g["road"] not in fetch.LONDON_EXEMPT and fetch.in_london(lat, lon):
+            continue
+        region, england = locate(lat, lon)
+        if not england:
+            continue
+        item = {
+            "src": "NH", "kind": g["kind"], "full": g["kind"] == "full", "planned": False,
+            "road": g["road"], "direction": direction, "location": where,
+            "lanes": [], "desc": "", "start": g["set_at"], "end": None,
+            "sid": "signclosure/%s-%s-%s" % (g["road"], a, b),
+            "from_signs": True, "sign_text": g["legend"], "signs_count": g["n"],
+            "region": region or "Other",
+        }
+        if lat is not None:
+            item["lat"], item["lon"] = lat, lon
+        out.append(item)
+    return out
+
+
 # ---------------------------------------------------------------- cameras
 def cameras_dead_national(prev, body):
     dead = set(prev or [])
@@ -207,7 +554,7 @@ def cameras_blank_national(prev_check, body, dead, ids, now):
 
 
 # ---------------------------------------------------------------- main
-def build(now, captured, se_status=None):
+def build(now, captured, se_status=None, vms_pages=None):
     os.makedirs(OUT_DIR, exist_ok=True)
     try:
         old = json.load(open(OUT))
@@ -247,6 +594,13 @@ def build(now, captured, se_status=None):
                                   previous=fetch.previous_sign_texts((OUT, "closures"), (os.path.join(ROOT, "data.json"), "lanes")))
     except BaseException as ex:
         print("WARN national sign closures", (str(ex)[:60] or type(ex).__name__), file=sys.stderr)
+    # 28 Dec 2026 (Andrew): add roadside-sign-only full and slip closures nationally when not yet in the DATEX feed.
+    try:
+        vp = vms_pages if vms_pages is not None else fetch.CAPTURED_VMS
+        if vp:
+            allc.extend(_national_sign_closures(vp, allc))
+    except BaseException as ex:
+        print("WARN national sign-only closures", (str(ex)[:60] or type(ex).__name__), file=sys.stderr)
     rank = lambda x: (0 if not x["planned"] else 1, x["road"])
     allc.sort(key=rank)
     upcoming.sort(key=lambda x: (x["start"] or "", x["road"]))
@@ -288,4 +642,5 @@ if __name__ == "__main__":
               sitrep.HOST + "/roads/v2.0/closures?closureType=planned&startDateTime=%s&endDateTime=%s" % (now.strftime(f), (now + dt.timedelta(minutes=1)).strftime(f)),
               sitrep.HOST + "/roads/v2.0/closures?closureType=planned&startDateTime=%s&endDateTime=%s" % (now.strftime(f), (now + dt.timedelta(hours=12)).strftime(f))):
         cap[u] = api.pages(u)
-    build(now, cap)
+    vp, _ = sitrep.dedupe_vms_pages(api.pages(sitrep.HOST + "/dvms/v1.0/vms"))
+    build(now, cap, vms_pages=vp)

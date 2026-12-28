@@ -267,7 +267,7 @@ li.idvopen{scroll-margin-top:8px}
 @media(max-width:420px){.imapcard{font-size:14px;padding:8px 10px;gap:8px}}
 @media(max-width:340px){.imapcard{font-size:12.5px}}
 .impl-slip{margin-top:4px;font-size:12.5px;line-height:1.35;color:#ffc266;border-left:3px solid #ff9f1a;padding:1px 0 1px 7px}
-</style><script src="implied_slips.js"></script><!-- SEROC Live home-screen web app -->
+</style><script src="implied_slips.js"></script><script src="slip_diversion.js"></script><!-- SEROC Live home-screen web app -->
 <meta name="theme-color" content="#0b0f14">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -972,10 +972,19 @@ function divLinkForClosure(x,li){
  return a;
 }
 function divAddToCard(li,x){
- if(!x.full)return;
- if(x.planned!==true){const au=divAuthFor(String(x.road||'').split(/\s*,\s*/)[0].trim(),window.LIVEDATA);if(au)x=au}
+ if(!x.full&&x.kind!=='slip')return;
  let bar=li.querySelector(':scope > .cambar');
  if(!bar){bar=el('div','cambar');li.classList.add('camh');li.appendChild(bar)}
+ if(!x.full&&x.kind==='slip'&&window.SlipDiversion){
+  const b=el('button','divlnk','Diversion');b.type='button';
+  b.title='Slip road closure diversion (next junction and return)';
+  b.setAttribute('aria-label','Diversion for the '+x.road+' slip road closure');
+  b.setAttribute('aria-expanded','false');
+  li._divLink=b;li.dataset.divcard=(li.closest('#planned')?'p':'l')+(DIVCARD_N++);
+  b.addEventListener('click',ev=>{ev.stopPropagation();divToggleSlip(li,b,x)});
+  bar.appendChild(b);return;
+ }
+ if(x.planned!==true){const au=divAuthFor(String(x.road||'').split(/\s*,\s*/)[0].trim(),window.LIVEDATA);if(au)x=au}
  bar.appendChild(divLinkForClosure(x,li));
 }
 // ticker red item -> closure-like object
@@ -1167,6 +1176,20 @@ function divCloseInline(li,focus){
  const a=li._divLink;if(a){a.setAttribute('aria-expanded','false');a.classList.remove('on');if(focus)a.focus({preventScroll:true})}
  li.classList.remove('idvopen');
  if(DIVOPEN&&DIVOPEN.card===li.dataset.divcard)DIVOPEN=null;
+}
+function divToggleSlip(li,a,x){
+ if(li.querySelector(':scope > .idv')){divCloseInline(li,false);return}
+ document.querySelectorAll('li.idvopen').forEach(o=>divCloseInline(o,false));
+ const sd=window.SlipDiversion&&window.SlipDiversion.forClosure(x,DIVIDX);
+ if(!sd)return;
+ const p=el('div','idv');p.setAttribute('role','region');p.setAttribute('aria-label','Diversion for this slip road closure');
+ p.appendChild(el('div','idv-h',sd.headline));
+ p.appendChild(el('div','idv-route',sd.detail));
+ p.appendChild(el('div','idv-near',sd.note));
+ li.appendChild(p);li.classList.add('idvopen');
+ a.setAttribute('aria-expanded','true');a.classList.add('on');
+ DIVOPEN={card:li.dataset.divcard,id:'slip'};
+ divAddClose(p,li);
 }
 function divToggleInline(li,a,mi){
  if(li.querySelector(':scope > .idv')){divCloseInline(li,false);return}
