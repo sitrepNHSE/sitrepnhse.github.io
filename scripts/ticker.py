@@ -1,3 +1,4 @@
+import os
 #!/usr/bin/env python3
 """Stage 1 South East travel news ticker builder for sitrepnhse.github.io.
 
@@ -969,6 +970,25 @@ def parse_sign_closure(lines):
     return None
 
 
+_GAZ = None
+
+
+def _junction_mid(road, a, b):
+    """Midpoint of two junctions (or one) from markerposts/data/gazetteer.json, or None."""
+    global _GAZ
+    if _GAZ is None:
+        try:
+            gp = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "markerposts", "data", "gazetteer.json")
+            _GAZ = {x[0].upper(): (x[3], x[4]) for x in json.load(open(gp))["g"] if x[1] == "junction"}
+        except Exception:
+            _GAZ = {}
+    pts = [_GAZ.get(("%s %s" % (road, j)).upper()) for j in (a, b) if j]
+    pts = [p for p in pts if p]
+    if not pts:
+        return None
+    return (round(sum(p[0] for p in pts) / len(pts), 5), round(sum(p[1] for p in pts) / len(pts), 5))
+
+
 def sign_closures(signs):
     """Deduplicated closures from NH VMS legends: [{road, from, to, direction, signs, lat, lon, set_at, legend}]."""
     groups = {}
@@ -1000,18 +1020,25 @@ def sign_closures(signs):
         if g["dirs"]:
             direction = sorted(g["dirs"].items(), key=lambda kv: -kv[1])[0][0]
         lat = lon = None
-        # map point: an on-road sign inside the closed stretch if possible, else first on-road sign
-        if g["on_road"]:
-            pick = g["on_road"][0]
-            na, nb = _jnum(a), _jnum(b)
-            if na is not None and nb is not None:
-                lo, hi = min(na, nb), max(na, nb)
-                for s in g["on_road"]:
-                    js = [int(x) for x in re.findall(r"\bJ(\d+)", s.get("location") or "")]
-                    if js and lo <= min(js) and max(js) <= hi:
-                        pick = s
-                        break
-            lat, lon = pick.get("lat"), pick.get("lon")
+        # map point: an on-road sign inside the closed stretch if possible, else (28 Dec 2026, Andrew: M20 J10-J10A was
+        # pinned at J13, so the nearest CCTV was wrong) the midpoint of the two junctions from the marker post gazetteer,
+        # else the first on-road sign
+        inside = None
+        na, nb = _jnum(a), _jnum(b)
+        if na is not None and nb is not None:
+            lo, hi = min(na, nb), max(na, nb)
+            for s in g["on_road"]:
+                js = [int(x) for x in re.findall(r"\bJ(\d+)", s.get("location") or "")]
+                if js and lo <= min(js) and max(js) <= hi:
+                    inside = s
+                    break
+        mid = _junction_mid(g["road"], a, b)
+        if inside is not None:
+            lat, lon = inside.get("lat"), inside.get("lon")
+        elif mid:
+            lat, lon = mid
+        elif g["on_road"]:
+            lat, lon = g["on_road"][0].get("lat"), g["on_road"][0].get("lon")
         out.append({"road": g["road"], "from": a, "to": b, "direction": direction, "signs": g["n"],
                     "lat": lat, "lon": lon, "set_at": g["set_at"], "legend": g["legend"]})
     out.sort(key=lambda c: (c["road"], c["from"]))
