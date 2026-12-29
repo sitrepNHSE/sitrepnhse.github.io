@@ -4,7 +4,7 @@ Reuses sitrep.py / matrix.py (copied from the Signs & Signals box): dedupe + Sou
 (no M4, no M40, M25 J1-J14 incl. J1a/J1b, A282 separate). Keys come from env NH_API_KEY and TOMTOM_API_KEY only."""
 import json, os, re, sys, urllib.request, urllib.parse, datetime as dt
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import sitrep, matrix, preshift, ticker
+import sitrep, matrix, preshift, ticker, closure_filter
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data.json")
 UTC, LON = dt.timezone.utc, sitrep.LON
@@ -202,7 +202,7 @@ def nh_closures_part(now):
     api = sitrep.Api()
     f = "%Y-%m-%dT%H:%M:%S"
     u = sitrep.HOST + "/roads/v2.0/closures?closureType=unplanned&startDateTime=%s&endDateTime=%s" % ((now - dt.timedelta(hours=24)).strftime(f), (now + dt.timedelta(hours=24)).strftime(f))
-    un, _ = sitrep.process_closures(api.pages(u), "unplanned", now)
+    un, _ = sitrep.process_closures(api.pages(u), "unplanned", now, live_filter=True)
     u = sitrep.HOST + "/roads/v2.0/closures?closureType=planned&startDateTime=%s&endDateTime=%s" % (now.strftime(f), (now + dt.timedelta(minutes=1)).strftime(f))
     pl, _ = sitrep.process_closures(api.pages(u), "planned", now)
     out, seen = [], set()
@@ -219,6 +219,8 @@ def nh_closures_part(now):
         if ctr:
             item["lat"], item["lon"] = round(ctr[0], 4), round(ctr[1], 4)
         k = (item["kind"], item["road"], item["direction"], item["location"], item["planned"])
+        if c.get("_started_exact"):
+            item["_started_exact"] = c["_started_exact"]
         if k not in seen:
             seen.add(k)
             out.append(item)
@@ -617,6 +619,7 @@ def _main_se():
     status, data = {}, {}
     data["signs"], dropped = vms_part(now)              # failure here fails the run; data.json stays as it was
     status["vms"] = "ok"
+    closure_filter.prepare(now, CAPTURED_VMS)
     for name, fn in (("speed", lambda: speed_part(now)), ("tomtom", tomtom_part)):
         if name == "tomtom" and not TOMTOM_ENABLED:
             data[name], status[name] = [], "off"   # switched off: not an error, pages show nothing about TomTom
@@ -639,15 +642,22 @@ def _main_se():
                             previous=previous_sign_texts((OUT, "lanes")))
     except BaseException as ex:
         print("WARN sign closures", (str(ex)[:60] or type(ex).__name__), file=sys.stderr)
-    lanes = lanes_part(nh, data["tomtom"])
+    closure_filter.adjust_datex(nh, available=status.get("closures") == "ok")
+    all_lanes = lanes_part(nh, data["tomtom"])
+    lanes = closure_filter.visible(all_lanes, now)
+    hidden_items = [c for c in all_lanes if closure_filter.hidden(c, now)]
+    closure_filter.strip_internal(lanes)
+    visible_nh = [c for c in nh if not closure_filter.hidden(c, now)]
     try:
         old_data = json.load(open(OUT))
     except Exception:
         old_data = {}
     old_ps = old_data.get("preshift") or {}
-    ps = preshift_block(now, status, old_ps, nh, data)
+    # Hidden closures remain available to deduplication only, so another source does not recreate them.
+    ticker_lanes = lanes + hidden_items
+    ps = preshift_block(now, status, old_ps, visible_nh, data)
     try:
-        tk = ticker.build_ticker(now, old_data.get("ticker"), lanes, (ps.get("ports") or {}).get("eurotunnel"), ps.get("airports"), data["signs"])
+        tk = ticker.build_ticker(now, old_data.get("ticker"), ticker_lanes, (ps.get("ports") or {}).get("eurotunnel"), ps.get("airports"), data["signs"], filter_closures=True)
         status["ticker"] = "ok" if not tk.get("errors") else ("partial (%s)" % "; ".join(tk["errors"])[:60])
     except BaseException as ex:
         tk = {"items": [], "counts": {"nh": 0, "met": 0, "eurotunnel": 0, "bbc": 0}, "errors": [str(ex)[:60]]}
@@ -662,7 +672,7 @@ def _main_se():
             "signs": data["signs"], "speed": data["speed"], "incidents": data["tomtom"], "lanes": lanes, "preshift": ps, "ticker": tk}
     try:
         # 24 Dec 2026: authoritative unplanned full closures (NH DATEX > NH sign legends > TomTom), used by /diversions
-        body["closures_live"] = ticker.live_closures(lanes, data["signs"])
+        body["closures_live"] = ticker.live_closures(ticker_lanes, data["signs"], filter_now=now)
     except BaseException as ex:
         print("WARN closures_live", str(ex)[:60], file=sys.stderr)
     # 28 Dec 2026 (Andrew): a closure shown only on roadside signs (not yet in NH's closures feed) put the banner up while
@@ -687,6 +697,7 @@ def _main_se():
     body["cameras_blank_check"] = {"blank": blank, "checked": checked}
     if blank or cam_dead is not None:
         body["cameras_dead"] = sorted(set(cam_dead or []) | set(blank))
+    closure_filter.save()
     try:
         old = json.load(open(OUT))
         old.pop("updated_at", None)

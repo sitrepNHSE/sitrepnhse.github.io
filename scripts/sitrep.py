@@ -377,7 +377,7 @@ def _classify_lanes(seg, closed, source):
 MP_RE = re.compile(r"\(?\s*(?:MP\s*)?(\d{1,3}/\d[A-Z]?\s*(?:-|to)\s*\d{1,3}/\d[A-Z]?)\s*\)?", re.I)
 
 
-def process_closures(pages, source, now, future_until=None):
+def process_closures(pages, source, now, future_until=None, live_filter=False):
     items, stats = [], collections.Counter()
     for pg in pages:
         for sit in get_in(pg, "D2Payload", "situation", default=[]):
@@ -387,7 +387,11 @@ def process_closures(pages, source, now, future_until=None):
                     v = rec.get("validity", {})
                     status = v.get("validityStatus")
                     vt = v.get("validityTimeSpecification", {})
-                    start, end = p_time(vt["overallStartTime"]), p_time(vt["overallEndTime"])
+                    start_value = vt.get("overallStartTime") if live_filter and source == "unplanned" else vt["overallStartTime"]
+                    if live_filter and source == "unplanned" and not start_value:
+                        start_value = rec.get("situationRecordCreationTime")
+                    start = p_time(start_value) if start_value else None
+                    end = p_time(vt["overallEndTime"])
                     rtype = get_in(rec, "roadOrCarriagewayOrLaneManagementType", "value")
                     # unplanned: 'active' only (end time is a placeholder). planned: 'active' (works confirmed started)
                     # or 'planned' while inside the scheme dates (scheduled, not yet flagged as started); 'suspended' = cancelled.
@@ -398,7 +402,7 @@ def process_closures(pages, source, now, future_until=None):
                         if start <= now or start > future_until:
                             stats["not_in_window"] += 1
                             continue
-                    elif start > now:
+                    elif start is not None and start > now:
                         stats["not_started"] += 1
                         continue
                     if future_until is None and source == "planned" and end < now:
@@ -440,16 +444,18 @@ def process_closures(pages, source, now, future_until=None):
                             "lanes_closed": [lane_label(c) for c in closed],
                             "reason": reason,
                             "confirmed": status == "active",
-                            "started": start.astimezone(LON).isoformat(timespec="minutes"),
-                            "started_text": lon_str(start, True),
+                            "started": start.astimezone(LON).isoformat(timespec="minutes") if start else None,
+                            "started_text": lon_str(start, True) if start else "",
                             "ends": end.astimezone(LON).isoformat(timespec="minutes"),
                             "ends_text": lon_str(end, True),
                             "end_is_placeholder": source == "unplanned",
                             "last_updated": p_time(rec["situationRecordVersionTime"]).astimezone(LON).isoformat(timespec="minutes"),
-                            "age_hours": round((now - start).total_seconds() / 3600, 1),
+                            "age_hours": round((now - start).total_seconds() / 3600, 1) if start else None,
                             "lat_lon": list(s["pts"][0]) if s["pts"] else None,
                             "line": thin(s["pts"]),
                         })
+                        if live_filter and source == "unplanned" and start:
+                            items[-1]["_started_exact"] = start.astimezone(LON).isoformat(timespec="seconds")
     return items, dict(stats)
 
 

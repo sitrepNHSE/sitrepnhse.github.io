@@ -17,6 +17,7 @@ import sitrep  # noqa: E402
 import fetch  # noqa: E402
 import matrix  # noqa: E402
 import ticker  # noqa: E402
+import closure_filter  # noqa: E402
 
 OUT_DIR = os.path.join(ROOT, "national")
 OUT = os.path.join(OUT_DIR, "data.json")
@@ -92,7 +93,8 @@ def _nh_items(pages, source, now, future=False):
     sitrep.seg_in_se = lambda s: bool(s["pts"])
     sitrep.m25_in_scope = lambda t: True
     try:
-        items, _ = sitrep.process_closures(pages, source, now, future_until=(now + dt.timedelta(hours=UPCOMING_HOURS)) if future else None)
+        items, _ = sitrep.process_closures(pages, source, now, future_until=(now + dt.timedelta(hours=UPCOMING_HOURS)) if future else None,
+                                           live_filter=True)
     finally:
         sitrep.seg_in_se, sitrep.m25_in_scope = orig_se, orig_m25
     out, seen = [], set()
@@ -112,6 +114,8 @@ def _nh_items(pages, source, now, future=False):
                 "region": region or "Other"}
         if lat is not None:
             item["lat"], item["lon"] = lat, lon
+        if c.get("_started_exact"):
+            item["_started_exact"] = c["_started_exact"]
         if c["source"] == "planned":
             item["confirmed"] = bool(c.get("confirmed"))
         k = (item["kind"], item["road"], item["direction"], item["location"], item["planned"], item["start"])
@@ -453,7 +457,8 @@ def _feed_has_closure(feed_closures, road, a, b, kind):
 
 def _national_sign_closures(vms_pages, feed_closures):
     """Derive current sign-only full and slip closures nationally, filtered to NH England SRN."""
-    signs = _vms_signs_national(vms_pages)
+    signs = closure_filter.sign_input(_vms_signs_national(vms_pages))
+    closure_filter.mark_scope("national")
     groups = {}
     for s in signs:
         for road, kind, a, b, where, seg_t in _parse_national_sign_closures(s):
@@ -476,13 +481,17 @@ def _national_sign_closures(vms_pages, feed_closures):
                     g["dirs"][d] = g["dirs"].get(d, 0) + 1
                 if s.get("lat") is not None:
                     g["on_road"].append(s)
-            if s.get("set_at") and (g["set_at"] is None or s["set_at"] < g["set_at"]):
+            if closure_filter._state["active"]:
+                g["set_at"] = closure_filter.earliest(g["set_at"], s.get("set_at"))
+            elif s.get("set_at") and (g["set_at"] is None or s["set_at"] < g["set_at"]):
                 g["set_at"] = s["set_at"]
     out = []
     for g in groups.values():
         a, b, where = "", "", g["where"]
         if g["orders"]:
             (a, b, where), _ = sorted(g["orders"].items(), key=lambda kv: -kv[1])[0]
+        legacy = "signclosure/%s-%s-%s" % (g["road"], a, b)
+        g["set_at"] = closure_filter.group_time("national", g["road"], g["kind"], a, b, g["set_at"], legacy)
         if _feed_has_closure(feed_closures, g["road"], a, b, g["kind"]):
             continue
         direction = sorted(g["dirs"].items(), key=lambda kv: -kv[1])[0][0] if g["dirs"] else ""
@@ -576,6 +585,7 @@ def cameras_blank_national(prev_check, body, dead, ids, now):
 # ---------------------------------------------------------------- main
 def build(now, captured, se_status=None, vms_pages=None):
     os.makedirs(OUT_DIR, exist_ok=True)
+    closure_filter.prepare(now, vms_pages if vms_pages is not None else fetch.CAPTURED_VMS)
     try:
         old = json.load(open(OUT))
     except Exception:
@@ -614,6 +624,7 @@ def build(now, captured, se_status=None, vms_pages=None):
                                   previous=fetch.previous_sign_texts((OUT, "closures"), (os.path.join(ROOT, "data.json"), "lanes")))
     except BaseException as ex:
         print("WARN national sign closures", (str(ex)[:60] or type(ex).__name__), file=sys.stderr)
+    closure_filter.adjust_datex(allc, available=un_pages is not None)
     # 28 Dec 2026 (Andrew): add roadside-sign-only full and slip closures nationally when not yet in the DATEX feed.
     try:
         vp = vms_pages if vms_pages is not None else fetch.CAPTURED_VMS
@@ -621,6 +632,10 @@ def build(now, captured, se_status=None, vms_pages=None):
             allc.extend(_national_sign_closures(vp, allc))
     except BaseException as ex:
         print("WARN national sign-only closures", (str(ex)[:60] or type(ex).__name__), file=sys.stderr)
+    # Filter only after deduplication so a hidden DATEX closure cannot reappear as a sign-only closure.
+    allc = closure_filter.visible(allc, now)
+    closure_filter.strip_internal(allc)
+    closure_filter.save()
     rank = lambda x: (0 if not x["planned"] else 1, x["road"])
     allc.sort(key=rank)
     upcoming.sort(key=lambda x: (x["start"] or "", x["road"]))

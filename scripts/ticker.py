@@ -14,6 +14,7 @@ Sources (free, public, no sign-ups):
 import datetime as dt
 import email.utils
 import json
+import closure_filter
 import re
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -230,9 +231,12 @@ def _format_nh_lane(c):
     return _clean(text, 140)
 
 
-def _nh_items(nh, signs=None, bbc_items=None):
+def _nh_items(nh, signs=None, bbc_items=None, filter_now=None):
     """NH full road closures (unplanned first, then planned) + unplanned NH lane closures, currently in force.
     24 Dec 2026: closures shown on NH VMS legends follow NH DATEX closures and outrank TomTom closures."""
+    removed = [c for c in (nh or []) if filter_now is not None and closure_filter.hidden(c, filter_now)]
+    if filter_now is not None:
+        nh = [c for c in (nh or []) if not closure_filter.hidden(c, filter_now)]
     nh_only = [c for c in (nh or []) if c.get("src") == "NH"]
     fulls = [c for c in nh_only if c.get("full")]
     fulls.sort(key=lambda c: (1 if c.get("planned") else 0, c.get("road") or "", c.get("location") or ""))
@@ -264,14 +268,26 @@ def _nh_items(nh, signs=None, bbc_items=None):
     # SE NH roads) also lead the ticker, after NH's own unplanned closures, unless NH already has that road closed.
     nh_closed_roads = {(c.get("road") or "").upper() for c in fulls if not c.get("planned")}
     sig_items, sig_roads = [], set()
-    for c in sign_closures(signs):
+    removed_signs = []
+    for c in sign_closures(signs, filter_closures=filter_now is not None):
         sig_roads.add(c["road"])
         if c["road"] in nh_closed_roads:
             continue  # NH DATEX closure stays top priority
+        if filter_now is not None:
+            duplicate = any(closure_filter.related(h, c["road"], (c["from"], c["to"]), c["legend"])
+                            for h in removed if h.get("src") == "NH" and h.get("full"))
+            if duplicate or closure_filter.old(c.get("set_at"), filter_now):
+                removed_signs.append({"road": c["road"], "location": c["legend"], "from": c["from"], "to": c["to"]})
+                continue
         sig_items.append(_sign_closure_item(c, nh, bbc_items))
     nh_closed_roads |= sig_roads
     tt_fulls = [c for c in (nh or []) if c.get("src") == "TomTom" and c.get("full") and not c.get("planned")
                 and (c.get("road") or "").upper() not in nh_closed_roads]
+    suppressed_sources = [h for h in removed if h.get("src") == "NH" and h.get("full")] + removed_signs
+    if filter_now is not None:
+        tt_fulls = [c for c in tt_fulls if not any(
+            closure_filter.related(h, r, _tt_junctions(c))
+            for h in suppressed_sources for r in _roads_of(c))]
     tt_out = []
     for c in tt_fulls:
         lat, lon = c.get("lat"), c.get("lon")
@@ -862,7 +878,7 @@ def _nr_select_works(works, unplanned, now):
     return out[:NR_WORKS_MAX]
 
 
-def build_ticker(now, old_ticker, nh, eurotunnel, airports=None, signs=None):
+def build_ticker(now, old_ticker, nh, eurotunnel, airports=None, signs=None, filter_closures=False):
     old_ticker = old_ticker if isinstance(old_ticker, dict) else {}
     met_list, met_cache, met_errs = _fetch_met(now, old_ticker.get("met_cache"))
     et_list = _eurotunnel_items(eurotunnel)
@@ -873,7 +889,7 @@ def build_ticker(now, old_ticker, nh, eurotunnel, airports=None, signs=None):
     except BaseException as ex:
         rail_list, rail_cache, rail_errs = [], old_ticker.get("rail_cache"), ["nr: %s" % (str(ex)[:50] or type(ex).__name__)]
 
-    nh_list = _nh_items(nh, signs, bbc_list)
+    nh_list = _nh_items(nh, signs, bbc_list, filter_now=now if filter_closures else None)
     # Drop BBC headlines that repeat a National Rail disruption already shown
     rail_keys = [re.sub(r"\W+", "", (x.get("text") or "").lower()) for x in rail_list]
     if rail_keys:
@@ -989,9 +1005,12 @@ def _junction_mid(road, a, b):
     return (round(sum(p[0] for p in pts) / len(pts), 5), round(sum(p[1] for p in pts) / len(pts), 5))
 
 
-def sign_closures(signs):
+def sign_closures(signs, filter_closures=False):
     """Deduplicated closures from NH VMS legends: [{road, from, to, direction, signs, lat, lon, set_at, legend}]."""
     groups = {}
+    if filter_closures:
+        signs = closure_filter.sign_input(signs)
+        closure_filter.mark_scope("SE")
     for s in signs or []:
         p = parse_sign_closure(s.get("lines"))
         if not p:
@@ -1009,7 +1028,9 @@ def sign_closures(signs):
                 g["dirs"][d] = g["dirs"].get(d, 0) + 1
             if s.get("lat") is not None:
                 g["on_road"].append(s)
-        if s.get("set_at") and (g["set_at"] is None or s["set_at"] < g["set_at"]):
+        if filter_closures:
+            g["set_at"] = closure_filter.earliest(g["set_at"], s.get("set_at"))
+        elif s.get("set_at") and (g["set_at"] is None or s["set_at"] < g["set_at"]):
             g["set_at"] = s["set_at"]
     out = []
     for g in groups.values():
@@ -1039,8 +1060,12 @@ def sign_closures(signs):
             lat, lon = mid
         elif g["on_road"]:
             lat, lon = g["on_road"][0].get("lat"), g["on_road"][0].get("lon")
+        set_at = g["set_at"]
+        if filter_closures:
+            legacy = "signclosure/%s-%s-%s" % (g["road"], a, b)
+            set_at = closure_filter.group_time("SE", g["road"], "full", a, b, set_at, legacy)
         out.append({"road": g["road"], "from": a, "to": b, "direction": direction, "signs": g["n"],
-                    "lat": lat, "lon": lon, "set_at": g["set_at"], "legend": g["legend"]})
+                    "lat": lat, "lon": lon, "set_at": set_at, "legend": g["legend"]})
     out.sort(key=lambda c: (c["road"], c["from"]))
     return out
 
@@ -1099,10 +1124,13 @@ def _sign_closure_item(c, lanes, bbc_items):
             "time": c.get("set_at"), "url": url, "expires": None}
 
 
-def live_closures(lanes, signs):
+def live_closures(lanes, signs, filter_now=None):
     """Authoritative list of unplanned full closures: NH DATEX, then NH sign legends, then TomTom for roads NH doesn't show closed."""
     out = []
     nh_roads = set()
+    removed = [c for c in (lanes or []) if filter_now is not None and closure_filter.hidden(c, filter_now)]
+    if filter_now is not None:
+        lanes = [c for c in (lanes or []) if not closure_filter.hidden(c, filter_now)]
     for c in lanes or []:
         if c.get("src") == "NH" and c.get("full") and not c.get("planned"):
             loc = (c.get("location") or "").split(";")[0]
@@ -1111,18 +1139,30 @@ def live_closures(lanes, signs):
                         "direction": c.get("direction") or "", "source": "NH", "location": c.get("location") or "",
                         "lat": c.get("lat"), "lon": c.get("lon"), "start": c.get("start")})
             nh_roads |= _roads_of(c)
-    sig = sign_closures(signs)
+    sig = sign_closures(signs, filter_closures=filter_now is not None)
     sig_roads = set()
+    removed_signs = []
     for c in sig:
         sig_roads.add(c["road"])
         if c["road"] in nh_roads:
             continue
+        if filter_now is not None:
+            duplicate = any(closure_filter.related(h, c["road"], (c["from"], c["to"]), c["legend"])
+                            for h in removed if h.get("src") == "NH" and h.get("full"))
+            if duplicate or closure_filter.old(c.get("set_at"), filter_now):
+                removed_signs.append({"road": c["road"], "location": c["legend"], "from": c["from"], "to": c["to"]})
+                continue
         out.append({"road": c["road"], "from": c["from"], "to": c["to"], "direction": c["direction"], "source": "NH signs",
                     "location": c["legend"], "lat": c["lat"], "lon": c["lon"], "start": c["set_at"], "signs": c["signs"]})
     for c in lanes or []:
         if c.get("src") == "TomTom" and c.get("full") and not c.get("planned"):
             rs = _roads_of(c)
             if rs & (nh_roads | sig_roads):
+                continue
+            if filter_now is not None and any(
+                closure_filter.related(h, r, _tt_junctions(c))
+                for h in [x for x in removed if x.get("src") == "NH" and x.get("full")] + removed_signs
+                for r in rs):
                 continue
             a, b = _tt_junctions(c)
             out.append({"road": c.get("road") or "", "from": a, "to": b, "direction": c.get("direction") or "", "source": "TomTom",

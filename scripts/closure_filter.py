@@ -1,0 +1,349 @@
+"""Shared live-site filter for old unplanned full and slip road closures, suppressed signs and faulty signs.
+History persists in closure_history.json, which the update workflow commits, including closures that are hidden."""
+import datetime as dt
+import json, os, re, sys
+from zoneinfo import ZoneInfo
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+SUPPRESSED_FILE = os.path.join(HERE, "suppressed_signs.json")
+NATIONAL_FILE = os.path.join(ROOT, "national", "data.json")
+SE_FILE = os.path.join(ROOT, "data.json")
+TIMES_FILE = os.path.join(ROOT, "tm-check", "times.json")
+HISTORY_FILE = os.path.join(ROOT, "closure_history.json")
+UTC = dt.timezone.utc
+LON = ZoneInfo("Europe/London")
+STALE_UNPLANNED_DAYS = 5
+GRACE = dt.timedelta(minutes=15)
+HISTORY = "closure_first_seen"
+
+_state = {"now": None, "signs": {}, "history": {}, "suppressed": set(), "active": False}
+
+
+def load(path, default):
+    try:
+        with open(path) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return default
+
+
+def parse(s):
+    if not s or not isinstance(s, str):
+        return None
+    try:
+        t = dt.datetime.fromisoformat(s.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if t.tzinfo is None:
+        return None
+    return t.astimezone(UTC)
+
+
+def earliest(*values, now=None):
+    now = now or _state.get("now") or dt.datetime.now(UTC)
+    ts = [parse(v) for v in values]
+    ts = [t for t in ts if t is not None and t <= now]
+    return min(ts).astimezone(LON).isoformat(timespec="seconds") if ts else None
+
+
+def old(s, now=None):
+    now = now or _state.get("now") or dt.datetime.now(UTC)
+    t = parse(s)
+    return t is not None and now.astimezone(UTC) - t > dt.timedelta(hours=24 * STALE_UNPLANNED_DAYS)
+
+
+def norm(lines):
+    t = " ".join(str(x or "") for x in (lines or []))
+    t = re.sub(r"\[hca\d*\]", "", t)
+    return " ".join(t.replace("/", " ").upper().split())
+
+
+def ident(s):
+    s = str(s or "").strip().upper()
+    if s.startswith("SIGNS/"):
+        s = s[6:]
+    return s
+
+
+def address(s):
+    """Geographic address, e.g. signs/A2-M8420A and A2/8420A -> A2/8420A."""
+    s = ident(s)
+    m = re.fullmatch(r"([AM]\d+(?:\(M\))?)[-/][MS]?(\d+[A-Z]*)", s)
+    return m.group(1) + "/" + m.group(2) if m else s
+
+
+def is_fault(status):
+    s = re.sub(r"[^a-z]", "", str(status or "").lower())
+    return s in {"notworking", "fault", "faulty", "faulted", "failed", "failure", "offline",
+                 "outofservice", "outoforder", "unavailable", "communicationfailure",
+                 "communicationlost", "nocommunication", "lostcomms", "error"}
+
+
+def get(d, *keys):
+    for k in keys:
+        if not isinstance(d, dict):
+            return None
+        d = d.get(k)
+    return d
+
+
+def _lines(mm):
+    out = []
+    for da in mm.get("displayAreaSettings", []) or []:
+        items = []
+        for tl in get(da, "displayAreaSettings", "vmsTextDisplay", "textLine") or []:
+            items.append((tl.get("lineIndex", 0), get(tl, "textLine", "textLine") or ""))
+        out.extend(t for _, t in sorted(items))
+    return out
+
+
+def remember(key, *values):
+    """Record a reliable time for a continuously present closure message; never invent a start time."""
+    now = _state["now"]
+    h = _state["history"]
+    prev = h.get(key)
+    if prev and prev.get("gone"):
+        gone = parse(prev["gone"])
+        if gone and now - gone > GRACE:
+            prev = None
+    first = earliest(prev.get("since") if prev else None, *values, now=now)
+    if first:
+        h[key] = {"since": first, "gone": None}
+        _state["seen"].add(key)
+    return first
+
+
+def prepare(now, pages):
+    import matrix
+    if _state["active"]:
+        _state["now"] = now
+        if pages and not _state.get("has_vms"):
+            # National fallback may supply signs that were unavailable during the SE run.
+            pass
+        else:
+            return
+        _state["pages"] = pages
+        _state["has_vms"] = True
+    else:
+        saved = load(HISTORY_FILE, None)
+        national = load(NATIONAL_FILE, {}) or {}
+        se = load(SE_FILE, {}) or {}
+        history = {}
+        if isinstance(saved, dict):
+            history = {k: dict(v) for k, v in saved.items() if isinstance(v, dict)}
+        suppressed = load(SUPPRESSED_FILE, {}) or {}
+        sup = set()
+        for k, v in suppressed.items():
+            sup.add(ident(k))
+            if "/" in str(k) and not str(k).lower().startswith("signs/"):
+                sup.add(address(k))
+            if isinstance(v, dict) and v.get("address"):
+                sup.add(address(v["address"]))
+        seed = {}
+        if saved is None:
+            for items in (national.get("closures") or [], se.get("lanes") or []):
+                for c in items:
+                    if str(c.get("sid") or "").startswith("signclosure/") and c.get("start"):
+                        seed[c["sid"]] = earliest(seed.get(c["sid"]), c["start"], now=now)
+        _state.update(now=now, history=history, signs={}, suppressed=sup, active=True, pages=pages,
+                      seen=set(), has_vms=bool(pages), has_datex=False, seed=seed, scopes=set())
+        if not pages:
+            return
+    tm = (load(TIMES_FILE, {}) or {}).get("items") or {}
+    tracked = {}
+    for k, v in tm.items():
+        if not k.startswith("v|") or not isinstance(v, list) or len(v) < 2:
+            continue
+        parts = k.split("|", 2)
+        gone = parse(v[1])
+        if gone and now - gone > GRACE:
+            continue
+        if len(parts) == 3:
+            kk = (parts[1], norm([parts[2]]))
+            t = earliest(tracked.get(kk), v[0], now=now)
+            if t:
+                tracked[kk] = t
+
+    raw = matrix.raw_lines_by_controller(pages or [])
+    statuses = {}
+    for pg in pages or []:
+        for ctl in get(pg, "D2Payload", "vmsControllerStatus") or []:
+            cid = get(ctl, "vmsControllerReference", "idG")
+            info = _state["signs"].setdefault(cid, {"times": [], "fault": False, "lines_time": None})
+            for vs in ctl.get("vmsStatus", []) or []:
+                st = vs.get("vmsStatus", {}) or {}
+                statuses.setdefault(cid, []).append(is_fault(st.get("workingStatus")))
+                ext = get(st, "vmsStatusExtensionG", "externalIdentifier")
+                if ext:
+                    info["address"] = address(ext)
+                for m in st.get("vmsMessage", []) or []:
+                    mm = m.get("vmsMessage", {}) or {}
+                    if "travelTime" in ",".join(mm.get("messageInformationType", []) or []):
+                        continue
+                    text = norm(_lines(mm))
+                    if "CLOS" not in text:
+                        continue
+                    displayed = norm((raw.get(cid) or {}).get("lines") or [])
+                    # The existing parsers display the controller's last message; ignore a different earlier message's time.
+                    feed = mm.get("timeLastSet")
+                    if displayed and text != displayed:
+                        continue
+                    t = remember("v|%s|%s" % (cid, text), feed, tracked.get((cid, text)))
+                    feed_t = earliest(feed, now=now)
+                    info["times"].append(t or feed_t)
+    for cid, vals in statuses.items():
+        _state["signs"][cid]["fault"] = bool(vals) and all(vals)
+
+def excluded_sign(sid):
+    if not sid:
+        return False
+    info = _state["signs"].get(sid) or {}
+    sup = _state["suppressed"]
+    return ident(sid) in sup or address(sid) in sup or (bool(info.get("address")) and info["address"] in sup) or bool(info.get("fault"))
+
+
+def sign_input(signs):
+    """Copy of signs used only to derive closures. The published list of signs itself remains unchanged."""
+    if not _state["active"]:
+        return signs
+    out = []
+    for s in signs or []:
+        sid = s.get("sid")
+        if excluded_sign(sid):
+            continue
+        info = _state["signs"].get(sid) or {}
+        t = earliest(s.get("set_at"), *info.get("times", []), now=_state["now"])
+        x = dict(s)
+        # Do not use sign timestamps as a substitute where the existing parser has no time and no history exists.
+        if t:
+            x["set_at"] = t
+        else:
+            x["set_at"] = None
+        out.append(x)
+    return out
+
+
+def group_time(scope, road, kind, a, b, start, legacy_id=None):
+    if not _state["active"]:
+        return start
+    tokens = sorted({str(x).upper() for x in (a, b) if x})
+    key = "g|%s|%s|%s|%s" % (scope, road, kind, "|".join(tokens))
+    seed = (_state.get("seed") or {}).get(legacy_id) if legacy_id else None
+    _state["scopes"].add(scope)
+    return remember(key, start, seed)
+
+
+def mark_scope(scope):
+    if _state["active"]:
+        _state["scopes"].add(scope)
+
+
+def in_scope(c):
+    return not c.get("planned") and bool(c.get("full") or c.get("kind") in ("full", "slip"))
+
+
+def hidden(c, now=None):
+    if not in_scope(c):
+        return False
+    sid = str(c.get("sid") or "")
+    if c.get("from_signs") and sid.startswith("signs/") and excluded_sign(sid):
+        return True
+    return old(c.get("_age_start") or c.get("start"), now)
+
+
+def adjust_datex(items, available=True):
+    """Use the earliest reliable time for unplanned DATEX closures set from signs."""
+    if not _state["active"]:
+        return items
+    if available:
+        _state["has_datex"] = True
+    for c in items:
+        exact = c.pop("_started_exact", None)
+        if not in_scope(c) or c.get("src") != "NH":
+            continue
+        base = exact if exact is not None else c.get("start")
+        sid = str(c.get("sid") or "")
+        if c.get("from_signs") and sid.startswith("signs/"):
+            info = _state["signs"].get(sid) or {}
+            # Signals can refresh their DATEX start time while the same closure remains active.
+            key = "d|%s|%s|%s" % (sid, c.get("road"), c.get("kind"))
+            t = remember(key, base, *info.get("times", []))
+            if t:
+                base = t
+        if base:
+            c["_age_start"] = base
+            old_t, new_t = parse(c.get("start")), parse(base)
+            if old_t is None or (new_t is not None and new_t < old_t):
+                c["start"] = new_t.astimezone(LON).isoformat(timespec="minutes") if new_t else c.get("start")
+    return items
+
+
+def strip_internal(items):
+    for c in items or []:
+        c.pop("_age_start", None)
+        c.pop("_started_exact", None)
+
+
+def visible(items, now=None):
+    out = []
+    for c in items:
+        if hidden(c, now):
+            print("Hidden unplanned closure: %s %s (start %s)" % (c.get("road"), c.get("location"), c.get("start")), file=sys.stderr)
+        else:
+            out.append(c)
+    return out
+
+
+def related(c, road, tokens=(), legend=""):
+    """Whether a sign or secondary closure refers to the same stretch as a hidden closure."""
+    roads = {r.strip().upper().replace(" ", "") for r in str(c.get("road") or "").split(",") if r.strip()}
+    if road not in roads:
+        return False
+    text = " ".join(str(c.get(k) or "") for k in ("location", "sign_text", "from", "to")).upper()
+    want = {str(t).upper().replace(" ", "") for t in tokens if t}
+    have = set(re.findall(r"\b(?:J\d+[A-Z]?|[AM]\d+[A-Z]?)\b", re.sub(r"\bJ\s+(\d)", r"J\1", text)))
+    have.discard(road)
+    if want & have:
+        return True
+    if legend and c.get("sign_text") and norm([legend]) == norm([c["sign_text"]]):
+        return True
+    # If the hidden feed record has no junction reference, avoid recreating it from another source on that road.
+    return not have
+
+
+def save():
+    if not _state["active"]:
+        return
+    now = _state["now"]
+    h = _state["history"]
+    # Work on a copy: saving twice in one run must not advance or delete history twice.
+    out = {k: dict(v) for k, v in h.items()}
+    for key in list(out):
+        if key in _state["seen"]:
+            continue
+        prefix = key[0]
+        if prefix == "v" and not _state.get("has_vms"):
+            continue
+        if prefix == "d" and not _state.get("has_datex"):
+            continue
+        if prefix == "g":
+            scope = key.split("|", 2)[1]
+            if scope not in _state["scopes"] or not _state.get("has_vms"):
+                continue
+        e = out[key]
+        if not e.get("gone"):
+            e["gone"] = now.isoformat(timespec="minutes")
+        else:
+            gone = parse(e["gone"])
+            if gone and now - gone > GRACE:
+                del out[key]
+    out = dict(sorted(out.items()))
+    if load(HISTORY_FILE, None) != out:
+        with open(HISTORY_FILE, "w") as f:
+            json.dump(out, f, separators=(",", ":"), ensure_ascii=False)
+
+
+def reset():
+    _state.clear()
+    _state.update(now=None, signs={}, history={}, suppressed=set(), active=False)
