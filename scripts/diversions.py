@@ -621,6 +621,10 @@ def build(argv):
             e["fromN"], e["toN"] = e["from"], e["to"]
             old_added.append(e)
         stats["old_added"] = len(old_added)
+        # The 2021 dataset has no closed-stretch layer. Derive it after deduplication so the
+        # selection of legacy routes and their IDs stays unchanged.
+        from diversions_closed import fill_legacy_closed
+        stats["old_closed_derived"] = fill_legacy_closed(old_added, simplify)
 
     all_e = entries + old_added
     # ---------------- anchor ids
