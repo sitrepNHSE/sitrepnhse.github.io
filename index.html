@@ -41,7 +41,15 @@ a.cambtn svg{width:18px;height:18px;display:block;fill:currentColor;flex:none}
 a.cambtn .camarr{font-size:10px;opacity:.85;line-height:1}
 a.cambtn.near{border-color:#3a5a80;background:#1a2a3d;color:#b7d6ff}
 a.cambtn:hover,a.cambtn:focus-visible{background:#1d3046;border-color:#4b74a3;outline:none}
-.pcard{background:#0e1620;border:1px solid #223040;border-radius:10px;padding:8px 10px 10px;margin:10px 0}.pcard h3{margin:2px 0 6px;font-size:15px}.pcard .pn2{font-weight:400;font-size:12.5px;color:#9fb0c0}
+.pcard{background:#0e1620;border:1px solid #223040;border-radius:10px;padding:8px 10px 10px;margin:10px 0}.pcard h3{margin:2px 0 6px;font-size:15px}
+/* Planned closures card: collapsed by default (Andrew 30 Dec 2026) */
+.pcard h3.pcoll{display:flex;align-items:center;gap:8px;min-height:42px;margin:-4px -6px 2px;padding:0 6px;cursor:pointer;border-radius:8px;-webkit-tap-highlight-color:transparent;user-select:none}
+.pcard h3.pcoll:focus-visible{outline:2px solid #7fb3ff;outline-offset:1px}
+.pcard h3.pcoll .pchev{display:inline-block;width:16px;color:#9cc6ff;font-size:15px;transition:transform .15s}
+.pcard.collapsed h3.pcoll .pchev{transform:rotate(0deg)}
+.pcard h3.pcoll .pchev{transform:rotate(90deg)}
+.pcard.collapsed>*:not(h3){display:none}
+.pcard h3.pcoll .pcnt{margin-left:auto;font-weight:600;font-size:12.5px;color:#9fb0c0;white-space:nowrap}.pcard .pn2{font-weight:400;font-size:12.5px;color:#9fb0c0}
 .tag.ok{background:#1f6f3f;color:#fff}.tag.red{background:#ff4b4b;color:#fff}.tag.amb{background:#ff9f1a;color:#111}.tag.yel{background:#e9d34a;color:#111}.tag.blu{background:#2f6fb5;color:#fff}
 .pcard p.none{margin:4px 0}.pcard .row{margin:5px 0}.pcard ul.l li{margin:5px 0}.pcard .src2{margin:6px 0 2px}.pcard .lk{font-size:13px;margin-right:12px;display:inline-block}
 ul.l li.ap-ok{border-left-color:#1f6f3f}ul.l li.ap-na{border-left-color:#4a5868}li>a.tt.aprow{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}.aparr{color:#7fb3ff;font-size:12.5px;font-weight:600;white-space:nowrap;flex:none}
@@ -309,7 +317,7 @@ li.idvopen{scroll-margin-top:8px}
 <div><a class="xlink" href="roster/" target="_blank" rel="noopener">Open Shuffle Sheets &rarr;</a></div></div>
 </div>
 <!-- subpages -->
-<nav class="subnav" aria-label="More pages"><a href="diversions/">Diversion routes &rarr;</a><a href="police/">Police map &rarr;</a><a href="markerposts/">Marker posts &rarr;</a><a href="map/">Live map &rarr;</a><a href="national/">National closures &rarr;</a><a href="waze/">Waze live map &rarr;</a></nav>
+<nav class="subnav" aria-label="More pages"><a href="diversions/">Diversion routes &rarr;</a><a href="police/">Police map &rarr;</a><a href="markerposts/">Marker posts &rarr;</a><a href="map/">Live map &rarr;</a><a href="national/">National closures &rarr;</a><a href="planned/">Planned closures &rarr;</a><a href="waze/">Waze live map &rarr;</a></nav>
 <div class="src">Sources: National Highways open data (variable message signs and speed managed areas, Developer Portal), X (@HighwaysSEAST). South East only: no M4 or M40, M25 junctions 1 to 14 only, A282 Dartford separate. Updated about every 5 minutes; informational only, not for use while driving.</div>
 <div class="src" style="margin-top:6px">Powered by National Highways' Transport Data Feeds.</div>
 <div class="src" style="margin-top:6px;font-size:0.85em;opacity:0.8">* Unofficial personal project, not a National Highways service. Created using publicly available data.</div>
@@ -600,6 +608,20 @@ function infoBtn(li,o,src){
  else {li.classList.add('inh');li.appendChild(b)}
  li.appendChild(p)}
 function pcard(title,note,host){const c=el('div','pcard');const h=el('h3',null,title);if(note)h.appendChild(el('span','pn2','  '+note));c.appendChild(h);$(host||'preshift').appendChild(c);return c}
+// Andrew 30 Dec 2026: the planned closures card starts collapsed; the whole header toggles it and the choice is remembered.
+const PLANNED_COLLAPSE_KEY='seroc_planned_collapsed';
+function makePlannedCollapsible(c,countText){
+ const h=c.querySelector('h3');if(!h)return;
+ h.classList.add('pcoll');h.setAttribute('role','button');h.tabIndex=0;
+ const chev=el('span','pchev','\u25b8');chev.setAttribute('aria-hidden','true');h.insertBefore(chev,h.firstChild);
+ if(countText)h.appendChild(el('span','pcnt',countText));
+ let collapsed=true;try{const v=localStorage.getItem(PLANNED_COLLAPSE_KEY);if(v==='open')collapsed=false}catch(e){}
+ const apply=()=>{c.classList.toggle('collapsed',collapsed);h.setAttribute('aria-expanded',collapsed?'false':'true')};
+ const toggle=()=>{collapsed=!collapsed;apply();try{localStorage.setItem(PLANNED_COLLAPSE_KEY,collapsed?'collapsed':'open')}catch(e){}};
+ h.addEventListener('click',toggle);
+ h.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle()}});
+ apply();
+}
 function unplPill(){const s=el('span','unpl','UNPLANNED');s.setAttribute('aria-label','Unplanned');return s}
 function pli(cls,tag,tcls,bold,meta){const li=el('li',cls||'');const t=el('div');if(tag)t.appendChild(el('span','tag'+(tcls?' '+tcls:''),tag));t.appendChild(el('b',null,bold));li.appendChild(t);if(meta)li.appendChild(el('div','meta',meta));return li}
 function ulOf(a){const u=el('ul','l');a.forEach(x=>u.appendChild(x));return u}
@@ -630,6 +652,7 @@ function renderPre(D){
    const li=pli(x.full?'closure':x.kind=='slip'?'slip':'minor',x.kind=='slip'&&!x.full?'SLIP ROAD CLOSED':lab,'',x.road+(x.direction?' '+x.direction:''),m);mapLink(li,x);camLink(li,x);addIcon(li,x);if(x.lat!=null&&x.lon!=null){const a=el('a','cambtn','one.network');a.href='https://one.network/?tm=GB&lat='+(+x.lat).toFixed(5)+'&lon='+(+x.lon).toFixed(5)+'&zoom=15';a.target='_blank';a.rel='noopener noreferrer';a.setAttribute('aria-label','Open this closure location on one.network');a.addEventListener('click',e=>e.stopPropagation());let bar=li.querySelector('.cambar');if(!bar){bar=el('div','cambar');li.classList.add('camh');li.appendChild(bar)}bar.appendChild(a)}infoBtn(li,x,'planned');addCamThumb(li,x);divAddToCard(li,x);return li});
    c.appendChild(ulOf(rows.slice(0,8)));
    if(rows.length>8){const d=el('details');d.appendChild(el('summary',null,'Show the other '+(rows.length-8)+(pl.total>rows.length?' (of '+pl.total+')':'')));d.appendChild(ulOf(rows.slice(8)));c.appendChild(d)}}
+  makePlannedCollapsible(c,!okS(D,'planned12')||!pl?'unavailable':'');
   c.appendChild(el('div','src2','National Highways planned closures, in start-time order. Anything already in force is under Lane closures above.'))}
  // 2. weather and flood warnings
  {const c=pcard('Weather and flood warnings');const mo=okS(D,'weather_met'),fl=okS(D,'weather_floods');const rows=[];

@@ -1,0 +1,1650 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Planned closures - South East - SEROC Live</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;background:#0b0f14;color:#e6edf3;font:15px/1.45 -apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:14px 12px 40px}
+h1{font-size:22px;margin:4px 0 4px}@media(max-width:699px){h1 .h1a,h1 .h1b{display:block}}[hidden]{display:none!important}h2{font-size:18px;margin:26px 0 8px;border-bottom:1px solid #223040;padding-bottom:4px}h3{font-size:15px;margin:16px 0 6px;color:#c9d6e2}
+.sub,.src{color:#9fb0c0;font-size:13px}.src{font-size:12px;margin-top:28px}.none{color:#9fb0c0;font-style:italic}a{color:#7fb3ff}
+.tiles{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin:10px 0}
+.tile{background:#111923;border:1px solid #223040;border-radius:10px;padding:6px 8px;min-width:0}.tile .v{font-size:22px;font-weight:700;line-height:1.1;color:#ffb000}.tile .l{font-size:12px;color:#9fb0c0}
+ul.l{list-style:none;padding:0;margin:0}ul.l li{background:#111923;border:1px solid #223040;border-left:4px solid #ffb000;border-radius:8px;padding:7px 10px;margin:6px 0}
+.tag.slip,.sheet-kind.slip{background:#ff9f1a;color:#111}li.slip{border-left-color:#ff9f1a}li.slip .tag{background:#ff9f1a;color:#111}.tile .split{font-size:9.5px;color:#c9d5e0;line-height:1.2;margin-top:2px;white-space:nowrap;letter-spacing:-.01em}@media(max-width:420px){.tile .split{font-size:8.5px}}
+/* Andrew 26 Dec 2026: highlight unplanned closures so they stand out from planned works */
+.unpl{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:800;letter-spacing:.05em;border-radius:999px;padding:1px 8px 1px 6px;margin:0 6px 2px 0;background:#d40000;color:#fff;vertical-align:1px;line-height:1.5}
+.unpl::before{content:"";width:7px;height:7px;border-radius:50%;background:#fff;flex:none;animation:unpldot 1.4s ease-out infinite}
+@keyframes unpldot{0%{box-shadow:0 0 0 0 rgba(255,255,255,.95)}70%{box-shadow:0 0 0 6px rgba(255,255,255,0)}100%{box-shadow:0 0 0 0 rgba(255,255,255,0)}}
+ul.l li.unplanned,li.unplanned{border-color:#ff4b4b;box-shadow:0 0 0 1px rgba(255,75,75,.6),0 0 12px rgba(255,60,60,.35)}
+@media (prefers-reduced-motion:reduce){.unpl::before{animation:none}}
+li.closure{border-left-color:#ff4b4b}li.closure .tag{background:#ff4b4b;color:#fff}.src2{font-size:12.5px;color:#9fb0c0}li.major{border-left-color:#ff7a59}li.minor{border-left-color:#6fb3ff}
+.tag{display:inline-block;font-size:11px;font-weight:700;border-radius:4px;padding:0 6px;margin-right:6px;background:#2a3441;color:#e6edf3;vertical-align:1px}
+.meta{font-size:12.5px;color:#9fb0c0}.mph{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border:4px solid #e11;border-radius:50%;background:#fff;color:#000;font-weight:800;font-size:15px;margin-right:8px;flex:none}
+li.sp{display:flex;align-items:center}
+.grp{display:flex;gap:14px;align-items:center;margin:8px 0;padding:8px 10px;background:#111923;border:1px solid #223040;border-radius:8px;break-inside:avoid}
+.grp.alert{border-left:4px solid #ff7a59}.pn{flex:0 0 30%;max-width:250px;min-width:0}.gd{flex:1 1 0;min-width:0;font-size:12.5px;color:#b9c6d3}.gd b{color:#e6edf3}
+.gd ul{margin:4px 0 0;padding-left:16px}.gd li{margin:1px 0}.gd li.camh{margin:2px 0 8px}.gd li .cambar{margin:3px 0 0;padding-top:3px;border-top:0;gap:6px}.gd li a.cambtn{padding:0 8px;font-size:12px;background:#121d2a}
+.vms{background:linear-gradient(#3a3d42,#23262a);border-radius:7px;padding:6px 6px 8px;border:1px solid #4a4e55;box-shadow:0 2px 0 #111,inset 0 1px 0 rgba(255,255,255,.08);container-type:inline-size}
+.vms .face{background-color:#050505;border-radius:4px;border:2px solid #0d0d0d;padding:8px 6px;background-image:radial-gradient(rgba(255,176,0,.07) 1px,transparent 1.3px);background-size:6px 6px;display:flex;flex-direction:column;justify-content:center}
+.vms .ln{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Courier New',monospace;font-weight:700;line-height:1.3;text-align:center;white-space:pre;letter-spacing:.06em;color:#ffb000;text-shadow:none;min-height:1.3em;overflow:hidden}
+.grp.jt .pn{flex-basis:21%;max-width:152px}.grp.jt .vms{padding:3px 3px 4px;border-radius:5px}.grp.jt .face{padding:3px 4px}
+details summary{cursor:pointer;color:#9fb0c0;margin:14px 0 4px}
+.xp{background:#111923;border:1px solid #223040;border-radius:8px;padding:8px 10px;margin:6px 0}.xp .xt{white-space:pre-wrap;overflow-wrap:anywhere;margin:3px 0 4px}.xp .xh{font-size:12.5px;color:#9fb0c0}.xp a{font-size:13px}
+@media(max-width:620px){.tiles{gap:4px}.tile{padding:5px 5px}.tile .v{font-size:18px}.tile .l{font-size:10px;line-height:1.2}.grp{flex-direction:column;align-items:stretch}.pn{flex-basis:auto;width:65%;max-width:224px}.grp.jt .pn{flex-basis:auto;width:56%;max-width:172px}}
+.mapcue{float:right;display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;margin:-8px 0 -8px 2px;color:#7fb3ff}.mapcue svg{width:20px;height:20px;display:block;fill:currentColor}
+li>a.tt{display:block;color:inherit;text-decoration:none;margin:-7px -10px;padding:7px 10px;border-radius:8px;-webkit-tap-highlight-color:rgba(127,179,255,.25);cursor:pointer}
+li>a.tt:hover,li>a.tt:focus-visible{background:#17222e;outline:none}li>a.tt:hover .mapcue{text-decoration:underline}
+li.camh>a.tt{margin-bottom:0;padding-bottom:6px;border-radius:8px 8px 0 0}
+.cambar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px -2px -1px;padding-top:6px;border-top:1px solid #1b2735}
+a.cambtn{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:42px;min-height:42px;padding:0 10px;border-radius:8px;border:1px solid #26384d;background:#15212f;color:#7fb3ff;text-decoration:none;font-size:12.5px;font-weight:600;line-height:1;-webkit-tap-highlight-color:rgba(127,179,255,.25)}
+a.cambtn svg{width:18px;height:18px;display:block;fill:currentColor;flex:none}
+a.cambtn .camarr{font-size:10px;opacity:.85;line-height:1}
+a.cambtn.near{border-color:#3a5a80;background:#1a2a3d;color:#b7d6ff}
+a.cambtn:hover,a.cambtn:focus-visible{background:#1d3046;border-color:#4b74a3;outline:none}
+.pcard{background:#0e1620;border:1px solid #223040;border-radius:10px;padding:8px 10px 10px;margin:10px 0}.pcard h3{margin:2px 0 6px;font-size:15px}.pcard .pn2{font-weight:400;font-size:12.5px;color:#9fb0c0}
+.tag.ok{background:#1f6f3f;color:#fff}.tag.red{background:#ff4b4b;color:#fff}.tag.amb{background:#ff9f1a;color:#111}.tag.yel{background:#e9d34a;color:#111}.tag.blu{background:#2f6fb5;color:#fff}
+.pcard p.none{margin:4px 0}.pcard .row{margin:5px 0}.pcard ul.l li{margin:5px 0}.pcard .src2{margin:6px 0 2px}.pcard .lk{font-size:13px;margin-right:12px;display:inline-block}
+ul.l li.ap-ok{border-left-color:#1f6f3f}ul.l li.ap-na{border-left-color:#4a5868}li>a.tt.aprow{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}.aparr{color:#7fb3ff;font-size:12.5px;font-weight:600;white-space:nowrap;flex:none}
+.xlink{display:inline-block;margin:6px 0 2px;padding:12px 18px;max-width:100%;box-sizing:border-box;border:1px solid #2b3d52;border-radius:10px;background:#16222f;color:#eaf2fb!important;font-weight:600;font-size:17px;text-decoration:none}.xlink:active{background:#1d2c3d}
+.wxsec{margin:10px 0}.wxsec h3{font-size:15px;margin:2px 0 8px;color:#e6edf3}.wxsec h3 .pn2{font-weight:400;font-size:12.5px;color:#9fb0c0}
+.wxcards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:6px 0}
+.wxcard{background:#111a2e;border:1px solid #22304d;border-radius:10px;padding:11px 13px;box-shadow:0 1px 2px rgba(0,0,0,.3),0 4px 14px rgba(0,0,0,.18);min-width:0;font-variant-numeric:tabular-nums}
+.wxcard.stale{border-left:3px solid #ff9f1a}
+.wxtop{display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin-bottom:4px}
+.wxco{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#8a98b3}
+.wxtm{font-size:11px;color:#8a98b3;white-space:nowrap}
+.wxtm.stale{color:#ffb000;font-weight:600}
+.wxhero{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 3px}
+.wxtemp{display:block;font-size:1.55rem;font-weight:700;line-height:1.1;color:#e5ecf6;letter-spacing:-.01em}
+.wxico{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;flex:none}
+.wxico svg{width:30px;height:30px;display:block}
+.wxcond{font-size:12.5px;font-weight:600;color:#d6e2f0;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wxmeta{font-size:11.5px;color:#8a98b3;line-height:1.35}
+.wxst{font-size:11px;color:#73849e;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:620px){.wxcards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.wxcard{padding:10px 11px}.wxtemp{font-size:1.35rem}}
+.ticon{float:left;display:block;width:28px;height:28px;margin:0 8px 2px 0}.ticon svg,.ticon img{width:28px;height:28px;display:block;object-fit:contain}.cambar{clear:both}@media(max-width:520px){.cambar.cam5{gap:5px}.cambar.cam5 a.cambtn{padding:0 6px;gap:3px;font-size:12px}.cambar.cam5 a.cambtn svg{width:16px;height:16px}}
+.infobtn{float:right;display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;margin:-8px 0 -8px 0;padding:0;border:0;background:none;color:#9fb6d6;cursor:pointer;border-radius:8px}
+.infobtn svg{width:21px;height:21px;display:block}.infobtn:hover,.infobtn:focus-visible{color:#cfe2ff;background:#17222e;outline:none}
+.infobtn[aria-expanded=true]{color:#ffd27a;background:#1d2a3a}
+li.inh{position:relative}li.inh>.infobtn{position:absolute;top:0;right:0;margin:0}
+li.signinfo{position:relative;padding-right:46px;min-height:42px}li.signinfo>.infobtn{position:absolute;top:-10px;right:0;margin:0}
+.infopanel{clear:both;margin:6px 0 2px;padding:8px 10px;background:#0c141d;border:1px solid #223040;border-radius:8px;font-size:12.5px}
+.infopanel[hidden]{display:none}
+.infopanel dl{display:grid;grid-template-columns:minmax(110px,34%) 1fr;gap:3px 10px;margin:0}
+.infopanel dt{color:#9fb0c0}.infopanel dd{margin:0;color:#e6edf3;overflow-wrap:anywhere}
+.cambar+.infopanel{margin-top:8px}
+.wxcard{cursor:pointer;min-height:42px;-webkit-tap-highlight-color:rgba(127,179,255,.25)}.wxcard:hover,.wxcard:focus-visible{border-color:#4b74a3;outline:none}
+.wxmodal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.62);display:flex;align-items:flex-end;justify-content:center}.wxmodal[hidden]{display:none}
+.wxbox{background:#0e1620;border:1px solid #2b3d52;border-radius:14px 14px 0 0;width:100%;max-width:560px;max-height:88vh;overflow:auto;padding:10px 14px 18px;font-size:13.5px}
+@media(min-width:621px){.wxmodal{align-items:center}.wxbox{border-radius:14px}}
+.wxbox .wxhd{display:flex;align-items:center;justify-content:space-between;gap:8px}.wxbox h3{margin:0;font-size:16px;color:#e6edf3}
+.wxclose{min-width:42px;min-height:42px;border:1px solid #26384d;border-radius:8px;background:#15212f;color:#e6edf3;font-size:22px;line-height:1;cursor:pointer}
+.wxbox dl{display:grid;grid-template-columns:minmax(110px,38%) 1fr;gap:4px 10px;margin:8px 0}.wxbox dt{color:#9fb0c0}.wxbox dd{margin:0;overflow-wrap:anywhere}
+.wxraw{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;background:#050a10;border:1px solid #223040;border-radius:6px;padding:6px 8px;overflow-wrap:anywhere;margin:4px 0 8px}
+.wxtr{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums;margin:4px 0 10px}.wxtr th,.wxtr td{text-align:left;padding:3px 6px;border-bottom:1px solid #1b2735}.wxtr th{color:#9fb0c0;font-weight:600}
+.wxbox a.cambtn{margin-top:4px}
+.tile{display:block;color:inherit;text-decoration:none;min-height:42px;cursor:pointer;-webkit-tap-highlight-color:rgba(127,179,255,.25)}.tile:hover,.tile:focus-visible{border-color:#4b74a3;outline:none}
+h2[id]{scroll-margin-top:10px}html{scroll-behavior:smooth}
+
+.typ-sub{color:#9fb0c0;font-size:12.5px;margin:2px 0 8px}
+.typ-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 0 10px}
+@media(max-width:620px){.typ-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}}
+.typ-card{display:flex;flex-direction:column;justify-content:space-between;min-height:74px;background:#111923;border:1px solid #223040;border-radius:10px;padding:9px 10px;color:inherit;text-decoration:none;-webkit-tap-highlight-color:rgba(127,179,255,.25)}
+.typ-card:hover,.typ-card:focus-visible{border-color:#4b74a3;background:#15202e;outline:none}
+.typ-top{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
+.typ-rd{display:inline-block;font-size:14px;font-weight:800;padding:1px 7px;border-radius:5px;line-height:1.25}
+.typ-rd.m{background:#0b4ea2;color:#fff}.typ-rd.a{background:#0e6b38;color:#fff}
+.typ-cnt{font-size:11.5px;color:#9fb0c0;white-space:nowrap}
+.typ-pk{display:flex;align-items:center;gap:5px;font-size:11.5px;color:#d6e2f0;margin-top:6px;font-variant-numeric:tabular-nums}
+.typ-dot{display:inline-block;width:9px;height:9px;border-radius:50%;flex:none}
+.typ-all{display:inline-flex;align-items:center;min-height:42px;padding:0 12px;border:1px solid #26384d;border-radius:8px;background:#15212f;color:#7fb3ff;text-decoration:none;font-size:13px;font-weight:600;margin-top:2px}
+.typ-all:hover,.typ-all:focus-visible{background:#1d3046;border-color:#4b74a3;outline:none}
+.typ-sc{font-size:12px;color:#9fb0c0;margin-top:2px}.typ-card{min-height:42px}.typ-all{display:inline-block;min-height:42px;line-height:42px}
+
+/* CCTV thumbnails */
+.camrow{display:flex;align-items:flex-start;gap:10px}
+.camrow>a.tt{display:block;color:inherit;text-decoration:none;flex:1 1 0;min-width:0;margin:-7px 0 -4px -10px;padding:7px 4px 6px 10px;border-radius:8px 0 0 0;-webkit-tap-highlight-color:rgba(127,179,255,.25);cursor:pointer}
+.camrow>a.tt:hover,.camrow>a.tt:focus-visible{background:#17222e;outline:none}
+li.hasthumb .mapcue{float:none;display:inline-flex;width:auto;height:auto;margin:0 0 0 5px;vertical-align:-2px;opacity:.85}
+li.hasthumb .mapcue svg{width:14px;height:14px}
+li.hasthumb .cambar .infobtn{float:none;margin:0 0 0 auto;width:42px;height:42px;flex:none}
+.camthumb{flex:0 0 112px;width:112px;margin-top:1px}
+.camthumb-btn{display:block;width:112px;padding:0;border:0;background:none;color:inherit;text-align:left;text-decoration:none;cursor:pointer;font:inherit;-webkit-tap-highlight-color:rgba(127,179,255,.25)}
+.camthumb-btn:focus-visible .camthumb-frame{outline:2px solid #7fb3ff;outline-offset:1px}
+.camthumb-frame{position:relative;width:112px;height:63px;border-radius:6px;overflow:hidden;border:1px solid #2b3d52;background:#070b10}
+.camthumb-frame img{width:100%;height:100%;object-fit:cover;display:block}
+.camthumb-badge{position:absolute;left:4px;bottom:4px;background:rgba(11,15,20,.82);color:#e6edf3;font-size:9.5px;font-weight:700;line-height:1;padding:2px 4px;border-radius:3px;letter-spacing:.02em}
+.camthumb-cap{margin-top:3px;font-size:10.5px;line-height:1.25;color:#9fb0c0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* SE Travel ticker: news-channel lower-third style (no third-party branding), iOS Safari hardened */
+.divlnk{display:inline-flex;align-items:center;justify-content:center;min-height:42px;min-width:42px;padding:0 12px;border-radius:8px;border:1px solid #3a5a80;background:#15212f;color:#9cc6ff;font-size:13.5px;font-weight:600;text-decoration:none}
+.tk-hdiv{display:flex;align-items:center;justify-content:flex-end;min-height:42px;padding:0 12px;background:#111;color:#fff;font-weight:800;font-size:13px;letter-spacing:.03em;text-transform:uppercase;text-decoration:none;white-space:nowrap;border-bottom:1px solid #333}
+.tk-hdiv[hidden]{display:none}
+#ticker{margin:10px 0 8px}
+@media(max-width:520px){#ticker{margin-left:-12px;margin-right:-12px}#ticker .tk-card{border-radius:0}}
+#ticker:empty{display:none;margin:0}
+#ticker .tk-item.calm{font-weight:700;letter-spacing:.02em;cursor:default}
+.tk-card{display:flex;flex-direction:column;border-radius:4px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.45);font-family:'Helvetica Neue',Helvetica,Arial,'Liberation Sans',sans-serif}
+.tk-head{display:flex;align-items:stretch;min-height:44px;background:#fff}
+.tk-hred{flex:0 0 auto;display:inline-flex;align-items:center;gap:8px;padding:0 12px;background:#d4202a;color:#fff;text-decoration:none;font-weight:900;font-size:17px;letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;min-height:42px;max-width:60%}
+.tk-hred span{overflow:hidden;text-overflow:ellipsis}
+.tk-hsq{width:9px;height:9px;background:#fff;flex:0 0 auto}
+.tk-hdet{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:8px;padding:0 12px;color:#1f1f1f;text-decoration:none;font-size:15.5px;font-weight:500;min-height:42px}
+.tk-hdet .tk-hdtxt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tk-wrap{display:flex;align-items:stretch;height:44px;background:#ffd400}
+.tk-clock{flex:0 0 auto;display:inline-flex;align-items:center;gap:8px;padding:0 10px;background:#fff;color:#2a2a2a;border:0;cursor:pointer;font-family:inherit;white-space:nowrap;min-height:42px;-webkit-tap-highlight-color:rgba(0,0,0,.15)}
+.tk-mark{font-size:15px;font-weight:900;letter-spacing:.02em;color:#111;font-style:italic}
+.tk-mark i{font-style:normal;color:#d4202a}
+.tk-hm{font-size:19px;font-weight:600;color:#2b2b2b;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.tk-label{flex:0 0 auto;display:inline-flex;align-items:center;padding:0 12px;background:#0a0a0a;color:#ffd400;font-size:15px;font-weight:900;letter-spacing:.07em;text-transform:uppercase;font-stretch:condensed;white-space:nowrap;font-family:'Arial Narrow','Helvetica Neue Condensed','Liberation Sans Narrow',Arial,sans-serif}
+.tk-view{flex:1 1 auto;min-width:0;overflow:hidden;position:relative;display:block;min-height:42px;background:#ffd400}
+.tk-view::before,.tk-view::after{content:'';position:absolute;top:0;bottom:0;width:12px;pointer-events:none;z-index:2}
+.tk-view::before{left:0;background:linear-gradient(90deg,#ffd400,rgba(255,212,0,0))}
+.tk-view::after{right:0;background:linear-gradient(270deg,#ffd400,rgba(255,212,0,0))}
+.tk-track{display:inline-flex;width:max-content;flex-wrap:nowrap;align-items:center;white-space:nowrap;will-change:transform;-webkit-transform:translate3d(0,0,0);transform:translate3d(0,0,0)}
+.tk-wrap.paused .tk-track{-webkit-animation-play-state:paused !important;animation-play-state:paused !important}
+@media(hover:hover) and (pointer:fine){.tk-wrap:hover .tk-track{-webkit-animation-play-state:paused !important;animation-play-state:paused !important}}
+@-webkit-keyframes tkscroll{0%{-webkit-transform:translate3d(0,0,0);transform:translate3d(0,0,0)}100%{-webkit-transform:translate3d(var(--tk-shift,-50%),0,0);transform:translate3d(var(--tk-shift,-50%),0,0)}}
+@keyframes tkscroll{0%{-webkit-transform:translate3d(0,0,0);transform:translate3d(0,0,0)}100%{-webkit-transform:translate3d(var(--tk-shift,-50%),0,0);transform:translate3d(var(--tk-shift,-50%),0,0)}}
+.tk-grp{display:inline-flex;flex:0 0 auto;align-items:center;white-space:nowrap}
+.tk-item{display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:0 4px 0 10px;color:#0a0a0a;text-decoration:none;font-size:15.5px;line-height:1.25;-webkit-tap-highlight-color:rgba(0,0,0,.12)}
+.tk-item:hover .tk-txt,.tk-item:focus-visible .tk-txt{text-decoration:underline}
+.tk-item:focus-visible{outline:2px solid #0a0a0a;outline-offset:-3px}
+.tk-sq{width:8px;height:8px;flex:0 0 auto;background:#d4202a}
+.tk-tag{font-size:13.5px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;color:#0a0a0a;flex:0 0 auto}
+.tk-txt{font-weight:500;color:#0a0a0a}
+.tk-time{font-size:13px;font-weight:600;color:#2b2b2b;opacity:.8;font-variant-numeric:tabular-nums}
+.tk-item.tail .tk-txt{font-weight:700;text-decoration:underline;text-underline-offset:2px}
+.tk-sep{color:#0a0a0a;opacity:.55;font-size:15px;font-weight:400;user-select:none;padding:0 2px 0 8px}
+.tk-btn{flex:0 0 42px;width:42px;min-height:42px;background:#0a0a0a;color:#ffd400;border:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-family:inherit;-webkit-tap-highlight-color:rgba(255,212,0,.25)}
+.tk-btn:hover,.tk-btn:focus-visible{background:#222;outline:none}
+@media(min-width:700px){.tk-item{font-size:17.5px;padding-left:14px}.tk-tag{font-size:15px}.tk-time{font-size:14px}.tk-label{font-size:18px;padding:0 16px}.tk-hm{font-size:21px}.tk-mark{font-size:17px}.tk-hred{font-size:20px}.tk-hdet{font-size:17.5px}}
+@media(max-width:520px){.tk-clock{padding:0 7px;gap:5px}.tk-mark{font-size:12.5px}.tk-hm{font-size:16px}.tk-label{padding:0 7px;font-size:12.5px;letter-spacing:.04em}.tk-item{padding-left:8px}.tk-hred{font-size:15px;padding:0 9px;max-width:48%}.tk-hdet{font-size:14px;padding:0 9px}}
+
+/* Flood warnings carousel (2+ EA flood warnings on one line) */
+.fwc{margin:6px 0}
+.fwc-view{overflow:hidden;position:relative;border-radius:8px}
+.fwc-track{display:flex;transition:transform .55s ease;will-change:transform}
+.fwc-track.noanim{transition:none}
+.fwc-slide{flex:0 0 100%;min-width:0;box-sizing:border-box}
+.fwc-slide>ul{margin:0}
+.fwc-slide ul.l li{margin:0;min-height:64px}
+.fwc.fade .fwc-track{display:block;transition:none}
+.fwc.fade .fwc-slide{display:none}
+.fwc.fade .fwc-slide.on{display:block;animation:fwcfade .6s ease}
+@keyframes fwcfade{from{opacity:0}to{opacity:1}}
+.fwc-ctl{display:flex;align-items:center;justify-content:flex-end;gap:4px;margin-top:2px}
+.fwc-btn{width:42px;height:42px;min-width:42px;border-radius:8px;border:1px solid #2b3d52;background:#111923;color:#e6edf3;font-size:20px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-family:inherit;-webkit-tap-highlight-color:rgba(127,179,255,.25)}
+.fwc-btn:hover,.fwc-btn:focus-visible{background:#17222e;outline:none}
+.fwc-cnt{min-width:40px;text-align:center;font-size:12.5px;color:#9fb0c0;font-variant-numeric:tabular-nums}
+.fwc-pause{font-size:11.5px;color:#9fb0c0;margin-right:auto}
+
+/* SS-35: one crisp external-link icon for every link that used a text arrow */
+.ext::after{content:"";display:inline-block;flex:none;width:.85em;height:.85em;margin-left:.32em;vertical-align:-.08em;background-color:currentColor;opacity:.85;-webkit-mask:var(--extico) center/contain no-repeat;mask:var(--extico) center/contain no-repeat}
+:root{--extico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.6 3.4H4.1a1.6 1.6 0 0 0-1.6 1.6v6.9a1.6 1.6 0 0 0 1.6 1.6h6.9a1.6 1.6 0 0 0 1.6-1.6V9.4'/%3E%3Cpath d='M9.4 2.6h4v4'/%3E%3Cpath d='M13.1 2.9 7.6 8.4'/%3E%3C/g%3E%3C/svg%3E")}
+a.cambtn.ext::after{width:.95em;height:.95em;margin-left:.1em}
+a.cambtn,a.typ-all,a.xlink{transition:background-color .15s ease,border-color .15s ease,box-shadow .15s ease,transform .08s ease}
+a.cambtn{padding:0 12px;border-radius:9px;border-color:#2b3f56;box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+.gd li a.cambtn{padding:0 9px}
+a.cambtn:hover,a.typ-all:hover{background:#1d3046;border-color:#4b74a3}
+a.cambtn:focus-visible,a.typ-all:focus-visible,a.xlink:focus-visible,a.lk:focus-visible{outline:2px solid #7fb3ff;outline-offset:2px}
+a.cambtn:active,a.typ-all:active,a.xlink:active{transform:translateY(1px);background:#16283a}
+a.cambtn.ext,a.lk.ext,li a.ext:not(.cambtn):not(.tt),.aparr.ext,.tk-txt.ext{display:inline-flex;align-items:center}
+a.lk.ext,li a.ext:not(.cambtn):not(.tt){min-height:42px;padding:0 2px}
+a.lk:hover{text-decoration:underline;text-underline-offset:2px}
+a.xlink:hover{background:#1d2c3d;border-color:#4b74a3}
+@media (prefers-reduced-motion:reduce){a.cambtn,a.typ-all,a.xlink{transition:none}}
+.fwd::after{content:"";display:inline-block;flex:none;width:.8em;height:.8em;margin-left:.4em;vertical-align:-.06em;background-color:currentColor;opacity:.85;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M3 8h9.5M9 4.5 12.5 8 9 11.5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M3 8h9.5M9 4.5 12.5 8 9 11.5'/%3E%3C/svg%3E") center/contain no-repeat}
+a.xlink.ext,a.xlink.fwd,a.typ-all.ext,a.typ-all.fwd{display:inline-flex;align-items:center}
+.wx-links{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:6px 0 14px;width:100%}.wx-links .cambtn{margin:0!important;width:100%;box-sizing:border-box;justify-content:center;text-align:center;min-height:42px;line-height:1.2}
+@media(min-width:700px){.wx-links{grid-template-columns:repeat(4,1fr)}}
+.tk-hdet .tk-hdtxt{flex:1 1 auto;min-width:0;position:relative}.tk-hmove{display:inline-flex;white-space:nowrap}.tk-hseg{white-space:nowrap}.tk-hdtxt.scroll{text-overflow:clip;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 10px,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(90deg,transparent 0,#000 10px,#000 calc(100% - 14px),transparent)}.tk-hdtxt.scroll .tk-hseg{padding-right:48px}.tk-hdtxt.scroll .tk-hmove{animation:tkhscroll linear infinite;animation-delay:1.5s;will-change:transform}.tk-head:hover .tk-hdtxt.scroll .tk-hmove{animation-play-state:paused}@keyframes tkhscroll{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}.tk-hdtxt.wrapall,.tk-hdtxt.wrapall .tk-hmove,.tk-hdtxt.wrapall .tk-hseg{white-space:normal;overflow:visible;text-overflow:clip}.tk-hdet .tk-time{flex:0 0 auto}.tk-hl{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;min-width:0}.tk-hred .tk-hcnt{flex:0 0 auto;overflow:visible;margin-left:auto;padding-left:2px;font-size:12px;font-weight:700;opacity:.85;letter-spacing:0;font-variant-numeric:tabular-nums}.tk-head .tk-hl,.tk-head .tk-hdtxt,.tk-head .tk-time{transition:opacity .25s}.tk-head.tk-hfade .tk-hl,.tk-head.tk-hfade .tk-hdtxt,.tk-head.tk-hfade .tk-time{opacity:0}@media (prefers-reduced-motion:reduce){.tk-head .tk-hl,.tk-head .tk-hdtxt,.tk-head .tk-time{transition:none}}
+.subnav{display:flex;flex-wrap:wrap;gap:8px;margin-top:28px}.subnav a{display:inline-flex;align-items:center;justify-content:center;min-height:42px;min-width:42px;padding:0 14px;border:1px solid #3a5a80;border-radius:8px;background:#15212f;color:#9cc6ff;text-decoration:none;font-size:13.5px;font-weight:600}.subnav a:hover,.subnav a:focus-visible{background:#1d3046;border-color:#4b74a3}.subnav+.src{margin-top:14px}
+/* Inline diversion panel inside a closure card */
+.idv{clear:both;margin:10px -4px 0;padding:10px 10px 12px;background:#0c141d;border:2px solid #ffb000;border-radius:10px;color:#e6edf3}
+.idv-load{padding:14px 4px;color:#c9d6e2;font-size:15px}
+.idv-near{background:#5a4a1a;color:#ffe7a3;border-radius:8px;padding:8px 10px;font-weight:700;font-size:15px;margin:0 0 8px}
+.idv-top{display:flex;gap:12px;align-items:center}
+.idv-symw{flex:none;display:block}
+.idv-sym{display:block;width:56px;height:56px}
+.idv-hb{flex:1 1 auto;min-width:0}
+.idv-h{font-size:18px;font-weight:800;line-height:1.25;color:#fff}
+.idv-tag{display:inline-block;font-size:12px;font-weight:700;border-radius:4px;padding:1px 6px;margin-left:6px;background:#2a3441;color:#e6edf3;vertical-align:2px}
+.idv-tag.old{background:#5a4a1a;color:#ffe7a3}
+.idv-symt{font-size:13.5px;color:#c9d6e2;margin-top:2px}
+.idv-route{font-size:18px;line-height:1.45;font-weight:600;color:#fff;margin:10px 0 6px}
+.idv-meta{font-size:15px;color:#dbe6f1;margin-top:2px}
+.idv-lim{color:#ffcf5a;font-weight:700}
+.idv-map{height:260px;border-radius:8px;background:#aad3df;margin-top:10px;color:#111}
+@media(min-width:700px){.idv-map{height:340px}}
+.idv-nomap{height:auto;background:#111923;color:#c9d6e2;padding:10px;font-size:14px}
+.idv-legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13.5px;color:#dbe6f1;margin-top:6px}
+.idv-legend i{display:inline-block;width:22px;height:5px;border-radius:3px;margin-right:5px;vertical-align:2px}
+.idv-note{background:#111923;border-left:4px solid #ffb000;border-radius:6px;padding:7px 10px;margin-top:10px;font-size:13.5px;color:#dbe6f1}
+.idv-note b{display:block;color:#fff;font-size:14px}
+.idv-note span{display:block;margin-top:2px}
+.idv-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.idv-btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;min-width:46px;padding:0 16px;border-radius:8px;font:inherit;font-size:15px;font-weight:700;text-decoration:none;cursor:pointer}
+.idv-full{border:1px solid #3a5a80;background:#15212f;color:#cfe2ff!important}
+.idv-close{border:2px solid #ffb000;background:#ffb000;color:#111;margin-left:auto}
+.idv-endmk{background:#fff;border:2px solid #111;border-radius:50%;width:14px!important;height:14px!important;margin:-7px 0 0 -7px!important}
+a.divlnk.on{background:#ffb000;border-color:#ffb000;color:#111}
+li.idvopen{scroll-margin-top:8px}
+@media(max-width:620px){.tiles .tile .l{font-size:9.5px;overflow-wrap:anywhere;hyphens:manual}}
+@media(max-width:380px){.tiles .tile .l{font-size:9px}}
+
+#camstep{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:9999;display:flex;align-items:center;justify-content:center;padding:8px}
+.cs-panel{background:#0f1822;border:2px solid #3a5a80;border-radius:12px;width:min(720px,100%);max-height:96vh;overflow:auto;padding:10px 12px 12px;color:#e6edf3;box-sizing:border-box}
+.cs-top{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.cs-title{flex:1;font-weight:800;font-size:16px;line-height:1.25}
+.cs-close{position:relative;z-index:10;flex:0 0 44px;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border-radius:8px;border:1px solid #3a5a80;background:#15212f;color:#e6edf3;font-size:20px;cursor:pointer;pointer-events:auto;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.cs-top{position:sticky;top:-10px;z-index:5;background:#0f1822;margin:-10px -12px 6px;padding:10px 12px 4px}
+.cs-title{min-width:0;overflow-wrap:anywhere}
+#camstep{z-index:99999;isolation:isolate;padding:calc(8px + env(safe-area-inset-top,0px)) calc(8px + env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) calc(8px + env(safe-area-inset-left,0px))}
+@supports (height:100dvh){.cs-panel{max-height:100%}}
+.cs-imgw{background:#000;border-radius:8px;overflow:hidden;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center}
+.cs-img{width:100%;height:100%;object-fit:contain;display:block}
+.cs-cap{margin-top:6px;font-size:15px;font-weight:700;color:#fff}
+
+/* Camera number (public NH camera id) and copy toast, Andrew 27 Dec 2026 */
+.camid,.cs-camid{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-weight:800;letter-spacing:.03em;cursor:pointer}
+.cs-camid{display:inline-block;min-height:42px;padding:4px 10px;margin-left:2px;border-radius:8px;border:1px solid #4b74a3;background:#15212f;color:#ffd24a;font-size:15px;vertical-align:middle}
+.camtoast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(8px);background:#ffd24a;color:#111;font-weight:800;font-size:15px;padding:9px 16px;border-radius:9px;box-shadow:0 4px 14px rgba(0,0,0,.45);z-index:100000;opacity:0;pointer-events:none;transition:opacity .15s,transform .15s}
+.camtoast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.cs-strip{margin-top:4px}
+.cs-dot{cursor:pointer}
+.cs-nav{display:flex;gap:8px;margin-top:6px}
+.cs-btn{flex:1;min-height:46px;border-radius:9px;border:1px solid #3a5a80;background:#1a2a3d;color:#dbeafe;font:inherit;font-size:16px;font-weight:800;cursor:pointer}
+.cs-btn:disabled{opacity:.35;cursor:default}
+.cs-refreshrow{display:flex;align-items:center;gap:10px;margin-top:6px;flex-wrap:wrap}
+.cs-refresh{min-width:42px;min-height:42px;padding:0 14px;border-radius:9px;border:1px solid #3a5a80;background:#1a2a3d;color:#dbeafe;font:inherit;font-size:16px;font-weight:800;cursor:pointer}
+.cs-refresh:disabled{opacity:.6;cursor:default}
+.cs-stamp{font-size:13px;color:#c9d6e2}
+.cs-stamp.cs-err{color:#ffb4a8;font-weight:700}
+.cs-imgw{position:relative}
+.cs-loading{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(11,15,20,.78);color:#fff;font-size:14px;font-weight:700;padding:8px 12px;border-radius:8px;pointer-events:none}
+.cs-loading[hidden]{display:none}
+.cs-ext{display:inline-flex;align-items:center;min-height:42px;margin-top:4px;color:#7fb3ff;font-size:14px}
+.imapcard{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;margin:0 0 2px;padding:8px 12px;background:#111923;border:1px solid #223040;border-radius:10px;color:#e6edf3;text-decoration:none;font-weight:600;font-size:15px;line-height:1.2;cursor:pointer;-webkit-tap-highlight-color:rgba(127,179,255,.25);transition:background-color .15s ease,border-color .15s ease}
+.imapcard:hover,.imapcard:focus-visible{border-color:#4b74a3;background:#15202e}.imapcard:focus-visible{outline:2px solid #7fb3ff;outline-offset:2px}
+.imapcard svg{flex:none}.imapcard .imap-ico{width:20px;height:20px;color:#ffb000}.imapcard .imap-txt{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.imapcard .imap-arr{width:16px;height:16px;color:#7fb3ff;margin-left:auto}
+@media(max-width:420px){.imapcard{font-size:14px;padding:8px 10px;gap:8px}}
+@media(max-width:340px){.imapcard{font-size:12.5px}}
+.impl-slip{margin-top:4px;font-size:12.5px;line-height:1.35;color:#ffc266;border-left:3px solid #ff9f1a;padding:1px 0 1px 7px}
+
+/* Planned closures page */
+.pfilters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 4px}
+.pfilters select,.pfilters input[type=search]{min-height:42px;border-radius:8px;border:1px solid #3a5a80;background:#15212f;color:#e6edf3;font:inherit;font-size:14px;padding:0 10px}
+.pfilters input[type=search]{flex:1 1 160px;min-width:0}
+.pfilters label.pchk{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 12px;border:1px solid #3a5a80;border-radius:8px;background:#15212f;color:#9cc6ff;font-size:13.5px;font-weight:600;cursor:pointer}
+.pfilters label.pchk input{width:20px;height:20px;accent-color:#ffb000}
+.ptiles{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 2px}
+.ptile{flex:1 1 90px;background:#0e1620;border:1px solid #223040;border-radius:10px;padding:6px 10px;text-align:center}
+.ptile b{display:block;font-size:20px}.ptile span{font-size:12px;color:#9fb0c0}
+.ptile.full b{color:#ff6b6b}.ptile.slip b{color:#ffb35c}
+h2.pday{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+h2.pday .pn2{font-weight:400;font-size:12.5px;color:#9fb0c0}
+li.pfull{border-left-width:6px}
+.pdet{margin-top:5px;font-size:13px;color:#c9d6e2;white-space:pre-line}
+.pdet summary{margin:4px 0 2px;min-height:42px;display:flex;align-items:center;color:#9cc6ff;font-size:13px}
+.pwhen{margin-top:3px;font-size:13px;color:#e6edf3}
+.pcont{display:inline-block;font-size:11px;font-weight:700;border-radius:4px;padding:0 6px;margin-left:6px;background:#2a3441;color:#e6edf3}
+</style><script src="../implied_slips.js"></script><script src="../slip_diversion.js"></script><!-- SEROC Live home-screen web app -->
+<meta name="theme-color" content="#0b0f14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SEROC Live">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+<style id="pwa-safe-area">html.seroc-standalone body{box-sizing:border-box;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}</style>
+<script src="/pwa.js" defer></script>
+<style id="xshuf-css">.xshuf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px}.xshuf-col{min-width:0}.xshuf .xlink{white-space:nowrap}@media(max-width:619px){.xshuf{column-gap:10px}.xshuf .xlink{font-size:15px;padding:12px 12px}}@media(max-width:519px){.xshuf{column-gap:8px}.xshuf .xlink{font-size:13.5px;padding:11px 8px}}@media(max-width:459px){.xshuf .xlink{font-size:13px;padding:11px 6px}}@media(max-width:433px){.xshuf{grid-template-columns:minmax(0,1fr)}.xshuf .xlink{font-size:17px;padding:12px 18px}}</style>
+</head><!-- Traffic sign images: Crown copyright, Open Government Licence, via Wikimedia Commons (UK traffic signs 7001 road works, 584 queues likely, 562 other danger, 616 no entry). -->
+<body><div class="wrap">
+<h1><span class="h1a">Planned closures</span> <span class="h1b">South East Region</span></h1>
+<div class="sub" id="upd">Loading&hellip;</div>
+<div class="src" id="datasrc">Data: National Highways planned roadworks spreadsheet</div>
+<div class="ptiles" id="ptiles"></div>
+<div class="pfilters" role="search" aria-label="Filter planned closures">
+<select id="froad" aria-label="Road"><option value="">All roads</option></select>
+<label class="pchk"><input type="checkbox" id="ffull"> Full closures only</label>
+<input type="search" id="fq" placeholder="Search road, junction or place" aria-label="Search planned closures">
+</div>
+<div class="src" style="margin-top:6px">Upcoming planned closures from National Highways' published roadworks spreadsheet (7-day closure report), South East roads only. Grouped by the night the closure starts; full carriageway closures are listed first. Plans can change at short notice.</div>
+<div id="plist"></div>
+<nav class="subnav" aria-label="More pages"><a href="../">&larr; South East Region Situation Report</a><a href="../diversions/">Diversion routes &rarr;</a><a href="../national/">National closures &rarr;</a><a href="../map/">Live map &rarr;</a></nav>
+<div class="src">Sources: National Highways planned roadworks spreadsheet (Roadworks status XLSX). South East only: no M4 or M40, M25 junctions 1 to 14 only, A282 Dartford separate. Refreshed daily; informational only, not for use while driving.</div>
+<div class="src" style="margin-top:6px">Powered by National Highways' Transport Data Feeds.</div>
+<div class="src" style="margin-top:6px;font-size:0.85em;opacity:0.8">* Unofficial personal project, not a National Highways service. Created using publicly available data.</div>
+<div class="src copyright-line" style="margin-top:6px;font-size:0.85em;opacity:0.8">&copy; 2026 Andrew French &middot; Contains public sector information licensed under the <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/" target="_blank" rel="noopener">Open Government Licence v3.0</a></div>
+<div class="src privacy-link" style="margin-top:2px"><a href="../privacy/" style="display:inline-flex;align-items:center;min-height:42px;min-width:42px;padding:0 4px">Privacy</a></div>
+
+</div>
+<script>
+// ---------- Planned closures page (National Highways planned roadworks spreadsheet) ----------
+const PF={road:'',full:false,q:''};
+function pDay(iso){return fmt(iso+'T12:00:00Z',{weekday:'long',day:'numeric',month:'long'})}
+function pDT(iso){if(!iso)return '';return fmt(iso,{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}
+function pToday(){return new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}
+function pMatch(x){
+ if(PF.road&&x.road!==PF.road)return false;
+ if(PF.full&&!x.full)return false;
+ if(PF.q){const q=PF.q.toLowerCase();const hay=[x.road,x.direction,x.location,x.details].join(' ').toLowerCase();if(!hay.includes(q))return false}
+ return true}
+function pRow(x){
+ const isSlip=!x.full&&x.kind==='slip';
+ const li=el('li',x.full?'closure pfull':isSlip?'slip':'minor');
+ const top=el('div');
+ top.appendChild(el('span','tag',x.full?'FULL CLOSURE':isSlip?'SLIP ROAD CLOSED':x.kind==='shoulder'?'Hard shoulder closed':'Lane closed'));
+ top.appendChild(el('b',null,x.road+(x.direction?' '+x.direction:'')));
+ top.appendChild(el('span','src2',' \u00b7 National Highways, planned'));
+ if(x.continuing)top.appendChild(el('span','pcont',x.long_running?'LONG-RUNNING':'UNDER WAY'));
+ li.appendChild(top);
+ if(x.location)li.appendChild(el('div','meta',x.location));
+ li.appendChild(el('div','pwhen','From '+pDT(x.start)+' to '+pDT(x.end)+(x.note?' \u00b7 '+x.note:'')));
+ if(x.details){const d=el('details','pdet');d.appendChild(el('summary',null,'Works and diversion details'));d.appendChild(el('div',null,x.details));li.appendChild(d)}
+ mapLink(li,x);camLink(li,x);addIcon(li,x);
+ if(x.lat!=null&&x.lon!=null){
+  let bar=li.querySelector(':scope > .cambar');if(!bar){bar=el('div','cambar');li.classList.add('camh');li.appendChild(bar)}
+  const m=el('a','cambtn','Live map');m.href='../map/?at='+(+x.lat).toFixed(5)+','+(+x.lon).toFixed(5);m.title='Show this closure on the South East live map';m.setAttribute('aria-label','Show the '+x.road+' closure on the live map');
+  bar.appendChild(m);
+ }
+ infoBtn(li,x,'sheet');addCamThumb(li,x);divAddToCard(li,x);
+ return li}
+function renderPlanned(P){
+ const root=$('plist');root.textContent='';
+ const items=(P&&Array.isArray(P.items))?P.items:[];
+ const su=P&&P.source_updated?fmt(P.source_updated,{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' UK time':'unknown';
+ $('datasrc').textContent='Data: National Highways planned roadworks spreadsheet, updated '+su+(P&&P.status==='stale'?' (last refresh failed, showing the last good copy)':'');
+ const upd=$('upd');
+ if(!P){upd.textContent='Planned closures unavailable right now.';root.appendChild(el('p','none','Planned closures unavailable right now.'));return}
+ const today=pToday();
+ const live=items.filter(x=>!x.end||Date.parse(x.end)>=Date.now());
+ const shown=live.filter(pMatch);
+ const full=shown.filter(x=>x.full).length;
+ upd.textContent=shown.length+' planned closure'+(shown.length===1?'':'s')+' in the South East \u00b7 '+full+' full carriageway'+(shown.length!==live.length?' \u00b7 '+live.length+' before filters':'');
+ const tiles=$('ptiles');tiles.textContent='';
+ [['Planned closures',shown.length,''],['Full carriageway',full,'full'],['Slip road',shown.filter(x=>x.kind==='slip').length,'slip']].forEach(([l,v,c])=>{const t=el('div','ptile '+c);t.appendChild(el('b',null,String(v)));t.appendChild(el('span',null,l));tiles.appendChild(t)});
+ if(!shown.length){root.appendChild(el('p','none',live.length?'No planned closures match these filters.':'No planned closures listed for the South East in the current spreadsheet.'));return}
+ const groups=new Map();
+ shown.forEach(x=>{let k=x.night||'later';if(k<today)k=today;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(x)});
+ [...groups.keys()].sort().forEach(k=>{
+  const g=groups.get(k).slice().sort((a,b)=>(b.full?1:0)-(a.full?1:0)||String(a.start).localeCompare(String(b.start))||cmp(a.road,b.road));
+  const h=el('h2','pday');
+  const isToday=k===today;
+  h.appendChild(document.createTextNode(isToday?'Today / tonight \u00b7 '+pDay(k):pDay(k)+' (overnight)'));
+  const nf=g.filter(x=>x.full).length;
+  h.appendChild(el('span','pn2',g.length+' closure'+(g.length===1?'':'s')+(nf?' \u00b7 '+nf+' full':'')));
+  root.appendChild(h);
+  root.appendChild(ulOf(g.map(pRow)));
+ });
+ try{extIconPass(document.body)}catch(e){}
+ try{divRestoreOpen()}catch(e){}
+}
+function pSetupFilters(P){
+ const sel=$('froad');const roads=[...new Set(((P&&P.items)||[]).map(x=>x.road))].sort(cmp);
+ roads.forEach(r=>{const o=el('option',null,r);o.value=r;sel.appendChild(o)});
+ sel.addEventListener('change',()=>{PF.road=sel.value;renderPlanned(P)});
+ $('ffull').addEventListener('change',e=>{PF.full=e.target.checked;renderPlanned(P)});
+ $('fq').addEventListener('input',e=>{PF.q=e.target.value.trim();renderPlanned(P)});
+}
+const $=id=>document.getElementById(id);
+
+// SS-35: replace text link arrows with the shared SVG external-link icon (see .ext in CSS)
+function extIconPass(root){
+ root=root||document.body;
+ const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),hits=[];
+ while(w.nextNode()){if(w.currentNode.nodeValue.indexOf('\u2197')!==-1)hits.push(w.currentNode)}
+ hits.forEach(n=>{
+  const host=n.parentElement;if(!host||host.closest('script,style'))return;
+  n.nodeValue=n.nodeValue.replace(/\s*\u2197\s*/g,' ').replace(/\s+$/,'');
+  const a=host.closest('a');
+  if(a&&a.target==='_blank')host.classList.add('ext');
+ });
+ root.querySelectorAll('a[target="_blank"]').forEach(a=>{
+  if(a.querySelector('.ext'))return;
+  if(a.classList.contains('tt')){const s=a.querySelector('.aparr');if(s)s.classList.add('ext');return}
+  if(a.classList.contains('tk-item')){if(a.classList.contains('tail')){const s=a.querySelector('.tk-txt');if(s)s.classList.add('ext')}return}
+  if(a.classList.contains('tk-hred')||a.classList.contains('tk-hdet')||a.classList.contains('camthumb-btn')||a.classList.contains('xlink')||a.classList.contains('typ-all')||a.querySelector('img,.camthumb')||a.classList.contains('cambtn')&&a.querySelector('svg'))return;
+  if(!(a.textContent||'').trim()&&!a.getAttribute('aria-label'))return;
+  a.classList.add('ext');
+ });
+ // big link buttons: swap the text arrow for a matching chevron / external icon
+ root.querySelectorAll('a.xlink,a.typ-all').forEach(a=>{
+  const t=a.textContent||'';
+  if(/\s(\u2192|->)\s*$/.test(t)){a.textContent=t.replace(/\s*(\u2192|->)\s*$/,'');a.classList.add(/^https?:/.test(a.href)&&new URL(a.href).origin!==location.origin?'ext':'fwd')}
+ });
+}
+function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+const fmt=(iso,o)=>new Intl.DateTimeFormat('en-GB',Object.assign({timeZone:'Europe/London'},o)).format(new Date(iso));
+function setTime(iso){const d=new Date(iso),n=new Date();const today=fmt(n,{dateStyle:'short'})===fmt(d,{dateStyle:'short'});return today?fmt(d,{hour:'2-digit',minute:'2-digit'}):fmt(d,{weekday:'short',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}
+function rk(r){const m=/^([MA])(\d+)/.exec(r||'');return[m&&m[1]=='M'?0:1,m?+m[2]:999,r]}
+function cmp(a,b){const x=rk(a),y=rk(b);return x[0]-y[0]||x[1]-y[1]||(x[2]<y[2]?-1:1)}
+function face(lines,size){ // same renderer as export_snapshot.py vms_face (fit_panel), no glow
+ const m=/(\d+)x(\d+)/.exec(size||'');const rows=Math.max(m?+m[1]:0,lines.length,2);const cols=Math.max(m?+m[2]:0,...lines.map(l=>l.length),1);
+ const fs='clamp(12px,'+(92/(cols*0.75)).toFixed(2)+'cqw,16px)';
+ const v=el('div','vms'),f=el('div','face');f.style.minHeight=rows*19+'px';
+ for(let i=0;i<rows;i++){const l=el('div','ln',lines[i]||'\u00a0');l.style.fontSize=fs;f.appendChild(l)}
+ v.appendChild(f);return v}
+function groups(signs){const g=new Map();for(const s of signs){const k=s.road+'|'+s.lines.join('/');if(!g.has(k))g.set(k,{road:s.road,lines:s.lines,size:s.size,sig:s.sig,list:[]});g.get(k).list.push(s)}return[...g.values()]}
+function card(g,jt){const c=el('div','grp'+(jt?' jt':'')+(g.sig>=2&&!jt?' alert':''));const p=el('div','pn');p.appendChild(face(g.lines,g.size));c.appendChild(p);
+ const d=el('div','gd');const h=el('div');const b=el('b',null,g.lines.join(' / '));h.appendChild(b);h.appendChild(document.createTextNode(' \u00d7'+g.list.length));d.appendChild(h);
+ const u=el('ul');g.list.slice().sort((a,b)=>a.location<b.location?-1:1).forEach(s=>{const li=el('li',null,s.location+(s.set_at?' \u00b7 set '+setTime(s.set_at):''));if(!jt)camLink(li,s);infoBtn(li,s,'sign');u.appendChild(li)});d.appendChild(u);c.appendChild(d);return c}
+function mapLink(li,o){ // TomTom items: whole card opens Google Maps (traffic layer) at the incident midpoint, new tab
+ if(o.lat==null||o.lon==null)return;const a=el('a','tt');a.href='https://www.google.com/maps/@?api=1&map_action=map&center='+o.lat+','+o.lon+'&zoom=15&layer=traffic';
+ a.target='_blank';a.rel='noopener noreferrer';a.title='Show on map';a.setAttribute('aria-label','Show on map');while(li.firstChild)a.appendChild(li.firstChild);
+ const cue=el('span','mapcue');cue.title='Show on map';cue.innerHTML=ICON_PIN;(a.firstChild||a).appendChild(cue);li.appendChild(a)}
+// Inline icons (Andrew 16 Dec 2026: "Perhaps we could use icons?") for the map pin and the camera link.
+const ICON_PIN='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>';
+const ICON_CAM='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 5.5h12.5a1 1 0 0 1 1 1v1.2l3.2-1.8a.8.8 0 0 1 1.3.7v6.8a.8.8 0 0 1-1.3.7l-3.2-1.8v1.2a1 1 0 0 1-1 1H9.8l-.6 3.2h2.3v1.8H5.5v-1.8h1.8l.6-3.2H3a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1z"/><circle cx="5" cy="9.5" r="1" fill="#0b0f14"/></svg>';
+// Nearest National Highways public camera (cameras.json, South East scope only), opened in a new tab. Cameras marked unavailable come from
+// data.json cameras_dead (refreshed by the data job), falling back to the list saved in cameras.json.
+let CAMS=null,CAMDEAD=new Set();
+function camKm(a,b,c,d){const R=6371,p1=a*Math.PI/180,p2=c*Math.PI/180,dp=p2-p1,dl=(d-b)*Math.PI/180;const h=Math.sin(dp/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+function roadAxis(road,lat0,lon0,dir){
+ const KM=111.32,d=(dir||'').toLowerCase().replace(/[^a-z]/g,'');
+ if(road==='M25'){
+  const rx=(lon0-(-0.128))*Math.cos(51.507*Math.PI/180)*KM,ry=(lat0-51.507)*KM,r=Math.hypot(rx,ry)||1;
+  let ux=ry/r,uy=-rx/r; // clockwise tangent around London
+  if(d==='anticlockwise')return{ux:-ux,uy:-uy,short:['Up','Down'],full:['Camera upstream','Camera downstream']};
+  if(d==='clockwise')return{ux,uy,short:['Up','Down'],full:['Camera upstream','Camera downstream']};
+  if(d==='northbound'||d==='southbound'||d==='eastbound'||d==='westbound'){
+   const tx=d==='eastbound'?1:d==='westbound'?-1:0,ty=d==='northbound'?1:d==='southbound'?-1:0;
+   if(ux*tx+uy*ty<0){ux=-ux;uy=-uy}
+   return{ux,uy,short:['Up','Down'],full:['Camera upstream','Camera downstream']}}
+  return{ux,uy,short:['ACW','CW'],full:['Camera anti-clockwise','Camera clockwise']}}
+ const cosL=Math.cos(lat0*Math.PI/180);
+ let pts=CAMS.filter(c=>c[1]===road).map(c=>[(c[5]-lon0)*cosL*KM,(c[4]-lat0)*KM]);
+ const near=pts.filter(p=>Math.hypot(p[0],p[1])<=15);if(near.length>=2)pts=near;
+ let ux=1,uy=0;
+ if(pts.length>=2){
+  const mx=pts.reduce((s,p)=>s+p[0],0)/pts.length,my=pts.reduce((s,p)=>s+p[1],0)/pts.length;
+  let sxx=0,syy=0,sxy=0;for(const p of pts){const dx=p[0]-mx,dy=p[1]-my;sxx+=dx*dx;syy+=dy*dy;sxy+=dx*dy}
+  const a=0.5*Math.atan2(2*sxy,sxx-syy);ux=Math.cos(a);uy=Math.sin(a)}
+ if(d==='northbound'||d==='southbound'||d==='eastbound'||d==='westbound'){
+  const tx=d==='eastbound'?1:d==='westbound'?-1:0,ty=d==='northbound'?1:d==='southbound'?-1:0,dot=ux*tx+uy*ty;
+  if(Math.abs(dot)<0.15){ux=tx;uy=ty}else if(dot<0){ux=-ux;uy=-uy}
+  return{ux,uy,short:['Up','Down'],full:['Camera upstream','Camera downstream']}}
+ if(Math.abs(ux)>=Math.abs(uy)){if(ux<0){ux=-ux;uy=-uy}return{ux,uy,short:['W','E'],full:['Camera west','Camera east']}}
+ if(uy<0){ux=-ux;uy=-uy}return{ux,uy,short:['S','N'],full:['Camera south','Camera north']}}
+function rowCams(o){
+ if(!CAMS||o.lat==null||o.lon==null)return null;
+ const roads=new Set((o.roads&&o.roads.length?o.roads:[o.road]).filter(Boolean));
+ const live=CAMS.filter(c=>!CAMDEAD.has(c[0])).map(c=>[camKm(o.lat,o.lon,c[4],c[5]),c]).sort((a,b)=>a[0]-b[0]);
+ const same=live.find(t=>roads.has(t[1][1]));
+ const near=(same&&same[0]<=3)?same:(live[0]&&live[0][0]<=1.5?live[0]:null);
+ if(!near)return null;
+ const c0=near[1],road=c0[1],axis=roadAxis(road,c0[4],c0[5],o.direction||'');
+ const cosL=Math.cos(c0[4]*Math.PI/180),KM=111.32;
+ const ups=[],dns=[];
+ for(const t of live){
+  const c=t[1];if(c[0]===c0[0]||c[1]!==road)continue;
+  const dx=(c[5]-c0[5])*cosL*KM,dy=(c[4]-c0[4])*KM,d0=Math.hypot(dx,dy);
+  if(d0>10)continue;
+  const along=dx*axis.ux+dy*axis.uy;
+  if(Math.abs(along)<0.2)continue;
+  (along<0?ups:dns).push([d0,c,Math.abs(along)])}
+ // Andrew 24 Dec: two cameras each side (within 10 km) to see queues on the approach; drop near-duplicates (<0.3 km apart along the road)
+ const pick=a=>{a.sort((x,y)=>x[2]-y[2]);const o=[];for(const t of a){if(o.length&&Math.abs(t[2]-o[o.length-1][2])<0.3)continue;o.push(t);if(o.length===2)break}return o};
+ const upL=pick(ups),dnL=pick(dns);
+ return{up:upL[0]||null,up2:upL[1]||null,near,dn:dnL[0]||null,dn2:dnL[1]||null,axis}}
+function camDist(km){return km<1?Math.round(km*1000)+' m':km.toFixed(1)+' km'}
+function camBtn(t,kind,shortLab,fullLab){
+ const c=t[1],a=el('a','cambtn'+(kind==='near'?' near':''));
+ a.href='https://public.highwaystrafficcameras.co.uk/cctvpublicaccess/html/'+c[0]+'.html';
+ a.target='_blank';a.rel='noopener noreferrer';
+ const loc=[c[1],c[2],c[3]].filter(Boolean).join(' ');
+ const tip=fullLab+' ('+loc+', '+camDist(t[0])+')';
+ a.title=tip;a.setAttribute('aria-label',tip);
+ if(kind==='up'||kind==='up2')a.appendChild(el('span','camarr',kind==='up2'?'◀◀':'◀'));
+ const ico=el('span');ico.innerHTML=ICON_CAM;a.appendChild(ico.firstChild);
+ a.appendChild(el('span',null,shortLab));
+ if(kind==='dn'||kind==='dn2')a.appendChild(el('span','camarr',kind==='dn2'?'▶▶':'▶'));
+ a.addEventListener('click',e=>e.stopPropagation());
+ return a}
+function camLink(li,o){
+ li._camRow=o;
+ const r=rowCams(o);if(!r)return;
+ const bar=el('div','cambar');
+ bar.classList.add('cam5');
+ if(r.up2)bar.appendChild(camBtn(r.up2,'up2',r.axis.short[0],r.axis.full[0]+' (further)'));
+ if(r.up)bar.appendChild(camBtn(r.up,'up',r.axis.short[0],r.axis.full[0]));
+ bar.appendChild(camBtn(r.near,'near','Nearest','Nearest camera'));
+ if(r.dn)bar.appendChild(camBtn(r.dn,'dn',r.axis.short[1],r.axis.full[1]));
+ if(r.dn2)bar.appendChild(camBtn(r.dn2,'dn2',r.axis.short[1],r.axis.full[1]+' (further)'));
+ li.classList.add('camh');li.appendChild(bar)}
+const THUMB_VIS=new Set();
+let THUMB_TIMER=null;
+const THUMB_IO=('IntersectionObserver' in window)?new IntersectionObserver(es=>{
+ for(const e of es){if(e.isIntersecting)THUMB_VIS.add(e.target);else THUMB_VIS.delete(e.target)}
+}):null;
+function refreshVisibleThumbs(){
+ if(document.visibilityState!=='visible')return;
+ const ts=Date.now();
+ THUMB_VIS.forEach(img=>{
+  if(!img.isConnected){THUMB_VIS.delete(img);return}
+  if(img.dataset.baseSrc)img.src=img.dataset.baseSrc+'?t='+ts;
+ });
+}
+function startThumbTimer(){if(!THUMB_TIMER&&document.visibilityState==='visible')THUMB_TIMER=setInterval(refreshVisibleThumbs,60000)}
+function stopThumbTimer(){if(THUMB_TIMER){clearInterval(THUMB_TIMER);THUMB_TIMER=null}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')startThumbTimer();else stopThumbTimer()});
+function shortDir(d){
+ const s=(d||'').toLowerCase();
+ if(s.includes('anticlockwise')||s.includes('anti-clockwise'))return 'ACW';
+ if(s.includes('clockwise'))return 'CW';
+ if(s.includes('north'))return 'NB';
+ if(s.includes('south'))return 'SB';
+ if(s.includes('east'))return 'EB';
+ if(s.includes('west'))return 'WB';
+ return ''}
+function addCamThumb(li,o){
+ li._camRow=o;
+ const r=rowCams(o);if(!r)return false;
+ const c=r.near[1],a=li.querySelector(':scope > a.tt');if(!a)return false;
+ const row=el('div','camrow');
+ li.insertBefore(row,a);row.appendChild(a);
+ const box=el('div','camthumb');
+ const btn=document.createElement('a');btn.className='camthumb-btn';
+ btn.href='https://public.highwaystrafficcameras.co.uk/cctvpublicaccess/html/'+c[0]+'.html';
+ btn.target='_blank';btn.rel='noopener noreferrer';
+ const loc=[c[1],c[2]].filter(Boolean).join(' ');
+ const sd=shortDir(c[3]);
+ const capTxt=loc+(sd?' · '+sd:'');
+ btn.title='Open nearest camera: '+capTxt+' ('+camDist(r.near[0])+')';
+ btn.setAttribute('aria-label',btn.title);
+ const frame=el('div','camthumb-frame');
+ const img=document.createElement('img');
+ const base='https://public.highwaystrafficcameras.co.uk/cctvpublicaccess/images/'+c[0]+'.jpg';
+ img.dataset.baseSrc=base;img.src=base;
+ img.alt=capTxt+' CCTV';img.width=112;img.height=63;img.loading='lazy';
+ frame.appendChild(img);
+ frame.appendChild(el('span','camthumb-badge','Nearest · '+camDist(r.near[0])));
+ btn.appendChild(frame);
+ btn.appendChild(el('div','camthumb-cap',capTxt));
+ btn.addEventListener('click',e=>e.stopPropagation());
+ box.appendChild(btn);row.appendChild(box);
+ li.classList.add('hasthumb');
+ const ib=a.querySelector('.infobtn'),bar=li.querySelector(':scope > .cambar');
+ if(ib&&bar)bar.appendChild(ib);
+ img.addEventListener('error',()=>{
+  if(THUMB_IO)THUMB_IO.unobserve(img);
+  THUMB_VIS.delete(img);
+  box.remove();
+  li.classList.remove('hasthumb');
+  const mc=a.querySelector('.mapcue');
+  if(ib&&mc&&mc.parentNode)mc.parentNode.insertBefore(ib,mc);
+  if(row.parentNode===li){li.insertBefore(a,row);row.remove()}
+ });
+ if(THUMB_IO)THUMB_IO.observe(img);
+ startThumbTimer();
+ return true}
+
+// Andrew 20 Dec 2026: incident-type icons in UK road-sign style, left of each incident / closure / lane entry.
+const TRI='<path d="M32 6.5 60.5 56H3.5Z" fill="#fff" stroke="#d40000" stroke-width="6" stroke-linejoin="round"/>';
+const SYM={
+ bang:'<rect x="28.6" y="22" width="6.8" height="19" rx="2.4" fill="#111"/><circle cx="32" cy="47.5" r="3.7" fill="#111"/>',
+ works:'<g transform="translate(-7.4 1.5)"><circle cx="37" cy="23" r="3.6" fill="#111"/><path d="M34 27.5c-3.5 1-5.5 4-6 8l5 1 1-4 2 4.5-2.5 5.5-4 7.5h5l4-7 1.5 7h5l-2.5-12.5-3-6.5z" fill="#111"/><path d="M40.5 31.5 47 45" stroke="#111" stroke-width="2.4" stroke-linecap="round"/><path d="M45 44h6l-1 6h-4.5z" fill="#111"/></g>',
+ queue:'<path d="M26.8 30.5v-3.2q0-1.6 1.8-2.2l1.6-3.4q.5-1 1.8-1h3.3q1.3 0 1.8 1l1.6 3.4q1.8.6 1.8 2.2v3.2z" fill="#111"/><rect x="26.1" y="30.1" width="2" height="2.4" fill="#111"/><rect x="35.9" y="30.1" width="2" height="2.4" fill="#111"/><path d="M25.5 40.5v-3.2q0-1.6 1.8-2.2l1.6-3.4q.5-1 1.8-1h5.8q1.3 0 1.8 1l1.6 3.4q1.8.6 1.8 2.2v3.2z" fill="#111"/><rect x="24.9" y="40.1" width="2" height="2.4" fill="#111"/><rect x="37.1" y="40.1" width="2" height="2.4" fill="#111"/><path d="M24.2 51.5v-3.2q0-1.6 1.8-2.2l1.6-3.4q.5-1 1.8-1h8.3q1.3 0 1.8 1l1.6 3.4q1.8.6 1.8 2.2v3.2z" fill="#111"/><rect x="23.6" y="51.1" width="2" height="2.4" fill="#111"/><rect x="38.4" y="51.1" width="2" height="2.4" fill="#111"/>',
+ narrow:'<path d="M17 50 27 25M47 50 37 25" stroke="#111" stroke-width="4.2" stroke-linecap="round"/><path d="M32 29v18" stroke="#111" stroke-width="2.4" stroke-dasharray="4 3.5"/>',
+ laneclosed:'<g stroke="#111" stroke-width="3.2" stroke-linecap="round"><path d="M20 49V28M44 49V28"/><path d="M32 49v-4M32 39v-4M32 29v-3"/><path d="M38.5 31.5 49.5 42.5M49.5 31.5 38.5 42.5"/></g><path d="M20 22v8M16 26l4 5 4-5z" fill="#111" stroke="#111" stroke-width="1.5" stroke-linejoin="round"/>',
+ flood:'<g stroke="#1d5fb5" stroke-width="3" fill="none" stroke-linecap="round"><path d="M15 38c3-3.5 6-3.5 9 0s6 3.5 9 0 6-3.5 9 0 6 3.5 7 0"/><path d="M15 46c3-3.5 6-3.5 9 0s6 3.5 9 0 6-3.5 9 0 6 3.5 7 0"/></g><path d="M27 24l-2 8h5l-1.5 6M37 24l-2 8h5l-1.5 6" stroke="#111" stroke-width="2.2" fill="none" stroke-linecap="round"/>',
+ ice:'<g stroke="#111" stroke-width="2.6" stroke-linecap="round"><path d="M32 24v26M20.7 30.5l22.6 13M43.3 30.5l-22.6 13"/><path d="M28.5 27.5 32 30.5l3.5-3M28.5 46.5 32 43.5l3.5 3M23 31l1.5 4.5-4.6.3M41 43l-1.5-4.5 4.6-.3M41 31l-4.6.3L37.9 36M23 43l4.6-.3L26.1 38"/></g>',
+ breakdown:'<g fill="#111"><path d="M14 40.5v-3l3-1.5 4-6h16l5 6 7 1.5v3z"/><circle cx="21" cy="42" r="3"/><circle cx="42" cy="42" r="3"/></g><path d="M23 33.5h12" stroke="#fff" stroke-width="1.6"/><rect x="50" y="30" width="3" height="12" fill="#111"/><rect x="50" y="44" width="3" height="3" fill="#111"/>',
+ accident:'<g fill="#111"><path d="M8 41v-3l3-1.5 4-5h10l4 5 3 .8v3.7z"/><circle cx="14" cy="42" r="2.6"/><circle cx="27" cy="42" r="2.6"/></g><g fill="#111"><path d="M56 41v-3l-3-1.5-4-5H39l-4 5-3 .8v3.7z"/><circle cx="50" cy="42" r="2.6"/><circle cx="37" cy="42" r="2.6"/></g><path d="M32 25v4M28.5 27.5l1.5 3M35.5 27.5l-1.5 3" stroke="#d40000" stroke-width="2" stroke-linecap="round"/>'
+};
+const TYPE_ICONS={};
+function triIcon(k){return '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">'+TRI+(SYM[k]||SYM.bang)+'</svg>'}
+const CLOSED_ICON='<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="30" fill="#d40000"/><rect x="12" y="25.5" width="40" height="13" fill="#fff"/></svg>';
+const INFO_ICON='<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="30" fill="#1d5fb5"/><rect x="28.6" y="27" width="6.8" height="21" rx="2.4" fill="#fff"/><circle cx="32" cy="19" r="3.8" fill="#fff"/></svg>';
+const ICON_LABEL={works:'Roadworks',bang:'Incident',accident:'Accident',queue:'Queues / congestion',narrow:'Lane closure / narrow lanes',laneclosed:'Lane closed',closed:'Road closed',flood:'Flooding',ice:'Ice / snow',breakdown:'Broken-down vehicle',info:'Information'};
+function iconKind(o){
+ const t=((o.type||'')+' '+(o.htype||'')).toLowerCase(), ev=((o.events||[]).join(' ')+' '+(o.text||'')+' '+(o.desc||'')+' '+(o.location||'')).toLowerCase();
+ const all=t+' '+ev;
+ if(o.kind==='full'||o.full||o.closed||/road closed/.test(t)&&!/slip/.test(all))return 'closed';
+ if(/accident|collision|crash/.test(all))return 'accident';
+ if(/broken.?down|vehicle breakdown|obstruction|debris|object on road/.test(all))return 'breakdown';
+ if(/flood/.test(all))return 'flood';
+ if(/\bice\b|icy|snow|frost/.test(all))return 'ice';
+ if(o.kind)return 'laneclosed';
+ if(/congestion|queue|jam|heavy traffic|stationary|slow traffic|stop.?start/.test(t+' '+ev))return 'queue';
+ if(/construction|road ?works|\bworks?\b/.test(all)&&!/slip road closed/.test(all))return 'works';
+ if(/lane closed|narrow|shoulder|slip/.test(all+t))return 'laneclosed';
+ if(/congestion|queue|heavy traffic|stationary|slow traffic|delay/.test(all))return 'queue';
+ if(/event|information/.test(t))return 'info';
+ return 'bang'}
+// Andrew 20 Dec 2026: lane closures use the overhead motorway lane-closed signal: red X on a black square.
+const LANE_ICON='<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect x="2" y="2" width="60" height="60" rx="6" fill="#050505" stroke="#3a3d42" stroke-width="3"/><g fill="#ff2a2a"><rect x="28" y="-6" width="8" height="76" rx="3" transform="rotate(45 32 32)"/><rect x="28" y="-6" width="8" height="76" rx="3" transform="rotate(-45 32 32)"/></g><rect x="2" y="2" width="60" height="60" rx="6" fill="none" stroke="#3a3d42" stroke-width="3"/></svg>';
+function addIcon(li,o){
+ if(!li)return;const k=iconKind(o),lab=ICON_LABEL[k];
+ const s=el('span','ticon');const OFFICIAL={works:'roadworks',queue:'queues',closed:'no-entry',bang:'danger'}[k];
+ s.innerHTML=OFFICIAL?'<img src="../icons/'+OFFICIAL+'.svg" alt="" width="28" height="28">':k==='info'?INFO_ICON:k==='laneclosed'?LANE_ICON:triIcon(k);
+ s.title=lab;s.setAttribute('role','img');s.setAttribute('aria-label',lab);s.dataset.icon=k;
+ const a=li.querySelector(':scope > a.tt')||li;
+ a.insertBefore(s,a.firstChild);li.classList.add('hasicon')}
+// Andrew 20 Dec 2026: "i" info button on each entry, opening an inline details panel.
+let INFO_D=null, INFO_N=0;
+const ICON_INFO='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="7.6" r="1.35" fill="currentColor"/><rect x="10.9" y="10.3" width="2.2" height="7" rx="1" fill="currentColor"/></svg>';
+function ukt(iso){if(!iso)return '';try{return fmt(iso,{weekday:'short',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})+' UK time'}catch(e){return String(iso)}}
+function agoTxt(iso){if(!iso)return '';const m=Math.round((Date.now()-Date.parse(iso))/60000);if(!isFinite(m))return '';if(m<1)return 'just now';if(m<60)return m+' min ago';const h=Math.floor(m/60);return h+' h'+(m%60?' '+(m%60)+' min':'')+' ago'}
+function infoRows(o,src){
+ const R=[],D=INFO_D||{},add=(k,v)=>{if(v!=null&&v!==''&&!(Array.isArray(v)&&!v.length))R.push([k,Array.isArray(v)?v.join(', '):String(v)])};
+ const fetched=D.updated_at;
+ if(src==='sign'){
+  add('Source','National Highways \u2013 Digital Variable Message Signs');
+  add('Sign ID',o.sid);add('Road',o.road);add('Direction / carriageway',o.direction);add('Location',o.location);
+  add('Message',(o.lines||[]).join(' / '));add('Set at',ukt(o.set_at));add('Set by',o.set_by);add('Reason',o.reason);
+  add('Page fetched data',ukt(fetched));return R}
+ const isNH=src==='lane'?o.src==='NH':(src==='planned'||src==='sheet');
+ if(isNH){
+  add('Source',src==='sheet'?'National Highways planned roadworks spreadsheet (Roadworks status XLSX)':'National Highways \u2013 Road and Lane Closures (DATEX II)');
+  add('Record last updated by source',ukt(o.upd));add('Page fetched data',ukt(fetched));
+  add('Start',ukt(o.start));add(o.planned||src==='planned'?'Planned end':(o.end?'End':''),ukt(o.end));
+  add('Planned or unplanned',src==='planned'||o.planned?'planned':'unplanned');
+  add('Type',o.full?'full closure':o.kind==='shoulder'?'hard shoulder closed':o.kind==='slip'?'slip road closed':o.kind==='lane'?'lane closure':o.kind);
+  add('Cause',o.reason);add('Road',o.road);add('Direction / carriageway',o.direction);
+  add('Lanes affected',o.lanes);add('Location',o.location+(o.more?' (+'+o.more+' more)':''));
+  add('Marker posts',o.mp);add('Description',o.desc&&o.desc!==o.location?o.desc:'');
+  if(o.from_signs){add('Set by','roadside signs/signals');add('Sign reads',o.sign_text)}
+  add('Situation ID',o.sid);return R}
+ add('Source','TomTom Traffic Incidents');
+ add('Page fetched data',ukt(fetched));
+ add('Start',ukt(o.start));add('Expected end',ukt(o.end));
+ add('Planned or unplanned',ttPlanned(o)?'planned (roadworks)':'unplanned');
+ add('Type',o.type||(o.full?'Road closed':'Lane closed'));add('Cause / events',o.events);add('Roads',o.roads||o.road);
+ add('Delay',o.delay_s?Math.max(1,Math.round(o.delay_s/60))+' min':'');add('Severity',o.magnitude);
+ add('Length',o.length_m?(o.length_m>=1000?(o.length_m/1000).toFixed(1)+' km':o.length_m+' m'):'');
+ add('From',o.from);add('To',o.to);add('TomTom incident ID',o.id);return R}
+function infoBtn(li,o,src){
+ const rows=infoRows(o,src);if(!rows.length)return;
+ const id='info'+(++INFO_N);
+ const b=document.createElement('button');b.type='button';b.className='infobtn';b.innerHTML=ICON_INFO;
+ b.title='Details';b.setAttribute('aria-label','Show details');b.setAttribute('aria-expanded','false');b.setAttribute('aria-controls',id);
+ const p=el('div','infopanel');p.id=id;p.hidden=true;
+ const dl=document.createElement('dl');rows.forEach(([k,v])=>{dl.appendChild(el('dt',null,k));dl.appendChild(el('dd',null,v))});p.appendChild(dl);
+ b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const open=b.getAttribute('aria-expanded')==='true';b.setAttribute('aria-expanded',open?'false':'true');b.setAttribute('aria-label',open?'Show details':'Hide details');p.hidden=open});
+ b.addEventListener('keydown',e=>e.stopPropagation());
+ const a=li.querySelector(':scope > a.tt'), mc=a&&a.querySelector('.mapcue');
+ if(mc){mc.parentNode.insertBefore(b,mc)}
+ else if(src==='sign'){li.classList.add('signinfo');li.appendChild(b)}
+ else {li.classList.add('inh');li.appendChild(b)}
+ li.appendChild(p)}
+function pcard(title,note,host){const c=el('div','pcard');const h=el('h3',null,title);if(note)h.appendChild(el('span','pn2','  '+note));c.appendChild(h);$(host||'preshift').appendChild(c);return c}
+function unplPill(){const s=el('span','unpl','UNPLANNED');s.setAttribute('aria-label','Unplanned');return s}
+function pli(cls,tag,tcls,bold,meta){const li=el('li',cls||'');const t=el('div');if(tag)t.appendChild(el('span','tag'+(tcls?' '+tcls:''),tag));t.appendChild(el('b',null,bold));li.appendChild(t);if(meta)li.appendChild(el('div','meta',meta));return li}
+function ulOf(a){const u=el('ul','l');a.forEach(x=>u.appendChild(x));return u}
+function ext(a,t,u){const x=el('a','lk',t);x.href=u;x.target='_blank';x.rel='noopener noreferrer';return x}
+function okS(D,k){return(D.status[k]||'')==='ok'}
+const WX_ICONS={
+ 'clear-day':'<svg viewBox="0 0 28 28" fill="none"><circle cx="14" cy="14" r="5.5" fill="#ffb000"/><g stroke="#ffb000" stroke-width="2" stroke-linecap="round"><line x1="14" y1="2.5" x2="14" y2="5.5"/><line x1="14" y1="22.5" x2="14" y2="25.5"/><line x1="2.5" y1="14" x2="5.5" y2="14"/><line x1="22.5" y1="14" x2="25.5" y2="14"/><line x1="5.9" y1="5.9" x2="8" y2="8"/><line x1="20" y1="20" x2="22.1" y2="22.1"/><line x1="22.1" y1="5.9" x2="20" y2="8"/><line x1="8" y1="20" x2="5.9" y2="22.1"/></g></svg>',
+ 'clear-night':'<svg viewBox="0 0 28 28" fill="none"><path d="M18.8 17.6A7.5 7.5 0 0 1 10.4 9.2a7.5 7.5 0 0 1 1.4-4.4 8.2 8.2 0 1 0 11.4 11.4 7.5 7.5 0 0 1-4.4 1.4z" fill="#a8c5e8"/></svg>',
+ 'partly-day':'<svg viewBox="0 0 28 28" fill="none"><circle cx="10.5" cy="10.5" r="4" fill="#ffb000"/><g stroke="#ffb000" stroke-width="1.6" stroke-linecap="round"><line x1="10.5" y1="3.5" x2="10.5" y2="5.2"/><line x1="3.5" y1="10.5" x2="5.2" y2="10.5"/><line x1="5.5" y1="5.5" x2="6.8" y2="6.8"/><line x1="15.5" y1="5.5" x2="14.2" y2="6.8"/></g><path d="M9.5 21.5h11a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 10.6 12a4.5 4.5 0 0 0-1.1 9.5z" fill="#c9d6e2"/></svg>',
+ 'partly-night':'<svg viewBox="0 0 28 28" fill="none"><path d="M13.2 12.2a4.8 4.8 0 0 1-4.8-4.8c0-.9.25-1.7.7-2.4a5.2 5.2 0 1 0 6.5 6.5c-.7.45-1.5.7-2.4.7z" fill="#a8c5e8"/><path d="M9.5 21.5h11a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 10.6 12a4.5 4.5 0 0 0-1.1 9.5z" fill="#c9d6e2"/></svg>',
+ 'cloudy':'<svg viewBox="0 0 28 28" fill="none"><path d="M8.5 20.5h11.8a4.2 4.2 0 0 0 .7-8.35A5.8 5.8 0 0 0 9.8 10.5a4.8 4.8 0 0 0-1.3 10z" fill="#c9d6e2"/></svg>',
+ 'fog':'<svg viewBox="0 0 28 28" fill="none"><path d="M8 14.5h12.2a3.5 3.5 0 0 0 .5-6.95A4.8 4.8 0 0 0 11.4 6.5 4 4 0 0 0 8 14.5z" fill="#9fb0c0"/><g stroke="#8a98b3" stroke-width="2" stroke-linecap="round"><line x1="5" y1="18" x2="23" y2="18"/><line x1="7" y1="21.5" x2="21" y2="21.5"/><line x1="9" y1="25" x2="19" y2="25"/></g></svg>',
+ 'rain':'<svg viewBox="0 0 28 28" fill="none"><path d="M8 16.5h12a3.8 3.8 0 0 0 .6-7.55A5.2 5.2 0 0 0 10.5 7.6 4.4 4.4 0 0 0 8 16.5z" fill="#c9d6e2"/><g stroke="#5eb5ff" stroke-width="2" stroke-linecap="round"><line x1="10" y1="19.5" x2="8.8" y2="23.5"/><line x1="14.5" y1="19.5" x2="13.3" y2="23.5"/><line x1="19" y1="19.5" x2="17.8" y2="23.5"/></g></svg>',
+ 'showers':'<svg viewBox="0 0 28 28" fill="none"><path d="M8 16h12a3.8 3.8 0 0 0 .6-7.55A5.2 5.2 0 0 0 10.5 7.1 4.4 4.4 0 0 0 8 16z" fill="#c9d6e2"/><g stroke="#5eb5ff" stroke-width="2" stroke-linecap="round"><line x1="9.5" y1="19" x2="8" y2="24"/><line x1="14" y1="19" x2="12.5" y2="24"/><line x1="18.5" y1="19" x2="17" y2="24"/></g></svg>',
+ 'snow':'<svg viewBox="0 0 28 28" fill="none"><path d="M8 16.5h12a3.8 3.8 0 0 0 .6-7.55A5.2 5.2 0 0 0 10.5 7.6 4.4 4.4 0 0 0 8 16.5z" fill="#c9d6e2"/><g fill="#e5ecf6"><circle cx="9.5" cy="21" r="1.5"/><circle cx="14.2" cy="22.5" r="1.5"/><circle cx="19" cy="21" r="1.5"/></g></svg>',
+ 'thunder':'<svg viewBox="0 0 28 28" fill="none"><path d="M8 16h12a3.8 3.8 0 0 0 .6-7.55A5.2 5.2 0 0 0 10.5 7.1 4.4 4.4 0 0 0 8 16z" fill="#b4c2d0"/><polygon points="15,15.5 11.2,21 14,21 12.8,25.5 17.5,19.5 14.5,19.5" fill="#ffb000"/></svg>'
+};
+function wxVis(m){if(m==null)return'';if(m>=10000)return'Vis 10+ km';if(m>=1000)return'Vis '+(m/1000).toFixed(m%1000?1:0)+' km';return'Vis '+m+' m'}
+function renderPre(D){
+ const P=D.preshift;const root=$('preshift');if(!P){root.appendChild(el('p','none','Pre-shift snapshot not available yet.'));return}
+ const mins=s=>Math.max(1,Math.round(s/60));
+ // 1. planned closures next 12 hours
+ {const pl=P.planned,c=pcard('Planned closures, next 12 hours',okS(D,'planned12')&&pl?pl.total+' starting soon':'','planned');
+  if(!okS(D,'planned12')||!pl)c.appendChild(el('p','none','Planned closures unavailable right now.'));
+  else if(!pl.items.length)c.appendChild(el('p','none','No planned closures start in the next 12 hours.'));
+  else{const rows=pl.items.map(x=>{const lab=x.full?'FULL CLOSURE':x.kind=='shoulder'?'Hard shoulder':x.kind=='slip'?'Slip road':'Lanes';
+   const m=[x.location+(x.more?' (+'+x.more+' more)':''),(!x.full&&x.lanes.length)?'closed: '+x.lanes.join(', '):'','starts '+setTime(x.start),'ends '+setTime(x.end)].filter(Boolean).join(' \u00b7 ');
+   const li=pli(x.full?'closure':x.kind=='slip'?'slip':'minor',x.kind=='slip'&&!x.full?'SLIP ROAD CLOSED':lab,'',x.road+(x.direction?' '+x.direction:''),m);mapLink(li,x);camLink(li,x);addIcon(li,x);if(x.lat!=null&&x.lon!=null){const a=el('a','cambtn','one.network');a.href='https://one.network/?tm=GB&lat='+(+x.lat).toFixed(5)+'&lon='+(+x.lon).toFixed(5)+'&zoom=15';a.target='_blank';a.rel='noopener noreferrer';a.setAttribute('aria-label','Open this closure location on one.network');a.addEventListener('click',e=>e.stopPropagation());let bar=li.querySelector('.cambar');if(!bar){bar=el('div','cambar');li.classList.add('camh');li.appendChild(bar)}bar.appendChild(a)}infoBtn(li,x,'planned');addCamThumb(li,x);divAddToCard(li,x);return li});
+   c.appendChild(ulOf(rows.slice(0,8)));
+   if(rows.length>8){const d=el('details');d.appendChild(el('summary',null,'Show the other '+(rows.length-8)+(pl.total>rows.length?' (of '+pl.total+')':'')));d.appendChild(ulOf(rows.slice(8)));c.appendChild(d)}}
+  c.appendChild(el('div','src2','National Highways planned closures, in start-time order. Anything already in force is under Lane closures above.'))}
+ // 2. weather and flood warnings
+ {const c=pcard('Weather and flood warnings');const mo=okS(D,'weather_met'),fl=okS(D,'weather_floods');const rows=[];
+  if(mo)(P.met||[]).forEach(w=>rows.push((()=>{const li=pli(w.level=='red'?'closure':w.level=='amber'?'major':'','Met Office '+w.level,w.level=='red'?'red':w.level=='amber'?'amb':'yel',w.title.replace(/^(Yellow|Amber|Red) warning of /i,''),w.text);const a=el('a','cambtn','Met Office warning');a.href=/^https:\/\/(weather\.|www\.)?metoffice\.gov\.uk\//.test(w.link||'')?w.link:'https://weather.metoffice.gov.uk/warnings-and-advice/uk-warnings';a.target='_blank';a.rel='noopener noreferrer';li.appendChild(a);return li})()));
+  const fw=fl?(P.floods.warnings||[]):[];
+  if(fw.length===1)rows.push(floodRow(fw[0]));
+  if(rows.length)c.appendChild(ulOf(rows));
+  if(fw.length>=2)c.appendChild(floodCarousel(fw));
+  if(!rows.length&&fw.length<2&&mo&&fl)c.appendChild(el('p','none','No warnings in force'));
+  if(!mo)c.appendChild(el('p','none','Met Office warnings unavailable right now.'));
+  if(!fl)c.appendChild(el('p','none','Environment Agency flood warnings unavailable right now.'));
+  if(fl&&(P.floods.alerts||[]).length){const n=P.floods.alerts.length;c.appendChild(el('div','src2','Also '+n+' flood alert'+(n>1?'s':'')+' (early notice, lower level): '+P.floods.alerts.slice(0,6).map(a=>a.name).join('; ')+(n>6?'; and '+(n-6)+' more':'')))}
+  c.appendChild(el('div','src2','Met Office National Severe Weather Warnings (London and South East England); Environment Agency flood warnings for the South East counties. Open Government Licence.'))}
+ const WX_FC={"Manston":["Ramsgate","https://weather.metoffice.gov.uk/forecast/u11h033dz"],"Lydd Airport":["Lydd","https://weather.metoffice.gov.uk/forecast/u109uek7n"],"Kenley":["Kenley","https://weather.metoffice.gov.uk/forecast/gcpgvz4pg"],"Farnborough Airport":["Farnborough","https://weather.metoffice.gov.uk/forecast/gcp7wrjcg"],"Charlwood":["Charlwood","https://weather.metoffice.gov.uk/forecast/gcpg4bkcs"],"Herstmonceux":["Herstmonceux","https://weather.metoffice.gov.uk/forecast/u101x25cv"],"Thorney Island":["Emsworth","https://weather.metoffice.gov.uk/forecast/gcp368kvp"],"Odiham":["Odiham","https://weather.metoffice.gov.uk/forecast/gcp7dd7d2"],"Middle Wallop":["Middle Wallop","https://weather.metoffice.gov.uk/forecast/gcnfuqdjn"],"Lydd (SE coast)":["Lydd","https://weather.metoffice.gov.uk/forecast/u109uek7n"]};
+ function wxOpen(s){let m=document.getElementById('wxmodal');if(!m){m=el('div','wxmodal');m.id='wxmodal';m.hidden=true;m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.addEventListener('click',e=>{if(e.target===m)wxClose()});document.addEventListener('keydown',e=>{if(e.key==='Escape')wxClose()});document.body.appendChild(m)}
+  m.innerHTML='';const b=el('div','wxbox');const hd=el('div','wxhd');hd.appendChild(el('h3',null,s.station+' · '+s.county));const cx=el('button','wxclose','×');cx.setAttribute('aria-label','Close');cx.onclick=wxClose;hd.appendChild(cx);b.appendChild(hd);
+  const ok=v=>v!=null&&v!==''&&v!=='unavailable';const dl=el('dl');const add=(k,v)=>{if(!ok(v))return;dl.appendChild(el('dt',null,k));dl.appendChild(el('dd',null,String(v)))};
+  add('Observed',s.obs_time?fmt(s.obs_time,{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' UK time':null);
+  add('Weather',s.present_wx||s.cond_label);
+  add('Temperature',ok(s.temp_exact)?(+s.temp_exact).toFixed(1)+'°C':(ok(s.temp_c)?s.temp_c+'°C':null));
+  add('Dew point',ok(s.dew_c)?(+s.dew_c).toFixed(1)+'°C':null);add('Humidity',ok(s.humidity)?s.humidity+'%':null);
+  add('Wind',ok(s.wind_mph)?s.wind_mph+' mph'+(s.wind_dir?' from '+s.wind_dir:'')+(ok(s.wind_deg)?' ('+s.wind_deg+'°)':''):null);
+  add('Gusts',ok(s.gust_mph)?s.gust_mph+' mph':null);add('Visibility',wxVis(s.vis_m).replace(/^Vis /,'')||null);
+  add('Cloud',s.clouds);add('Pressure',ok(s.pressure_hpa)?s.pressure_hpa+' hPa'+(s.pressure_tendency?', '+s.pressure_tendency.toLowerCase():''):null);
+  b.appendChild(dl);
+  if(s.raw_metar){b.appendChild(el('div','src2','Raw METAR'));b.appendChild(el('div','wxraw',s.raw_metar))}
+  const tr=(s.trend||[]).filter(x=>x&&x.t);if(tr.length>1){b.appendChild(el('div','src2','Recent readings'));const t=el('table','wxtr');t.innerHTML='<tr><th>Time</th><th>Temp</th><th>Wind</th><th>Gust</th><th>Vis</th></tr>';tr.forEach(x=>{const r=el('tr');[fmt(x.t,{hour:'2-digit',minute:'2-digit'}),ok(x.temp_c)?Math.round(x.temp_c)+'°C':'',ok(x.wind_mph)?x.wind_mph+' mph':'',ok(x.gust_mph)?x.gust_mph+' mph':'',wxVis(x.vis_m).replace(/^Vis /,'')].forEach(v=>r.appendChild(el('td',null,v)));t.appendChild(r)});b.appendChild(t)}
+  const fc=WX_FC[s.station];if(fc){const a=el('a','cambtn');a.href=fc[1];a.target='_blank';a.rel='noopener noreferrer';a.textContent='Full Met Office forecast ('+fc[0]+')';b.appendChild(a)}
+  m.appendChild(b);m.hidden=false;document.body.style.overflow='hidden';cx.focus()}
+ function wxClose(){const m=document.getElementById('wxmodal');if(m){m.hidden=true;document.body.style.overflow=''}}
+
+ // 2b. live county weather readings (headline cards, 4-up desktop / 2 columns on phone)
+ {const sec=el('div','wxsec');const h=el('h3',null,'Live weather readings');h.appendChild(el('span','pn2','  Kent, Surrey, Sussex & Hampshire'));sec.appendChild(h);
+  const wo=P.weather_obs;
+  if(!okS(D,'weather_obs')||!wo||!(wo.stations||[]).length){sec.appendChild(el('p','none','Live weather readings unavailable right now.'))}
+  else{const grid=el('div','wxcards');
+   wo.stations.forEach(s=>{
+    const card=el('div','wxcard');
+    const wxMax=s.geohash?9000000:7200000;const isStale=!!(s.stale||(s.obs_time&&(Date.now()-Date.parse(s.obs_time))>wxMax));
+    if(isStale)card.classList.add('stale');
+    const top=el('div','wxtop');
+    top.appendChild(el('span','wxco',s.county));
+    const obsShort=s.obs_time?(fmt(new Date(),{dateStyle:'short'})===fmt(s.obs_time,{dateStyle:'short'})?fmt(s.obs_time,{hour:'2-digit',minute:'2-digit'}):fmt(s.obs_time,{weekday:'short',hour:'2-digit',minute:'2-digit'})):'';
+    const tEl=el('span','wxtm'+(isStale?' stale':''),s.obs_time?(isStale?'STALE':obsShort):'No data');
+    top.appendChild(tEl);card.appendChild(top);
+    if(s.missing){card.appendChild(el('div','wxmeta','No current reading'));card.appendChild(el('div','wxst',s.station));grid.appendChild(card);return}
+    const hero=el('div','wxhero');
+    hero.appendChild(el('b','wxtemp',s.temp_c!=null?s.temp_c+'°C':'—'));
+    const ico=el('span','wxico');ico.setAttribute('aria-hidden','true');ico.innerHTML=WX_ICONS[s.cond]||WX_ICONS.cloudy;hero.appendChild(ico);
+    card.appendChild(hero);
+    card.appendChild(el('div','wxcond',s.cond_label||''));
+    const wind=s.wind_mph!=null?('Wind '+s.wind_mph+' mph'+(s.wind_dir?' '+s.wind_dir:'')+(s.gust_mph?' · gust '+s.gust_mph:'')):'Wind —';
+    const vis=wxVis(s.vis_m);
+    card.appendChild(el('div','wxmeta',wind));
+    if(vis)card.appendChild(el('div','wxmeta',vis));
+    card.appendChild(el('div','wxst',s.station+(isStale&&obsShort?' · '+obsShort:'')));
+    card.tabIndex=0;card.setAttribute('role','button');card.setAttribute('aria-label',s.station+' weather details');card.onclick=()=>wxOpen(s);card.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();wxOpen(s)}};
+    grid.appendChild(card);
+   });
+   sec.appendChild(grid);
+   {const row=el('div','wx-links');
+    [['Met Office SE forecast','https://weather.metoffice.gov.uk/forecast/regional/se'],['Ventusky wind gusts','https://www.ventusky.com/?p=51.05;0.10;7&l=gust'],['Ventusky snow cover','https://www.ventusky.com/?p=51.05;0.10;7&l=snow'],['Ventusky thunderstorms','https://www.ventusky.com/?p=51.05;0.10;7&l=cape']].forEach(([t,u])=>{const a=el('a','cambtn',t);a.href=u;a.target='_blank';a.rel='noopener noreferrer';row.appendChild(a)});
+    sec.appendChild(row)}
+   sec.appendChild(el('div','src2',wo.source=='metar'?'Met Office readings unavailable, showing official airfield METAR observations (aviationweather.gov) instead. Times in UK time.':'Met Office land observations (Weather DataHub), hourly, plus Lydd and Farnborough Airport METARs (aviationweather.gov). Contains Met Office data © Crown copyright. Times in UK time.'));
+  }
+  root.appendChild(sec)}
+ // 3. Kent ports and Operation Brock
+ {const c=pcard('Kent ports and Operation Brock');const po=P.ports;
+  if(!okS(D,'ports')||!po)c.appendChild(el('p','none','Port and Brock information unavailable right now.'));
+  else{const b=po.brock||{};const r=el('div','row');
+   if(b.status){r.appendChild(el('span','tag '+(b.active?'amb':'ok'),b.active?'CHECK BROCK':'Brock not active'));r.appendChild(el('b',null,'Operation Brock: '+b.status));
+    r.appendChild(el('div','src2','As published on the National Highways Operation Brock page'+(b.checked?', checked '+fmt(b.checked,{hour:'2-digit',minute:'2-digit'})+' UK time':'')+(b.stale?' (could not refresh, showing the last reading)':'')+'.'))}
+   else r.appendChild(el('p','none','National Highways\u2019 Operation Brock page could not be read right now, so only the road data below is shown.'));
+   {const a=el('a','cambtn','National Highways Operation Brock page');a.href='https://nationalhighways.co.uk/travel-updates/operation-brock/';a.target='_blank';a.rel='noopener noreferrer';r.appendChild(a)}
+   c.appendChild(r);
+   {const prows=[];
+    const et=po.eurotunnel||{};const est=et.state||'unavailable';
+    {const cls=est==='closed'?'closure':est==='delays'?'major':est==='normal'?'ap-ok':'ap-na';
+     const tcls=est==='closed'?'red':est==='delays'?'amb':est==='normal'?'ok':'';
+     const tlbl=est==='closed'?'CLOSED':est==='delays'?'DELAYS':est==='normal'?'NORMAL':'UNAVAILABLE';
+     const li=el('li',cls);
+     const a=el('a','tt aprow');a.href=et.url||'https://www.leshuttle.com/uk-en/travel-updates/live-departures';a.target='_blank';a.rel='noopener noreferrer';
+     const left=el('div');
+     left.appendChild(el('span','tag'+(tcls?' '+tcls:''),tlbl));
+     left.appendChild(el('b',null,'Eurotunnel (LeShuttle)'));
+     left.appendChild(document.createTextNode(': '+(et.summary||'Status unavailable')));
+     if(et.stale)left.appendChild(el('div','meta','Could not refresh, showing last reading'));
+     a.appendChild(left);
+     a.appendChild(el('span','aparr','Live departures'));
+     li.appendChild(a);prows.push(li)}
+    const dv=po.dover||{};const dst=dv.state||'link';
+    {const cls=dst==='closed'?'closure':dst==='delays'?'major':dst==='normal'?'ap-ok':'ap-na';
+     const tcls=dst==='closed'?'red':dst==='delays'?'amb':dst==='normal'?'ok':'';
+     const tlbl=dst==='closed'?'CLOSED':dst==='delays'?'DELAYS':dst==='normal'?'NORMAL':'';
+     const li=el('li',cls);
+     const a=el('a','tt aprow');a.href=dv.x_url||'https://x.com/PoD_travelnews';a.target='_blank';a.rel='noopener noreferrer';
+     const left=el('div');
+     if(tlbl)left.appendChild(el('span','tag'+(tcls?' '+tcls:''),tlbl));
+     left.appendChild(el('b',null,'Port of Dover'));
+     left.appendChild(document.createTextNode(': '+(dv.summary||'Status: see @PoD_travelnews')));
+     a.appendChild(left);
+     if(tlbl)a.appendChild(el('span','aparr','@PoD_travelnews'));
+     li.appendChild(a);prows.push(li)}
+    c.appendChild(ulOf(prows))}
+   const inf=po.inferred||{m20:[],signs:[]},rows=[];
+   inf.m20.forEach(x=>rows.push(pli(x.full?'closure':'major',x.full?'FULL CLOSURE':'Restriction','',x.location||'M20',(x.planned?'planned':'unplanned')+(x.lanes&&x.lanes.length?' \u00b7 closed: '+x.lanes.join(', '):''))));
+   inf.signs.forEach(x=>rows.push(pli(x.strong?'major':'minor','Sign','',x.road+(x.direction?' '+x.direction:'')+' \u00b7 '+x.location,x.lines.join(' / '))));
+   if(rows.length){c.appendChild(el('div','src2','From National Highways data: M20 / Dover-bound closures and signs mentioning Brock, Stack, contraflow or Dover'));c.appendChild(ulOf(rows))}
+   else c.appendChild(el('div','src2','National Highways data: no M20 closures and no signs mentioning Brock, Stack or Dover right now.'));
+   if((inf.m20_speed||[]).length)c.appendChild(el('div','src2','M20 speed restrictions: '+inf.m20_speed.map(s=>s.mph+' mph '+s.location).join('; ')));
+   if((po.kent_roads||[]).length){c.appendChild(el('div','src2','Biggest delays on the M20, A20, M2 and A2 (TomTom)'));c.appendChild(ulOf(po.kent_roads.map(i=>{const li=pli('', i.type,'',i.roads.join(', '),[(i.from&&i.to&&i.from!=i.to?i.from+' \u2192 '+i.to:(i.from||i.to)),'delay '+mins(i.delay_s)+' min'].filter(Boolean).join(' \u00b7 '));mapLink(li,i);camLink(li,i);addIcon(li,i);return li})))}
+   const etChk=po.eurotunnel&&po.eurotunnel.checked?(', checked '+fmt(po.eurotunnel.checked,{hour:'2-digit',minute:'2-digit'})+' UK time'):'';
+   const etStl=po.eurotunnel&&po.eurotunnel.stale?' (stale)':'';
+   const l=el('div','row');l.appendChild(el('span','src2','Sources: LeShuttle live departures (Folkestone'+etChk+etStl+'); Port of Dover updates via @PoD_travelnews on X. Direct links: '));l.appendChild(ext(0,'Port of Dover',po.dover.url));l.appendChild(ext(0,'LeShuttle live updates',po.eurotunnel.url));c.appendChild(l)}}
+ // 3b. Airports (Gatwick, Heathrow and Southampton)
+ {const c=pcard('Airports','Gatwick, Heathrow and Southampton');const ap=P.airports;
+  const fallbacks=[{code:'LGW',name:'Gatwick',url:'https://www.gatwickairport.com/flights/',state:'unavailable',summary:'Status unavailable'},{code:'LHR',name:'Heathrow',url:'https://www.heathrow.com/departures',state:'unavailable',summary:'Status unavailable'},{code:'SOU',name:'Southampton',url:'https://www.southamptonairport.com/departures-arrivals/',state:'unavailable',summary:'Status unavailable'}];
+  const items=(okS(D,'airports')&&ap&&Array.isArray(ap.items)&&ap.items.length)?ap.items:fallbacks;
+  const rows=items.map(x=>{
+   const st=x.state||'unavailable';
+   const cls=st==='closed'?'closure':st==='delays'?'major':st==='open'?'ap-ok':'ap-na';
+   const tcls=st==='closed'?'red':st==='delays'?'amb':st==='open'?'ok':'';
+   const tlbl=st==='closed'?'CLOSED':st==='delays'?'DELAYS':st==='open'?'OPEN':'UNAVAILABLE';
+   const li=el('li',cls);
+   const a=el('a','tt aprow');a.href=x.url;a.target='_blank';a.rel='noopener noreferrer';
+   const left=el('div');
+   left.appendChild(el('span','tag'+(tcls?' '+tcls:''),tlbl));
+   left.appendChild(el('b',null,x.name+' ('+x.code+')'));
+   left.appendChild(document.createTextNode(': '+(x.summary||'Status unavailable')));
+   if(x.stale)left.appendChild(el('div','meta','Could not refresh, showing last reading'));
+   a.appendChild(left);
+   a.appendChild(el('span','aparr','Live flights'));
+   li.appendChild(a);
+   return li;
+  });
+  c.appendChild(ulOf(rows));
+  const chk=ap&&ap.checked?(', checked '+fmt(ap.checked,{hour:'2-digit',minute:'2-digit'})+' UK time'):'';
+  const stl=ap&&ap.stale?' (could not refresh, showing the last reading)':'';
+  c.appendChild(el('div','src2','Flightradar24 airport disruption index'+chk+stl+'. Delays flagged at index ≥ 2.0, avg delay ≥ 30 min, or ≥ 5 recent cancellations. Tap an airport for its live flights page.'))}
+ // 4. Dartford Crossing
+ {const c=pcard('Dartford Crossing','QEII Bridge and tunnels','preshift2');const d=P.dartford;
+  if(!okS(D,'dartford')||!d)c.appendChild(el('p','none','Dartford Crossing status unavailable right now.'));
+  else{const rows=[];
+   d.closures.forEach(x=>{const li=pli(x.full?'closure':x.kind=='slip'?'slip':'major',(x.full?'FULL CLOSURE':x.kind=='slip'?'SLIP ROAD CLOSED':'Closure')+(x.from_signs?' (from signs)':''),'',x.road+(x.direction?' '+x.direction:''),[x.location,x.from_signs&&x.sign_text?'sign reads: '+x.sign_text:'',x.lanes.length&&!x.full?'closed: '+x.lanes.join(', '):'',x.start?'from '+setTime(x.start):'',x.end?'until '+setTime(x.end):''].filter(Boolean).join(' \u00b7 '));if(x.planned===false){li.classList.add('unplanned');const t0=li.firstChild;if(t0)t0.insertBefore(unplPill(),t0.firstChild)}if(window.ImpliedSlips){ImpliedSlips.compute([x],d.closures);ImpliedSlips.addLines(li,x)}addIcon(li,x);rows.push(li)});
+   d.incidents.forEach(i=>{const li=pli(i.mag>=3?'major':'',i.type,'',i.roads.join(', '),[(i.from&&i.to&&i.from!=i.to?i.from+' \u2192 '+i.to:(i.from||i.to)),(i.events||[]).join(', '),i.delay_s?'delay '+mins(i.delay_s)+' min':''].filter(Boolean).join(' \u00b7 '));mapLink(li,i);camLink(li,i);addIcon(li,i);rows.push(li)});
+   {const g=new Map();d.signs.filter(s=>s.sig>=2).forEach(s=>{const k=s.road+'|'+s.direction+'|'+s.lines.join('/');if(!g.has(k))g.set(k,{s:s,n:0});g.get(k).n++});g.forEach(v=>{const s=v.s;rows.push(pli(s.sig>=3?'closure':'major','Sign'+(v.n>1?' \u00d7'+v.n:''),'',s.road+(s.direction?' '+s.direction:'')+' \u00b7 '+s.lines.join(' / '),s.location))})}
+   d.speed.forEach(s=>rows.push(pli('minor',s.mph+' mph','',s.road+(s.direction?' '+s.direction:''),s.location+' \u00b7 '+(s.kind=='signals'?'set by roadside signals':'roadworks'))));
+   if(!rows.length){const r=el('div','row');r.appendChild(el('span','tag ok','OK'));r.appendChild(el('b',null,'No restrictions reported'));c.appendChild(r)}
+   else c.appendChild(ulOf(rows));
+   const quiet=d.signs.filter(s=>s.sig<2);if(quiet.length)c.appendChild(el('div','src2','Other signs set nearby: '+quiet.map(s=>s.lines.join(' / ')).filter((v,i,a)=>a.indexOf(v)==i).join('; ')));
+   if((d.partial||[]).length)c.appendChild(el('div','src2','Note: '+d.partial.join(', ')+' data unavailable this update, so this may be incomplete.'));
+   c.appendChild(el('div','src2','From National Highways closures, signs and speed restrictions on the A282 and M25 J1a to J2'+(D.status.tomtom==='off'?'.':', plus TomTom incidents there.')))}}
+ // 5. worst delays now
+ if(D.status.tomtom!=='off'){const c=pcard('Worst delays now','TomTom, longest first');const w=(D.incidents||[]).filter(i=>i.delay_s>0).sort((a,b)=>b.delay_s-a.delay_s).slice(0,5);
+  if(!okS(D,'tomtom'))c.appendChild(el('p','none','TomTom delays unavailable right now.'));
+  else if(!w.length)c.appendChild(el('p','none','No delays reported in scope.'));
+  else c.appendChild(ulOf(w.map(i=>{const li=pli(i.mag>=3?'major':i.mag<=1?'minor':'',mins(i.delay_s)+' min','',i.roads.join(', '),[(i.from&&i.to&&i.from!=i.to?i.from+' \u2192 '+i.to:(i.from||i.to)),i.type,i.length_m?(i.length_m>=1000?(i.length_m/1000).toFixed(1)+' km':i.length_m+' m'):''].filter(Boolean).join(' \u00b7 '));mapLink(li,i);camLink(li,i);addIcon(li,i);return li})))}
+ // 6. events
+ {const c=pcard('Events today','','preshift2');const E=P.events;
+  if(!okS(D,'events')||!E)c.appendChild(el('p','none','Events unavailable right now.'));
+  else{const day=x=>fmt(x,{dateStyle:'short'});const t=day(new Date());const items=E.items||[];const td=items.filter(x=>day(x.start)==t),up=items.filter(x=>day(x.start)!=t&&new Date(x.start)>new Date());
+   const row=x=>pli('minor',x.comp,'blu',x.title,x.venue+' \u00b7 '+x.area+' \u00b7 '+(day(x.start)==t?'kick-off ':'')+setTime(x.start));
+   if(td.length)c.appendChild(ulOf(td.map(row)));else c.appendChild(el('p','none','No fixtures today at the grounds checked.'));
+   if(up.length){const d=el('details');d.appendChild(el('summary',null,'Coming up ('+up.length+')'));d.appendChild(ulOf(up.slice(0,8).map(row)));c.appendChild(d)}
+   c.appendChild(el('div','src2','Fixtures at '+(E.covers||'the grounds checked')+'. Not covered: Wembley, the O2, the Kia Oval, racecourses, Brands Hatch and Goodwood, which have no free feed we may use. Fixtures only, so check for postponements.'));
+   if(E.fetched_at)c.appendChild(el('div','src2','Fixture feed (fixturedownload.com) read '+fmt(E.fetched_at,{hour:'2-digit',minute:'2-digit'})+' UK time, refreshed every 3 hours.'))}}
+}
+
+function ttPlanned(i){return /road ?works/i.test((i.type||'')+' '+(i.events||[]).join(' '))}
+function unplannedFirst(a,isP){return a.map((x,n)=>[x,n]).sort((p,q)=>(isP(p[0])?1:0)-(isP(q[0])?1:0)||p[1]-q[1]).map(p=>p[0])}
+
+let FWC_TIMERS=[];
+function floodRow(w){const li=pli(w.level==1?'closure':'major',w.severity,w.level==1?'red':'amb',w.name,[w.county,w.water].filter(Boolean).join(' \u00b7 '));const a=el('a',null,'Details');a.href=w.link;a.target='_blank';a.rel='noopener noreferrer';li.appendChild(a);return li}
+function floodCarousel(ws){
+ const n=ws.length,box=el('div','fwc');
+ const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ if(reduced)box.classList.add('fade');
+ const view=el('div','fwc-view'),track=el('div','fwc-track');
+ // clone of last before first and clone of first after last, for seamless left-to-right slides
+ const mk=(w,clone)=>{const s=el('div','fwc-slide');const u=el('ul','l');u.appendChild(floodRow(w));s.appendChild(u);if(clone)s.setAttribute('aria-hidden','true');return s};
+ // physical order left to right: clone(item 2), item n ... item 2, item 1, clone(item n); next item sits to the LEFT and slides in moving left to right
+ if(reduced){ws.forEach((w,i)=>{const s=mk(w,false);s.dataset.i=i;track.appendChild(s)});}
+ else{track.appendChild(mk(ws[1 % n],true));
+ for(let i=n-1;i>=0;i--){const s=mk(ws[i],false);s.dataset.i=i;track.appendChild(s)}
+ track.appendChild(mk(ws[n-1],true));}
+ view.appendChild(track);box.appendChild(view);
+ const ctl=el('div','fwc-ctl');
+ const hint=el('span','fwc-pause','');ctl.appendChild(hint);
+ const prev=el('button','fwc-btn','\u2039');prev.type='button';prev.setAttribute('aria-label','Previous flood warning');
+ const cnt=el('span','fwc-cnt','1/'+n);cnt.setAttribute('aria-live','polite');
+ const next=el('button','fwc-btn','\u203a');next.type='button';next.setAttribute('aria-label','Next flood warning');
+ ctl.appendChild(prev);ctl.appendChild(cnt);ctl.appendChild(next);box.appendChild(ctl);
+ let idx=0,pos=n,busy=false,paused=false,hovering=false;
+ const place=(anim)=>{track.classList.toggle('noanim',!anim);if(!reduced)track.style.transform='translate3d('+(-pos*100)+'%,0,0)';
+  if(reduced)track.querySelectorAll('.fwc-slide').forEach((s,i)=>s.classList.toggle('on',i===idx));
+  cnt.textContent=(idx+1)+'/'+n};
+ // step +1 = next item, which slides in from the left (content moves left to right)
+ const go=(dir)=>{
+  if(busy)return;
+  idx=(idx+dir+n)%n;
+  if(reduced){place(false);return}
+  busy=true;pos-=dir;place(true);
+  setTimeout(()=>{
+   if(pos===0){pos=n}else if(pos===n+1){pos=1}
+   place(false);busy=false;
+  },580);
+ };
+ prev.addEventListener('click',()=>{go(-1)});
+ next.addEventListener('click',()=>{go(1)});
+ const setPaused=p=>{paused=p;hint.textContent=p?'Paused \u00b7 tap to resume':'';};
+ view.addEventListener('click',e=>{if(e.target.closest('a'))return;setPaused(!paused)});
+ if(window.matchMedia&&window.matchMedia('(hover: hover) and (pointer: fine)').matches){
+  box.addEventListener('mouseenter',()=>{hovering=true});box.addEventListener('mouseleave',()=>{hovering=false});
+ }
+ place(false);
+ if(!reduced){
+  const t=setInterval(()=>{if(!document.body.contains(box)){clearInterval(t);return}if(!paused&&!hovering&&!document.hidden)go(1)},4000);
+  FWC_TIMERS.push(t);
+ }
+ return box;
+}
+const TICKER_TAIL=[
+ {label:'',severity:'tail',text:'Port of Dover',url:'https://x.com/PoD_travelnews',tail:true},
+ {label:'',severity:'tail',text:'NATS',url:'https://x.com/NATS',tail:true},
+ {label:'',severity:'tail',text:'National Rail disruption',url:'https://www.nationalrail.co.uk/disruptions/',tail:true}
+];
+let TK_CLOCK=null;
+function tkClockText(){try{return new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date())}catch(e){return ''}}
+function tkTickClock(){document.querySelectorAll('.tk-hm').forEach(s=>{s.textContent=tkClockText()})}
+
+// Diversion links: full closures link to the matching published diversion route on /diversions/
+let DIVIDX=null;
+function divDL(d){d=(d||'').toLowerCase();if(d.startsWith('north'))return 'N';if(d.startsWith('south'))return 'S';if(d.startsWith('east'))return 'E';if(d.startsWith('west'))return 'W';if(d.startsWith('anti'))return 'A';if(d.startsWith('clock'))return 'C';return ''}
+function divNorm(s){return (s||'').toLowerCase().replace(/junctions?|jcts?|jct/g,'j').replace(/[^a-z0-9]+/g,' ').trim()}
+function divJ(s){const out=[];const re=/\bJ(?:unction|ct)?\s*(\d+\s*[A-Za-z]?)\b/gi;let m;while((m=re.exec(s||'')))out.push('j'+m[1].replace(/\s+/g,'').toLowerCase());return out}
+function divJN(j){const m=/^j(\d+)/.exec(j||'');return m?+m[1]:null}
+function divKm(a,b,c,d){const R=6371,p1=a*Math.PI/180,p2=c*Math.PI/180,dp=p2-p1,dl=(d-b)*Math.PI/180;const h=Math.sin(dp/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+// NH signs name the M3 eastbound/westbound, the diversion data northbound/southbound: map via the closure's junction order
+function divMapDir(dl,road,f,t){
+ if(!dl||!DIVIDX)return dl;
+ const es=DIVIDX.filter(e=>e.road===road);
+ if(es.some(e=>divDL(e.dir)===dl))return dl;
+ const a=divJN(f),b=divJN(t);
+ if(a==null||b==null||a===b)return dl;
+ const sgn=(dl==='N'||dl==='E'||dl==='C')?1:(dl==='S'||dl==='W'||dl==='A')?-1:0;
+ if(!sgn)return dl;
+ const votes={};
+ es.forEach(e=>{const x=divJN(divNorm(e.from).replace(/ /g,'')),y=divJN(divNorm(e.to).replace(/ /g,'')),d=divDL(e.dir);if(x==null||y==null||x===y||!d)return;votes[d]=(votes[d]||0)+Math.sign(y-x)});
+ const want=Math.sign(b-a)*sgn;
+ let best='',bv=0;
+ Object.keys(votes).forEach(d=>{if(Math.sign(votes[d])===want&&Math.abs(votes[d])>bv){bv=Math.abs(votes[d]);best=d}});
+ return best||dl;
+}
+// authoritative closure (data.json closures_live) for a road, if the feed publishes one
+function divAuthFor(road,D){
+ const L=(D&&Array.isArray(D.closures_live))?D.closures_live:null;
+ if(!L)return undefined;
+ const c=L.find(x=>String(x.road||'').split(/\s*,\s*/).map(s=>s.trim()).includes(road));
+ return c?Object.assign({},c,{auth:true}):null;
+}
+// same rules as the /diversions page live matcher: exact junction pair first, then nearest route on the same road/direction
+let DIV_NEAREST=false;
+function divMatch(x){DIV_NEAREST=false;return divMatch0(x)}
+function divMatchInfo(x){const e=divMatch(x);return e?{e,nearest:DIV_NEAREST}:null}
+function divMatch0(x){
+ if(!DIVIDX)return null;
+ const roads=String(x.road||'').split(/\s*,\s*/).map(s=>s.trim()).filter(Boolean);
+ let fromJ=[],toJ=[];
+ if(x.auth||x.src==='TomTom'){fromJ=divJ(x.from);toJ=divJ(x.to)}
+ else{const jt=divJ(x.location);fromJ=jt.slice(0,1);toJ=jt.slice(-1)}
+ const dl=divMapDir(divDL(x.direction),roads[0],fromJ[0],toJ[toJ.length-1]);
+ const cands=DIVIDX.filter(e=>roads.includes(e.road));
+ const scored=[];
+ cands.forEach(e=>{
+  let sc=0;
+  const ef=divNorm(e.from).replace(/ /g,''),et=divNorm(e.to).replace(/ /g,'');
+  const f=fromJ[0],t=toJ[toJ.length-1];
+  if(f&&t){if(ef===f&&et===t)sc+=10;else if(ef===t&&et===f)sc+=6;else if(ef===f||et===t||ef===t||et===f)sc+=2}
+  else if(f||t){const j=f||t;if(ef===j||et===j)sc+=2}
+  const edl=divDL(e.dir);
+  if(dl){if(edl===dl)sc+=3;else sc-=3}
+  let dist=null;
+  if(x.lat!=null&&x.lon!=null&&e.ends&&e.ends.length){dist=Math.min(...e.ends.map(c=>divKm(x.lat,x.lon,c[1],c[0])));if(dist<3)sc+=3;else if(dist>12)sc-=4}
+  if(e.src==='he2021')sc-=0.5;
+  scored.push({e,sc,dist,edl});
+ });
+ scored.sort((a,b)=>b.sc-a.sc||(a.e.no-b.e.no));
+ const top=scored.length?scored[0].sc:0;
+ const best=scored.filter(s=>s.sc>=6&&s.sc>=top-1);
+ if(best.length)return best[0].e;
+ const f=fromJ[0],t=toJ[toJ.length-1];
+ const fb=[];
+ if(f||t){
+  scored.forEach(s=>{
+   const e=s.e;
+   if(dl&&s.edl&&s.edl!==dl)return;
+   if(/\blink\b/i.test(e.desc||''))return;
+   const ef=divNorm(e.from).replace(/ /g,''),et=divNorm(e.to).replace(/ /g,'');
+   const ends=[ef,et],cj=[f,t].filter(Boolean);
+   let kind=0,span=99;
+   if(cj.some(j=>ends.includes(j)))kind=1;
+   const a=divJN(ef),b=divJN(et),cf=divJN(f),ct=divJN(t);
+   if(a!=null&&b!=null){
+    const lo=Math.min(a,b),hi=Math.max(a,b);span=hi-lo;
+    if(cf!=null&&ct!=null){const clo=Math.min(cf,ct),chi=Math.max(cf,ct);if(lo<=clo&&hi>=chi)kind=Math.max(kind,3);else if(lo<=chi&&hi>=clo)kind=Math.max(kind,2)}
+    else{const c=cf!=null?cf:ct;if(c!=null&&lo<=c&&hi>=c)kind=Math.max(kind,2)}
+   }
+   if(!kind)return;
+   let order=0;
+   if(!dl&&f&&t){if(ef===f||et===t)order=1;if(ef===t||et===f)order=-1;
+    if(!order){const a2=divJN(ef),b2=divJN(et),c1=divJN(f),c2=divJN(t);if(a2!=null&&b2!=null&&c1!=null&&c2!=null&&a2!==b2&&c1!==c2)order=Math.sign(b2-a2)===Math.sign(c2-c1)?1:-1}}
+   fb.push({e,kind,order,span,sc:s.sc,dist:s.dist});
+  });
+  fb.sort((a,b)=>b.kind-a.kind||b.order-a.order||a.span-b.span||b.sc-a.sc||((a.dist==null?99:a.dist)-(b.dist==null?99:b.dist))||(a.e.no-b.e.no));
+ }
+ if(fb.length){DIV_NEAREST=true;return fb[0].e}
+ // No junction numbers (e.g. A249 'Iwade to Queenborough'): fall back to the nearest same-road route within 3 km
+ const near=scored.filter(s=>s.dist!=null&&s.dist<=3&&!(dl&&s.edl&&s.edl!==dl)&&!/\blink\b/i.test(s.e.desc||''));
+ if(near.length){near.sort((a,b)=>a.dist-b.dist||(a.e.no-b.e.no));DIV_NEAREST=true;return near[0].e}
+ return null;
+}
+function divHrefFor(x){
+ const e=divMatch(x);
+ if(e)return '../diversions/#'+encodeURIComponent(e.id);
+ const road=String(x.road||'').split(/\s*,\s*/)[0].trim();
+ return '../diversions/'+(road?'?q='+encodeURIComponent(road):'');
+}
+let DIVCARD_N=0;
+function divLinkForClosure(x,li){
+ const a=el('a','divlnk','Diversion');
+ a.href=divHrefFor(x);
+ a.title='Published diversion route for this closure';
+ a.setAttribute('aria-label','Diversion route for the '+x.road+' closure');
+ const mi=divMatchInfo(x);
+ a.addEventListener('click',ev=>{
+  ev.stopPropagation();
+  if(!mi||!li)return; // no matched route: follow the link to the /diversions search
+  if(ev.button||ev.metaKey||ev.ctrlKey||ev.shiftKey||ev.altKey)return; // open in new tab etc. still works
+  ev.preventDefault();
+  divToggleInline(li,a,li._divInfo||mi);
+ });
+ if(mi&&li){
+  a.setAttribute('aria-expanded','false');
+  li._divInfo=mi;li._divLink=a;li.dataset.divid=mi.e.id;
+  li.dataset.divcard=(li.closest('#planned')?'p':'l')+(DIVCARD_N++);
+ }
+ return a;
+}
+function divAddToCard(li,x){
+ if(!x.full&&x.kind!=='slip')return;
+ let bar=li.querySelector(':scope > .cambar');
+ if(!bar){bar=el('div','cambar');li.classList.add('camh');li.appendChild(bar)}
+ if(!x.full&&x.kind==='slip'&&window.SlipDiversion){
+  const b=el('button','divlnk','Diversion');b.type='button';
+  b.title='Slip road closure diversion (next junction and return)';
+  b.setAttribute('aria-label','Diversion for the '+x.road+' slip road closure');
+  b.setAttribute('aria-expanded','false');
+  li._divLink=b;li.dataset.divcard=(li.closest('#planned')?'p':'l')+(DIVCARD_N++);
+  b.addEventListener('click',ev=>{ev.stopPropagation();divToggleSlip(li,b,x)});
+  bar.appendChild(b);return;
+ }
+ if(x.planned!==true){const au=divAuthFor(String(x.road||'').split(/\s*,\s*/)[0].trim(),window.LIVEDATA);if(au)x=au}
+ bar.appendChild(divLinkForClosure(x,li));
+}
+// ticker red item -> closure-like object
+function divTickerClosure(r,D){
+ const t=r.text||'';
+ const isClosure=(r.source==='NH'&&(r.label==='NH CLOSURE'||r.label==='NH PLANNED'))||r.label==='ROAD CLOSED'||(/\bclosed\b/i.test(t)&&r.severity==='red'&&(r.source==='NH'||r.source==='TomTom'));
+ if(!isClosure)return null;
+ const m=t.match(/^\s*([AM]\d+[A-Z]?(?:\(M\))?)/i);
+ const road=m?m[1].toUpperCase():'';
+ if(!road)return null;
+ const au=divAuthFor(road,D);
+ if(au!==undefined)return au;
+ const lanes=((D&&D.lanes)||[]).filter(x=>x.full&&String(x.road||'').split(/\s*,\s*/).map(s=>s.trim()).includes(road));
+ const cm=String(r.url||'').match(/center=(-?\d+\.\d+),(-?\d+\.\d+)/);
+ let pick=lanes[0]||null;
+ if(lanes.length>1&&cm){let bd=1e9;lanes.forEach(x=>{if(x.lat==null)return;const d=divKm(+cm[1],+cm[2],x.lat,x.lon);if(d<bd){bd=d;pick=x}})}
+ if(pick)return pick;
+ return {src:'NH',road,direction:'',location:t,lat:cm?+cm[1]:null,lon:cm?+cm[2]:null};
+}
+function divHrefForTicker(r,D){
+ const x=divTickerClosure(r,D);
+ if(!x)return null;
+ return divHrefFor(x);
+}
+function tkHeadline(it){
+ const t=it.text||'';
+ if((it.source==='NH'&&(it.label==='NH CLOSURE'||it.label==='NH PLANNED'))||it.label==='ROAD CLOSED'){const m=t.match(/^\s*([A-Z]\d+[A-Z]?(?:\(M\))?)/);return (m?m[1]+' ':'ROAD ')+'CLOSED'}
+ const lab=(it.label||it.source||'TRAVEL').toUpperCase();
+ if(it.source==='EUROTUNNEL')return 'EUROTUNNEL ALERT';
+ if(it.source==='MET')return 'RED WEATHER WARNING';
+ if(it.source==='AIRPORT')return lab+' DISRUPTION';
+ return lab+' ALERT';
+}
+function renderTicker(D,X){
+ const host=$('ticker');if(!host)return;host.textContent='';
+ const base=(D.ticker&&Array.isArray(D.ticker.items))?D.ticker.items:[];
+ const xitems=(X&&Array.isArray(X.items))?X.items:[];
+ const nonBbc=base.filter(it=>it.source!=='BBC');
+ const bbc=base.filter(it=>it.source==='BBC');
+ const raw=nonBbc.concat(xitems,bbc);
+ const nowMs=Date.now();
+ const live=raw.filter(it=>!it.expires||isNaN(Date.parse(it.expires))||Date.parse(it.expires)>=nowMs);
+ const calm=!live.length;
+ const seq=(calm?[{label:'',severity:'calm',text:'NO SIGNIFICANT INCIDENTS TO REPORT',calm:true}]:live).concat(TICKER_TAIL);
+ const card=el('div','tk-card');card.setAttribute('role','region');card.setAttribute('aria-label','South East travel news ticker');
+ // Red headline strip: only when a red-severity item (e.g. unplanned full closure) is live
+ const reds=live.filter(it=>it.severity==='red');const red=reds[0];
+ if(window.TK_HROT){clearTimeout(window.TK_HROT);window.TK_HROT=null}
+ if(red){
+  const hd=el('div','tk-head');
+  const hb=el('a','tk-hred');hb.target='_blank';hb.rel='noopener noreferrer';
+  const hl=el('span','tk-hl');hb.appendChild(el('span','tk-hsq'));hb.appendChild(hl);
+  const cnt=reds.length>1?el('span','tk-hcnt'):null;if(cnt)hb.appendChild(cnt);hd.appendChild(hb);
+  const dv=el('a','tk-hdiv','Diversion route ›');dv.hidden=true;dv.title='Published diversion route';
+  dv.addEventListener('click',ev=>{
+   if(ev.button||ev.metaKey||ev.ctrlKey||ev.shiftKey||ev.altKey)return;
+   let id=null;try{const h=new URL(dv.href,location.href);const m=/\/diversions\/$/.test(h.pathname)&&h.hash?decodeURIComponent(h.hash.slice(1)):null;id=m}catch(e){}
+   if(!id)return;
+   const li=divFindCard(id);
+   if(!li)return; // no matching card on the page: go to /diversions/#id as before
+   ev.preventDefault();
+   divJumpToCard(li);
+  });
+  const hx=el('a','tk-hdet');hx.target='_blank';hx.rel='noopener noreferrer';hd.appendChild(hx);card.appendChild(dv);card.appendChild(hd);
+  const rm=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let idx=0;
+  const show=i=>{const r=reds[i];hb.href=hx.href=r.url||'#';hl.textContent=tkHeadline(r);if(cnt)cnt.textContent=(i+1)+'/'+reds.length;
+   try{const dh=divHrefForTicker(r,D);if(dh){dv.href=dh;dv.hidden=false;dv.setAttribute('aria-label','Diversion route: '+tkHeadline(r))}else{dv.hidden=true}}catch(e){dv.hidden=true}
+   hx.textContent='';const tx=el('span','tk-hdtxt');const mv=el('span','tk-hmove');mv.appendChild(el('span','tk-hseg',r.text||''));tx.appendChild(mv);hx.appendChild(tx);
+   if(r.time){const t=fmt(r.time,{hour:'2-digit',minute:'2-digit'});if(t)hx.appendChild(el('span','tk-time',t))}
+   if(window.__tkAlign)window.__tkAlign();
+   requestAnimationFrame(()=>requestAnimationFrame(()=>{let dwell=7000;const seg=mv.firstChild;
+    if(seg&&seg.offsetWidth>tx.clientWidth+2){if(rm){tx.classList.add('wrapall')}else{const c=seg.cloneNode(true);c.setAttribute('aria-hidden','true');mv.appendChild(c);tx.classList.add('scroll');const w=seg.offsetWidth+48;const ph=window.matchMedia('(max-width:699px)').matches;const dur=Math.max(6,w/(ph?40:60));mv.style.animationDuration=dur+'s';dwell=Math.max(7000,1500+dur*1000)}}
+    if(reds.length>1)window.TK_HROT=setTimeout(()=>{if(hd.matches(':hover')){window.TK_HROT=setTimeout(()=>show(idx),2000);return}idx=(idx+1)%reds.length;hd.classList.add('tk-hfade');setTimeout(()=>{show(idx);hd.classList.remove('tk-hfade')},rm?0:250)},dwell)}))};
+  show(0);
+ }
+ const wrap=el('div','tk-wrap');
+ const clock=el('button','tk-clock');clock.type='button';clock.title='Tap to pause or resume ticker';clock.setAttribute('aria-label','Pause or resume travel ticker');
+ clock.appendChild(el('span','tk-hm',tkClockText()));
+ wrap.appendChild(clock);
+ wrap.appendChild(el('div','tk-label','TRAVEL NEWS'));
+ const view=el('div','tk-view');
+ const track=el('div','tk-track');
+ const appendSeq=(g,dup)=>{
+  seq.forEach(it=>{
+   const a=it.calm?el('span','tk-item calm'):el('a',it.tail?'tk-item tail':'tk-item');if(!it.calm){a.href=it.url||'#';a.target='_blank';a.rel='noopener noreferrer'}
+   if(dup)a.tabIndex=-1;
+   if(it.severity==='red')a.appendChild(el('span','tk-sq'));
+   if(it.label&&!it.tail)a.appendChild(el('span','tk-tag',it.label));
+   a.appendChild(el('span','tk-txt',it.text||''));
+   if(it.time&&!it.tail){const t=fmt(it.time,{hour:'2-digit',minute:'2-digit'});if(t)a.appendChild(el('span','tk-time',t))}
+   g.appendChild(a);
+   const sep=el('span','tk-sep','|');sep.setAttribute('aria-hidden','true');g.appendChild(sep);
+  });
+ };
+ const g1=el('div','tk-grp');appendSeq(g1,false);
+ const g2=el('div','tk-grp dup');g2.setAttribute('aria-hidden','true');
+ track.appendChild(g1);track.appendChild(g2);
+ view.appendChild(track);wrap.appendChild(view);
+ const ICO_PAUSE='<svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><rect x="3" y="2.5" width="3.5" height="11" rx="1"/><rect x="9.5" y="2.5" width="3.5" height="11" rx="1"/></svg>';
+ const ICO_PLAY='<svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11l9.5-5.5z"/></svg>';
+ const btn=el('button','tk-btn');btn.type='button';btn.innerHTML=ICO_PAUSE;btn.setAttribute('aria-label','Pause travel ticker');btn.title='Pause ticker';
+ const applyPlayState=(paused)=>{
+  const st=paused?'paused':'running';
+  track.style.webkitAnimationPlayState=st;
+  track.style.animationPlayState=st;
+ };
+ const toggle=()=>{
+  const p=wrap.classList.toggle('paused');
+  btn.innerHTML=p?ICO_PLAY:ICO_PAUSE;
+  btn.setAttribute('aria-label',p?'Resume travel ticker':'Pause travel ticker');
+  btn.title=p?'Resume ticker':'Pause ticker';
+  applyPlayState(p);
+ };
+ clock.addEventListener('click',toggle);
+ btn.addEventListener('click',toggle);
+ wrap.appendChild(btn);
+ card.appendChild(wrap);
+ host.appendChild(card);
+ {const hb=card.querySelector('.tk-hred');if(hb){const al=()=>{const w=wrap.querySelector('.tk-label').getBoundingClientRect().right-hb.getBoundingClientRect().left;if(w>0){hb.style.width=w+'px';hb.style.maxWidth='none';hb.style.boxSizing='border-box';const sp=hb.querySelector('.tk-hl');if(sp){sp.style.fontSize='';let f=parseFloat(getComputedStyle(hb).fontSize);while(sp.scrollWidth>sp.clientWidth+1&&f>11){f-=1;sp.style.fontSize=f+'px'}}}};al();if(window.__tkAlign)window.removeEventListener('resize',window.__tkAlign);window.__tkAlign=al;window.addEventListener('resize',al);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(al)}}
+ if(!TK_CLOCK)TK_CLOCK=setInterval(tkTickClock,15000);
+ const startScroll=()=>{
+  let safety=0;
+  while(g1.offsetWidth>0&&view.clientWidth>0&&g1.offsetWidth<view.clientWidth+60&&safety<6){appendSeq(g1,true);safety++}
+  g2.innerHTML=g1.innerHTML;
+  g2.querySelectorAll('a').forEach(a=>{a.tabIndex=-1});
+  const w=Math.ceil(g1.getBoundingClientRect().width);
+  if(w<=0)return;
+  const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const phone=window.matchMedia("(max-width:699px)").matches;const pxPerSec=phone?(reduced?36:52):(reduced?52:85);
+  const dur=Math.max(8,+(w/pxPerSec).toFixed(2));
+  track.style.setProperty('--tk-shift',(-w)+'px');
+  track.style.webkitAnimation='none';track.style.animation='none';
+  void track.offsetWidth;
+  const anim='tkscroll '+dur+'s linear infinite';
+  track.style.webkitAnimation=anim;track.style.animation=anim;
+  applyPlayState(wrap.classList.contains('paused'));
+ };
+ requestAnimationFrame(()=>requestAnimationFrame(startScroll));
+ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(startScroll).catch(()=>{});
+ let rT=0;
+ window.addEventListener('resize',()=>{clearTimeout(rT);rT=setTimeout(startScroll,200)});
+}
+// ---------- Inline diversion panel (SS-39): show the published diversion inside the closure card
+let DIVDATA_P=null,LEAFLET_P=null;
+function divLoadData(){
+ if(!DIVDATA_P)DIVDATA_P=fetch('../diversions/data/diversions.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).catch(e=>{DIVDATA_P=null;throw e});
+ return DIVDATA_P;
+}
+function divLoadLeaflet(){
+ if(window.L)return Promise.resolve();
+ if(LEAFLET_P)return LEAFLET_P;
+ LEAFLET_P=new Promise((res,rej)=>{
+  const css=document.createElement('link');css.rel='stylesheet';css.href='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';css.crossOrigin='';document.head.appendChild(css);
+  const js=document.createElement('script');js.src='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';js.crossOrigin='';
+  js.onload=()=>window.L?res():rej(new Error('Leaflet missing'));js.onerror=()=>{LEAFLET_P=null;rej(new Error('Leaflet failed'))};
+  document.head.appendChild(js);
+ });
+ return LEAFLET_P;
+}
+// same symbol artwork as /diversions
+function divSymSVG(sym){
+ const s=(sym||'').toLowerCase();
+ let shape='';
+ const solid=s.includes('solid'), fill=solid?'#000':'#ffc000', sw=solid?0:7;
+ if(s.startsWith('triangle')) shape='<polygon points="50,17 86,80 14,80" fill="'+fill+'" stroke="#000" stroke-width="'+sw+'" stroke-linejoin="round"/>';
+ else if(s.startsWith('square')) shape='<rect x="21" y="21" width="58" height="58" fill="'+fill+'" stroke="#000" stroke-width="'+sw+'"/>';
+ else if(s.startsWith('diamond')) shape='<polygon points="50,11 89,50 50,89 11,50" fill="'+fill+'" stroke="#000" stroke-width="'+sw+'" stroke-linejoin="round"/>';
+ else if(s.startsWith('circle')) shape='<circle cx="50" cy="50" r="33" fill="'+fill+'" stroke="#000" stroke-width="'+(solid?0:9)+'"/>';
+ else shape='<text x="50" y="62" text-anchor="middle" font-size="40" font-weight="700" fill="#000">?</text>';
+ return '<svg class="idv-sym" viewBox="0 0 100 100" role="img" aria-label="Diversion symbol: '+(sym||'not given').replace(/"/g,'')+'"><rect x="2" y="2" width="96" height="96" rx="6" fill="#ffc000" stroke="#000" stroke-width="3"/>'+shape+'</svg>';
+}
+function divRoadLabel(r){if(r.u)return 'unnamed link';if(r.r)return r.r+(r.n?' ('+r.n+')':'');return r.n||''}
+function divJoinList(a){if(a.length<=1)return a.join('');return a.slice(0,-1).join(', ')+' and '+a[a.length-1]}
+function divRouteSentence(e){
+ const rs=e.roads||[];
+ if(!rs.length) return null;
+ let mid=rs.map(divRoadLabel);
+ if(mid.length&&rs[0].r===e.road) mid=mid.slice(1);
+ if(mid.length>1&&rs[rs.length-1].r===e.road) mid=mid.slice(0,-1);
+ if(!mid.length) return 'Follow the diversion route shown on the map.';
+ return 'Leave the '+e.road+(e.dir?' '+e.dir.toLowerCase():'')+(e.fromN?' at '+e.fromN:'')+', follow '+divJoinList(mid)+', then rejoin the '+e.road+(e.toN?' at '+e.toN:'')+'.';
+}
+function divLimitText(l){const t={height:'Height limit',width:'Width limit',weight:'Weight limit',length:'Length limit'}[l.t]||l.t;return t+' '+(Math.round(l.v*100)/100)+(l.u==='t'?' t':' '+(l.u||''))}
+function divHeadText(e){return (e.fromN||e.toN)?e.road+' '+String(e.dir||'').toLowerCase()+', '+(e.fromN||'?')+' to '+(e.toN||'?'):e.road+' '+String(e.dir||'').toLowerCase()+(e.desc?': '+e.desc:'')}
+let DIVOPEN=null; // {card,id} of the open panel, restored if the page re-renders
+function divCloseInline(li,focus){
+ const p=li.querySelector(':scope > .idv');if(p){if(p._map){try{p._map.remove()}catch(e){}}p.remove()}
+ const a=li._divLink;if(a){a.setAttribute('aria-expanded','false');a.classList.remove('on');if(focus)a.focus({preventScroll:true})}
+ li.classList.remove('idvopen');
+ if(DIVOPEN&&DIVOPEN.card===li.dataset.divcard)DIVOPEN=null;
+}
+function divToggleSlip(li,a,x){
+ if(li.querySelector(':scope > .idv')){divCloseInline(li,false);return}
+ document.querySelectorAll('li.idvopen').forEach(o=>divCloseInline(o,false));
+ const sd=window.SlipDiversion&&window.SlipDiversion.forClosure(x,DIVIDX);
+ if(!sd)return;
+ const p=el('div','idv');p.setAttribute('role','region');p.setAttribute('aria-label','Diversion for this slip road closure');
+ p.appendChild(el('div','idv-h',sd.headline));
+ p.appendChild(el('div','idv-route',sd.detail));
+ p.appendChild(el('div','idv-near',sd.note));
+ li.appendChild(p);li.classList.add('idvopen');
+ a.setAttribute('aria-expanded','true');a.classList.add('on');
+ DIVOPEN={card:li.dataset.divcard,id:'slip'};
+ divAddClose(p,li);
+}
+function divToggleInline(li,a,mi){
+ if(li.querySelector(':scope > .idv')){divCloseInline(li,false);return}
+ document.querySelectorAll('li.idvopen').forEach(o=>divCloseInline(o,false));
+ divOpenInline(li,a,mi);
+}
+function divOpenInline(li,a,mi){
+ const e0=mi.e;
+ const p=el('div','idv');p.setAttribute('role','region');p.setAttribute('aria-label','Diversion route for this closure');
+ p.appendChild(el('div','idv-load','Loading diversion route…'));
+ li.appendChild(p);li.classList.add('idvopen');
+ a.setAttribute('aria-expanded','true');a.classList.add('on');
+ DIVOPEN={card:li.dataset.divcard,id:e0.id};
+ const full=()=>{const f=el('a','idv-btn idv-full','Open full page ↗');f.href='../diversions/#'+encodeURIComponent(e0.id);return f};
+ divLoadData().then(D=>{
+  if(!p.isConnected)return;
+  const e=(D.entries||[]).find(x=>x.id===e0.id);
+  p.textContent='';
+  if(!e){p.appendChild(el('p','idv-near','This diversion route could not be found in the published data.'));const r=el('div','idv-acts');r.appendChild(full());p.appendChild(r);divAddClose(p,li);return}
+  if(mi.nearest)p.appendChild(el('div','idv-near','Nearest published route: no published route matches this closure exactly. Check it covers the closed stretch.'));
+  const top=el('div','idv-top');
+  const sw=el('span','idv-symw');sw.innerHTML=divSymSVG(e.sym);top.appendChild(sw);
+  const hb=el('div','idv-hb');
+  const h=el('div','idv-h','Diversion for '+divHeadText(e));
+  if(e.no>1)h.appendChild(el('span','idv-tag','route '+e.no));
+  if(e.src==='he2021')h.appendChild(el('span','idv-tag old','older 2021 dataset'));
+  hb.appendChild(h);
+  if(e.sym)hb.appendChild(el('div','idv-symt','Symbol: '+e.sym.toLowerCase()));
+  top.appendChild(hb);p.appendChild(top);
+  p.appendChild(el('div','idv-route',divRouteSentence(e)||'No road names matched for this route; see the map.'));
+  const m=[];
+  if(e.mi!=null)m.push(e.mi+' miles'+(e.src==='he2021'?' (measured along route)':''));
+  if(e.min!=null)m.push('about '+e.min+' min');
+  if(e.cls)m.push('class '+e.cls);
+  if(m.length)p.appendChild(el('div','idv-meta',m.join(' · ')));
+  if(e.lims&&e.lims.length)p.appendChild(el('div','idv-meta idv-lim',e.lims.map(divLimitText).join(' · ')));
+  const md=el('div','idv-map');md.setAttribute('aria-label','Map of the diversion route');p.appendChild(md);
+  const lg=el('div','idv-legend');lg.innerHTML='<span><i style="background:#e00000"></i>Closed stretch</span><span><i style="background:#1f5fbf"></i>Diversion route</span>';p.appendChild(lg);
+  const meta=D.meta||{};
+  const note=el('div','idv-note');
+  note.appendChild(el('b',null,'Diversion data last updated: '+(meta.source_modified_label||meta.source_modified||'unknown')+' (National Highways publication)'));
+  note.appendChild(el('span',null,'Published NH diversion routes (snapshot). Check against the current diversion plan before quoting on a live incident.'));
+  p.appendChild(note);
+  const acts=el('div','idv-acts');acts.appendChild(full());p.appendChild(acts);
+  divAddClose(p,li);
+  divDrawMap(p,md,e);
+ }).catch(err=>{
+  if(!p.isConnected)return;
+  p.textContent='';
+  p.appendChild(el('p','idv-near','The diversion route could not be loaded right now.'));
+  const acts=el('div','idv-acts');acts.appendChild(full());p.appendChild(acts);divAddClose(p,li);
+ });
+}
+function divAddClose(p,li){
+ const acts=p.querySelector('.idv-acts')||p.appendChild(el('div','idv-acts'));
+ const c=el('button','idv-btn idv-close','Close diversion');c.type='button';
+ c.addEventListener('click',ev=>{ev.stopPropagation();divCloseInline(li,true)});
+ acts.appendChild(c);
+}
+function divDrawMap(p,md,e){
+ divLoadLeaflet().then(()=>{
+  if(!p.isConnected)return;
+  const map=L.map(md,{scrollWheelZoom:false});p._map=map;
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);
+  const all=[];
+  (e.line||[]).forEach(q=>{const ll=q.map(c=>[c[1],c[0]]);all.push(...ll);L.polyline(ll,{color:'#1f5fbf',weight:5,opacity:.9}).addTo(map)});
+  const closed=e.closed||[];
+  if(closed.length){closed.forEach(q=>{const ll=q.map(c=>[c[1],c[0]]);all.push(...ll);L.polyline(ll,{color:'#e00000',weight:7,opacity:.9}).addTo(map)})}
+  else if(e.ends){e.ends.forEach(c=>{all.push([c[1],c[0]]);L.marker([c[1],c[0]],{icon:L.divIcon({className:'idv-endmk'})}).addTo(map)})}
+  (e.pts||[]).forEach(q=>{const t={height:'Height',width:'Width',weight:'Weight',length:'Length'}[q.t]||q.t;L.marker([q.c[1],q.c[0]],{icon:L.divIcon({className:'',html:'<div style="background:#ffc000;border:2px solid #000;border-radius:4px;font:700 11px sans-serif;color:#000;padding:0 3px;white-space:nowrap">'+t[0]+' '+q.v+(q.u==='t'?'t':'m')+'</div>',iconSize:null})}).addTo(map)});
+  if(all.length)map.fitBounds(L.latLngBounds(all).pad(0.08));else map.setView([51.2,-0.5],9);
+  setTimeout(()=>{if(p.isConnected)map.invalidateSize()},80);
+ }).catch(()=>{md.classList.add('idv-nomap');md.textContent='Map could not load. Use "Open full page" to see the route map.'});
+}
+function divFindCard(id){
+ const all=[...document.querySelectorAll('li[data-divid]')].filter(li=>li.dataset.divid===id);
+ if(!all.length)return null;
+ return all.find(li=>li.closest('#lanes'))||all[0];
+}
+function divJumpToCard(li){
+ const d=li.closest('details');if(d&&!d.open)d.open=true;
+ if(!li.querySelector(':scope > .idv')&&li._divInfo){document.querySelectorAll('li.idvopen').forEach(o=>divCloseInline(o,false));divOpenInline(li,li._divLink,li._divInfo)}
+ const rm=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ li.scrollIntoView({behavior:rm?'auto':'smooth',block:'start'});
+ try{li._divLink.focus({preventScroll:true})}catch(e){}
+}
+function divRestoreOpen(){
+ if(!DIVOPEN)return;
+ const li=[...document.querySelectorAll('li[data-divcard]')].find(x=>x.dataset.divcard===DIVOPEN.card&&x.dataset.divid===DIVOPEN.id);
+ if(!li||!li._divInfo){DIVOPEN=null;return}
+ if(!li.querySelector(':scope > .idv'))divOpenInline(li,li._divLink,li._divInfo);
+}
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'){const li=document.querySelector('li.idvopen');if(li)divCloseInline(li,true)}});
+
+function render(D,X){
+ window.LIVEDATA=D;
+ DIVCARD_N=0;
+ FWC_TIMERS.forEach(clearInterval);FWC_TIMERS=[];
+ renderTicker(D,X);
+ INFO_D=D;
+ $('upd').textContent='Data last changed '+fmt(D.updated_at,{weekday:'short',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})+' (UK time). Checked about every 5 minutes.';
+ const C=D.counts,t=$('tiles');[['Signs set',C.signs,'sec-signs']].concat(D.status.tomtom==='off'?[]:[['TomTom incidents',C.incidents,'sec-inc']],[['Journey-time signs',C.journey_signs,'sec-signs'],['Lane closures',C.lanes==null?(D.lanes||[]).length:C.lanes,'sec-lanes']]).forEach(([l,v,id])=>{const x=el('a','tile');x.href='#'+id;x.onclick=e=>{const g=document.getElementById(id);if(g){e.preventDefault();g.scrollIntoView({behavior:'smooth',block:'start'});history.replaceState(null,'','#'+id)}};x.appendChild(el('div','v',v));x.appendChild(el('div','l',l));t.appendChild(x)});(()=>{const x=el('a','tile');x.id='tile-national';x.href='national/';x.title='National full road closures';x.appendChild(el('div','v',NATN==null?'\u2013':String(NATN)));x.appendChild(el('div','l','National closures'));t.appendChild(x);if(NATDATA)natSplit(x,NATDATA)})();
+ try{renderPre(D)}catch(e){$('preshift').appendChild(el('p','none','Pre-shift snapshot could not be shown ('+e+').'))}
+ if(window.ImpliedSlips)ImpliedSlips.compute(D.lanes||[],D.lanes||[]);
+ const L=$('lanes'),LN=unplannedFirst(D.lanes||[],x=>x.src=='NH'?!!x.planned:ttPlanned(x));if(!LN.length)L.appendChild(el('p','none',(D.status.closures||'ok')=='ok'?'No lane or road closures reported in scope.':'National Highways closures unavailable right now.'));
+ else{const u=el('ul','l');LN.forEach(x=>{const isSlip=!x.full&&x.kind=='slip';const isUnpl=x.src=='NH'&&x.planned===false;const li=el('li',(x.full?'closure':isSlip?'slip':x.planned?'minor':'major')+(isUnpl?' unplanned':''));const top=el('div');
+  if(isUnpl)top.appendChild(unplPill());
+  top.appendChild(el('span','tag',(x.full?'FULL CLOSURE':x.kind=='shoulder'?'Hard shoulder closed':isSlip?'SLIP ROAD CLOSED':'Lane closed')+(x.from_signs?' (from signs)':'')));
+  top.appendChild(el('b',null,x.road+(x.direction?' '+x.direction:'')));top.appendChild(el('span','src2',' \u00b7 '+(x.src=='NH'?'National Highways, '+(x.planned?'planned':'unplanned'):'TomTom')));li.appendChild(top);
+  let where=x.location||'';if(x.src=='TomTom')where=(x.from&&x.to&&x.from!=x.to?x.from+' \u2192 '+x.to:(x.from||x.to||''));
+  const m=[where,x.from_signs&&x.sign_text?'sign reads: '+x.sign_text:'',(x.lanes&&x.lanes.length&&!x.full)?'closed: '+x.lanes.join(', '):'',x.src=='TomTom'&&x.events?x.events.join(', '):'',x.delay_s?'delay '+Math.max(1,Math.round(x.delay_s/60))+' min':'',x.start?'from '+setTime(x.start):'',x.end?'until '+setTime(x.end):''].filter(Boolean).join(' \u00b7 ');
+  if(m)li.appendChild(el('div','meta',m));if(window.ImpliedSlips)ImpliedSlips.addLines(li,x);mapLink(li,x);camLink(li,x);addIcon(li,x);infoBtn(li,x,'lane');addCamThumb(li,x);divAddToCard(li,x);u.appendChild(li)});L.appendChild(u)}
+ const inc=$('inc');const TTOFF=D.status.tomtom==='off';if(TTOFF){$('sec-inc').hidden=true;inc.hidden=true}if(!D.incidents.length)inc.appendChild(el('p','none',D.status.tomtom=='ok'?'No incidents reported in scope.':'TomTom incidents unavailable right now.'));
+ else{const u=el('ul','l'),u2=el('ul','l');unplannedFirst(D.incidents,ttPlanned).forEach((i,n)=>{const li=el('li',i.mag>=4||i.type=='Road closed'?'closure':i.mag>=3?'major':i.mag<=1?'minor':'');const top=el('div');top.appendChild(el('span','tag',i.type));top.appendChild(el('b',null,i.roads.join(', ')));li.appendChild(top);
+  const w=(i.from&&i.to&&i.from!=i.to?i.from+' \u2192 '+i.to:(i.from||i.to));const m=[w,i.events.join(', '),i.delay_s?'delay '+Math.max(1,Math.round(i.delay_s/60))+' min':'',i.length_m?(i.length_m>=1000?(i.length_m/1000).toFixed(1)+' km':i.length_m+' m'):''].filter(Boolean).join(' \u00b7 ');li.appendChild(el('div','meta',m));mapLink(li,i);camLink(li,i);addIcon(li,i);infoBtn(li,i,'tomtom');addCamThumb(li,i);(n<25?u:u2).appendChild(li)});inc.appendChild(u);if(u2.children.length){const d=el('details');d.appendChild(el('summary',null,'Show '+u2.children.length+' more (mostly minor roadworks)'));d.appendChild(u2);inc.appendChild(d)}}
+ const S=$('signs');const msg=D.signs.filter(s=>!s.journey),jt=D.signs.filter(s=>s.journey);
+ if(!msg.length)S.appendChild(el('p','none','No message signs set.'));
+ const byRoad={};groups(msg).forEach(g=>(byRoad[g.road]=byRoad[g.road]||[]).push(g));
+ Object.keys(byRoad).sort(cmp).forEach(r=>{const gs=byRoad[r].sort((a,b)=>b.sig-a.sig||b.list.length-a.list.length);S.appendChild(el('h3',null,r+' \u00b7 '+gs.reduce((n,g)=>n+g.list.length,0)+' signs'));gs.forEach(g=>S.appendChild(card(g,false)))});
+ if(jt.length){const d=el('details');d.appendChild(el('summary',null,'Journey-time signs ('+jt.length+')'));groups(jt).sort((a,b)=>cmp(a.road,b.road)).forEach(g=>d.appendChild(card(g,true)));S.appendChild(d)}
+ const P=$('speed');if(!P){}else if(!D.speed.length)P.appendChild(el('p','none',D.status.speed=='ok'?'No active speed restrictions in scope.':'Speed restrictions unavailable right now.'));
+ else{const u=el('ul','l');D.speed.forEach(s=>{const li=el('li','sp');li.appendChild(el('span','mph',s.mph));const x=el('div');x.appendChild(el('b',null,s.location||s.road));
+  x.appendChild(el('div','meta',[s.kind=='signals'?'set by roadside signals':'roadworks',s.mandatory?'mandatory':'advisory',s.comment,s.ends?'until '+fmt(s.ends,{day:'2-digit',month:'short',year:'numeric'}):''].filter(Boolean).join(' \u00b7 ')));li.appendChild(x);u.appendChild(li)});P.appendChild(u)}
+ try{extIconPass(document.body)}catch(e){}
+ try{divRestoreOpen()}catch(e){}
+}
+Promise.all([fetch('data.json?'+Date.now()).then(r=>r.json()),fetch('../cameras.json').then(r=>r.ok?r.json():null).catch(()=>null),fetch('../data.json?'+Date.now()).then(r=>r.ok?r.json():null).catch(()=>null),fetch('../diversions/data/index.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null),fetch('../cam_steps.json').then(r=>r.ok?r.json():null).catch(()=>null)]).then(([P,K,D,DV,CS_])=>{CAMSTEPS=CS_;DIVIDX=Array.isArray(DV)?DV:null;window.LIVEDATA=D;if(K&&K.cameras){CAMS=K.cameras;CAMDEAD=new Set(Array.isArray(D&&D.cameras_dead)?D.cameras_dead:(K.dead_fallback||[]))}pSetupFilters(P);renderPlanned(P)}).catch(e=>{$('upd').textContent='Could not load planned closure data ('+e+')'});
+let NATDATA=null;
+function natSplit(tile,N){if(!tile||!N||!N.counts)return;const all=N.closures||[];const slip=N.counts.slip!=null?N.counts.slip:all.filter(c=>c.kind==='slip').length;const full=N.counts.full!=null?N.counts.full:all.filter(c=>c.kind!=='slip').length;let sp=tile.querySelector('.split');if(slip>0){if(!sp){sp=el('div','split');tile.appendChild(sp)}sp.textContent=full+' full · '+slip+' slip'}else if(sp)sp.remove()}
+let NATN=null;fetch('../national/data.json?'+Date.now()).then(r=>r.ok?r.json():null).then(N=>{if(!N||!N.counts||N.counts.closures==null)return;NATN=N.counts.closures;const v=document.querySelector('#tile-national .v');if(v)v.textContent=String(NATN);NATDATA=N;natSplit(document.getElementById('tile-national'),N)}).catch(()=>{});
+// Andrew 26 Dec 2026: step-through camera view. From a card's camera icon, step up to 4 cameras upstream and downstream
+// along the same carriageway (chains precomputed from OSM road geometry in cam_steps.json), with a road strip.
+let CAMSTEPS=null;
+const CAMSTEP_MAX=4;
+const CAM_IMG='https://public.highwaystrafficcameras.co.uk/cctvpublicaccess/images/';
+const CAM_PAGE='https://public.highwaystrafficcameras.co.uk/cctvpublicaccess/html/';
+function csCamById(id){return CAMS?CAMS.find(c=>c[0]===id):null}
+function csKnownDir(d){d=(d||'').toLowerCase();return /(north|south|east|west)bound|clockwise/.test(d)}
+function csAnchor(o){
+ const r=rowCams(o); if(!r) return null;
+ let c0=r.near[1];
+ const roads=new Set((o.roads&&o.roads.length?o.roads:[o.road]).filter(Boolean));
+ if(csKnownDir(o.direction)){
+  const want=(o.direction||'').toLowerCase();
+  const live=CAMS.filter(c=>!CAMDEAD.has(c[0])&&roads.has(c[1])&&(c[3]||'').toLowerCase()===want).map(c=>[camKm(o.lat,o.lon,c[4],c[5]),c]).sort((a,b)=>a[0]-b[0]);
+  if(live.length&&live[0][0]<=3&&live[0][0]<=r.near[0]+1.5) c0=live[0][1];
+ }
+ return c0;
+}
+function csSeq(o){
+ // returns {list:[{id,pos,km}], anchor, known, leftLab, rightLab, flowRight}
+ const anchor=csAnchor(o); if(!anchor) return null;
+ const st=CAMSTEPS&&CAMSTEPS[anchor[0]];
+ const ok=id=>!CAMDEAD.has(id)&&csCamById(id);
+ const ups=[],dns=[];
+ if(st){
+  for(const [id,km] of st[0]){ if(ups.length>=CAMSTEP_MAX) break; if(ok(id)) ups.push([id,km]); }
+  for(const [id,km] of st[1]){ if(dns.length>=CAMSTEP_MAX) break; if(ok(id)) dns.push([id,km]); }
+ }
+ const list=[];
+ ups.slice().reverse().forEach(([id,km])=>list.push({id,km,side:'up'}));
+ list.push({id:anchor[0],km:0,side:'anchor'});
+ dns.forEach(([id,km])=>list.push({id,km,side:'dn'}));
+ const known=csKnownDir(o.direction)||csKnownDir(anchor[3]);
+ // direction of travel along the chain: downstream camera relative to anchor
+ let leftLab,rightLab;
+ if(known){leftLab='◀ Upstream';rightLab='Downstream ▶'}
+ else{
+  const ref=dns.length?csCamById(dns[0][0]):null, ref2=ups.length?csCamById(ups[0][0]):null;
+  let dx=0,dy=0;
+  if(ref){dx=ref[5]-anchor[5];dy=ref[4]-anchor[4]} else if(ref2){dx=anchor[5]-ref2[5];dy=anchor[4]-ref2[4]}
+  let fwd;
+  if(anchor[1]==='M25'||anchor[1]==='M60'){fwd='CW'}
+  else if(Math.abs(dx)>=Math.abs(dy)) fwd=dx>=0?'East':'West'; else fwd=dy>=0?'North':'South';
+  const opp={CW:'ACW',ACW:'CW',East:'West',West:'East',North:'South',South:'North'};
+  // left button goes upstream side (st[0]); label it with the direction you move
+  rightLab=fwd+' ▶'; leftLab='◀ '+opp[fwd];
+ }
+ return {list,anchor,known,leftLab,rightLab};
+}
+function csDistTxt(km){return km<1?Math.round(km*1000)+' m':km.toFixed(1)+' km'}
+function csItemLabel(o,it,seq){
+ const c=csCamById(it.id); const where=[c[1],c[2]].filter(Boolean).join(' ');
+ if(it.side==='anchor') return 'Nearest camera · '+where;
+ let rel;
+ if(seq.known) rel=it.side==='up'?'upstream':'downstream';
+ else rel='away';
+ return csDistTxt(it.km)+' '+rel+' · '+where;
+}
+
+// Andrew 27 Dec 2026: show the public National Highways camera number (the "id" field in the public camera feed
+// trafficengland.uk/data/cameras.geojson, stored as the first item of each cameras.json record; the public camera page
+// labels it "Camera: 14440") so operators can search for it on their own CCTV system. Tap the number to copy it.
+function camCopyText(txt){
+ if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(txt).catch(()=>camCopyFallback(txt));
+ return camCopyFallback(txt);
+}
+function camCopyFallback(txt){
+ return new Promise((res,rej)=>{
+  const ta=document.createElement('textarea');ta.value=txt;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;top:0;left:0;opacity:0';
+  document.body.appendChild(ta);ta.select();
+  let ok=false;try{ok=document.execCommand('copy')}catch(e){}
+  ta.remove();ok?res():rej(new Error('copy failed'));
+ });
+}
+let camToastT=null;
+function camToast(msg){
+ let t=document.getElementById('camtoast');
+ if(!t){t=document.createElement('div');t.id='camtoast';t.className='camtoast';t.setAttribute('role','status');t.setAttribute('aria-live','polite');document.body.appendChild(t)}
+ t.textContent=msg;t.classList.add('show');
+ clearTimeout(camToastT);camToastT=setTimeout(()=>t.classList.remove('show'),1600);
+}
+function camCopyId(id){camCopyText(String(id)).then(()=>camToast('Copied '+id)).catch(()=>camToast('Could not copy '+id))}
+function camIdButton(id,cls){
+ const b=document.createElement('button');b.type='button';b.className=cls;b.textContent='Cam '+id;
+ b.title='Tap to copy camera number '+id;b.setAttribute('aria-label','Copy camera number '+id);
+ b.addEventListener('click',e=>{e.stopPropagation();camCopyId(id)});
+ return b;
+}
+let CS=null;
+// Andrew 27 Dec 2026: Refresh button in the camera view. Loads the latest public National Highways camera image
+// (public.highwaystrafficcameras.co.uk, cache-busted) and shows when it was fetched, UK time. The feed sends no
+// Last-Modified header and no CORS headers, so the image's own time cannot be read; the NH camera page says images refresh every 30 s.
+// Also reloads every 60 s while the view is open and the tab is visible.
+const CS_AUTO_MS=60000;
+function csUkHM(d){try{return new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(d)}catch(e){return d.toTimeString().slice(0,5)}}
+function csClose(){if(CS&&CS.timer){clearInterval(CS.timer);CS.timer=null}const v=document.getElementById('camstep');if(v)v.remove();document.body.style.overflow='';CS=null}
+function csBusy(v,on){
+ const ld=v.querySelector('.cs-loading');if(ld)ld.hidden=!on;
+ const rb=v.querySelector('.cs-refresh');if(rb){rb.disabled=on;rb.textContent=on?'\u27f3 Loading\u2026':'\u27f3 Refresh'}
+ v.querySelector('.cs-imgw').setAttribute('aria-busy',on?'true':'false');
+}
+// refresh=false: new camera shown (a failed image skips to the next camera, as before)
+// refresh=true: reload the same camera; on failure keep the old image and show a short error
+function csLoad(refresh){
+ const v=document.getElementById('camstep'); if(!v||!CS)return;
+ const {seq}=CS; const it=seq.list[CS.idx]; if(!it)return;
+ const img=v.querySelector('.cs-img'); const stamp=v.querySelector('.cs-stamp');
+ const tok=(CS.tok=(CS.tok||0)+1); const idx=CS.idx;
+ const had=refresh&&!!img.getAttribute('src');
+ csBusy(v,true);
+ if(!refresh){img.removeAttribute('src');if(stamp){stamp.textContent='';stamp.classList.remove('cs-err')}}
+ const pre=new Image();
+ pre.onload=()=>{
+  if(!CS||CS.tok!==tok||!document.getElementById('camstep'))return;
+  img.src=pre.src; csBusy(v,false);
+  if(stamp){stamp.classList.remove('cs-err');stamp.textContent='Image fetched '+csUkHM(new Date())+' UK time'}
+ };
+ pre.onerror=()=>{
+  if(!CS||CS.tok!==tok||!document.getElementById('camstep'))return;
+  csBusy(v,false);
+  if(had){if(stamp){stamp.classList.add('cs-err');stamp.textContent="Couldn't refresh – showing the previous image"}return}
+  // image failed: skip to the next camera in the direction of travel through the list
+  seq.list.splice(idx,1);
+  if(!seq.list.length){csClose();return}
+  CS.idx=Math.max(0,Math.min(seq.list.length-1, CS.lastDir<0?idx-1:idx));
+  csShow();
+ };
+ pre.src=CAM_IMG+it.id+'.jpg?t='+Date.now();
+}
+function csOpen(o,li,startId){
+ const seq=csSeq(o); if(!seq) return false;
+ csClose();
+ let idx=seq.list.findIndex(x=>x.id===startId); if(idx<0) idx=seq.list.findIndex(x=>x.side==='anchor');
+ CS={o,li,seq,idx,lastDir:1};
+ const v=el('div');v.id='camstep';v.setAttribute('role','dialog');v.setAttribute('aria-modal','true');v.setAttribute('aria-label','Camera view');
+ const p=el('div','cs-panel');
+ const top=el('div','cs-top');
+ const h=el('div','cs-title');top.appendChild(h);
+ const x=el('button','cs-close','✕');x.type='button';x.setAttribute('data-close','');x.setAttribute('aria-label','Close');top.appendChild(x);
+ p.appendChild(top);
+ const imgw=el('div','cs-imgw');const img=document.createElement('img');img.className='cs-img';img.alt='Traffic camera';imgw.appendChild(img);
+ const ld=el('div','cs-loading','Loading…');ld.hidden=true;ld.setAttribute('role','status');imgw.appendChild(ld);p.appendChild(imgw);
+ const cap=el('div','cs-cap');p.appendChild(cap);
+ const rr=el('div','cs-refreshrow');
+ const rb=el('button','cs-refresh','⟳ Refresh');rb.type='button';rb.setAttribute('aria-label','Refresh camera image');
+ const stp=el('span','cs-stamp');stp.setAttribute('aria-live','polite');
+ rr.appendChild(rb);rr.appendChild(stp);p.appendChild(rr);
+ rb.addEventListener('click',()=>csLoad(true));
+ const strip=el('div','cs-strip');p.appendChild(strip);
+ const nav=el('div','cs-nav');
+ const b1=el('button','cs-btn cs-prev',seq.leftLab);b1.type='button';
+ const b2=el('button','cs-btn cs-next',seq.rightLab);b2.type='button';
+ b1.addEventListener('click',()=>csMove(-1));b2.addEventListener('click',()=>csMove(1));
+ nav.appendChild(b1);nav.appendChild(b2);p.appendChild(nav);
+ const ext=el('a','cs-ext','Open camera page');ext.target='_blank';ext.rel='noopener noreferrer';p.appendChild(ext);
+ v.appendChild(p);
+ v.addEventListener('click',e=>{const t=e.target;if(!t)return;const el=t.nodeType===1?t:t.parentElement;const close=el&&el.closest?el.closest('[data-close]'):null;if((close&&v.contains(close))||t===v){e.preventDefault();e.stopPropagation();csClose()}});
+ document.body.appendChild(v);document.body.style.overflow='hidden';
+ document.removeEventListener('keydown',csKey);
+ document.addEventListener('keydown',csKey);
+ csShow();
+ CS.timer=setInterval(()=>{if(CS&&document.visibilityState==='visible'&&document.getElementById('camstep')){const b=document.querySelector('#camstep .cs-refresh');if(!b||!b.disabled)csLoad(true)}},CS_AUTO_MS);
+ return true;
+}
+function csKey(e){if(!CS)return;if(e.key==='Escape')csClose();else if(e.key==='ArrowLeft')csMove(-1);else if(e.key==='ArrowRight')csMove(1)}
+function csMove(d){
+ if(!CS)return; const n=CS.idx+d; if(n<0||n>=CS.seq.list.length)return;
+ CS.idx=n;CS.lastDir=d;csShow();
+}
+function csShow(){
+ const v=document.getElementById('camstep'); if(!v||!CS)return;
+ const {seq,o,li}=CS; const it=seq.list[CS.idx]; const c=csCamById(it.id);
+ v.querySelector('.cs-title').textContent=[c[1],c[2],c[3]].filter(Boolean).join(' · ');
+ const img=v.querySelector('.cs-img');
+ csLoad(false);
+ {const cap=v.querySelector('.cs-cap');cap.textContent=csItemLabel(o,it,seq)+' \u00b7 ';cap.appendChild(camIdButton(it.id,'cs-camid'))}
+ const ext=v.querySelector('.cs-ext');ext.href=CAM_PAGE+it.id+'.html';
+ v.querySelector('.cs-prev').disabled=CS.idx===0;
+ v.querySelector('.cs-next').disabled=CS.idx===seq.list.length-1;
+ csDrawStrip(v.querySelector('.cs-strip'));
+}
+function csDrawStrip(box){
+ const {seq,o,li}=CS; box.innerHTML='';
+ const W=Math.max(260,box.clientWidth||340),H=92,pad=26,y=46;
+ const kms=seq.list.map(it=>it.side==='up'?-it.km:it.km);
+ // incident position relative to anchor: signed along-road offset from straight-line distance (small)
+ let inc=0;
+ const a=seq.anchor;
+ if(o.lat!=null){inc=0}
+ let lo=Math.min(-0.3,...kms,inc),hi=Math.max(0.3,...kms,inc);
+ const span=(hi-lo)*1.08; const mid=(hi+lo)/2; lo=mid-span/2; hi=mid+span/2;
+ const X=k=>pad+(k-lo)/(hi-lo)*(W-2*pad);
+ const NS='http://www.w3.org/2000/svg';
+ const svg=document.createElementNS(NS,'svg');svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.setAttribute('width','100%');svg.setAttribute('height',H);svg.setAttribute('role','img');
+ svg.setAttribute('aria-label','Position of this camera relative to the incident');
+ const mk=(t,at)=>{const e=document.createElementNS(NS,t);for(const k in at)e.setAttribute(k,at[k]);return e};
+ svg.appendChild(mk('line',{x1:pad-12,y1:y,x2:W-pad+12,y2:y,stroke:'#5b6b7d','stroke-width':8,'stroke-linecap':'round'}));
+ // traffic flow arrow: downstream is to the right
+ const ax=W-pad+2;
+ svg.appendChild(mk('path',{d:'M'+(ax-14)+' '+(y-16)+' H'+(ax+4)+' l-5 -5 m5 5 l-5 5',stroke:'#ffd24a','stroke-width':2.5,fill:'none','stroke-linecap':'round'}));
+ const fl=mk('text',{x:ax-18,y:y-12,'text-anchor':'end',fill:'#ffd24a','font-size':11,'font-weight':700});fl.textContent='Traffic flow';svg.appendChild(fl);
+ // junction ticks where a camera location names a single junction
+ const seenJ=new Set();
+ seq.list.forEach((it,i)=>{
+  const c=csCamById(it.id); const m=/^\s*(J\d+\s*[A-Z]?)\s*$/i.exec(c[2]||'');
+  if(!m)return; const jn=m[1].replace(/\s+/g,'').toUpperCase(); if(seenJ.has(jn))return; seenJ.add(jn);
+  const x=X(kms[i]);
+  svg.appendChild(mk('line',{x1:x,y1:y-12,x2:x,y2:y+12,stroke:'#c9d6e2','stroke-width':1.5,'stroke-dasharray':'2 2'}));
+  const t=mk('text',{x:x,y:y+26,'text-anchor':'middle',fill:'#c9d6e2','font-size':11});t.textContent=jn;svg.appendChild(t);
+ });
+ // incident marker: card icon
+ const ix=X(inc);
+ const icon=li&&li.querySelector('.ticon');
+ if(icon){
+  const fo=mk('foreignObject',{x:ix-13,y:y-34,width:26,height:26});
+  const d=document.createElement('div');d.setAttribute('xmlns','http://www.w3.org/1999/xhtml');d.style.cssText='width:26px;height:26px;display:flex;align-items:center;justify-content:center';
+  const cl=icon.cloneNode(true);cl.style.cssText='float:none;margin:0;width:26px;height:26px';cl.querySelectorAll('img,svg').forEach(n=>{n.setAttribute('width',26);n.setAttribute('height',26);n.style.cssText='width:26px;height:26px'});
+  d.appendChild(cl);fo.appendChild(d);svg.appendChild(fo);
+ } else {
+  svg.appendChild(mk('path',{d:'M'+ix+' '+(y-32)+' l11 20 h-22 z',fill:'#e53935',stroke:'#fff','stroke-width':1.5}));
+ }
+ svg.appendChild(mk('line',{x1:ix,y1:y-8,x2:ix,y2:y+8,stroke:'#ff5252','stroke-width':3}));
+ // camera dots
+ seq.list.forEach((it,i)=>{
+  const x=X(kms[i]); const cur=i===CS.idx;
+  const g=mk('g',{class:'cs-dot','data-i':i,tabindex:0,role:'button'});
+  g.setAttribute('aria-label','Show camera '+(i+1)+' of '+seq.list.length);
+  if(cur)g.appendChild(mk('circle',{cx:x,cy:y,r:12,fill:'none',stroke:'#ffb000','stroke-width':3}));
+  g.appendChild(mk('circle',{cx:x,cy:y,r:cur?7:5.5,fill:cur?'#ffb000':'#7fb3ff',stroke:'#0b0f14','stroke-width':1.5}));
+  svg.appendChild(g);
+ });
+ // tap anywhere on the strip jumps to the nearest camera dot
+ svg.style.cursor='pointer';
+ svg.addEventListener('click',ev=>{const rc=svg.getBoundingClientRect();const px=(ev.clientX-rc.left)*(W/rc.width);let bi=0,bd=1e9;kms.forEach((k,i)=>{const d=Math.abs(X(k)-px);if(d<bd){bd=d;bi=i}});if(bd<=40){CS.lastDir=bi>CS.idx?1:-1;CS.idx=bi;csShow()}});
+ const l=mk('text',{x:pad-14,y:H-4,fill:'#9fb0c0','font-size':11});l.textContent=seq.known?'◀ upstream':'◀';svg.appendChild(l);
+ const r=mk('text',{x:W-pad+14,y:H-4,'text-anchor':'end',fill:'#9fb0c0','font-size':11});r.textContent=seq.known?'downstream ▶':'▶';svg.appendChild(r);
+ box.appendChild(svg);
+}
+document.addEventListener('click',e=>{
+ const a=e.target.closest&&e.target.closest('a.cambtn, a.camthumb-btn');
+ if(!a||!CAMS)return;
+ const li=a.closest('li'); if(!li||!li._camRow)return;
+ const m=/html\/(\d+)\.html/.exec(a.getAttribute('href')||''); if(!m)return;
+ if(e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+ if(csOpen(li._camRow,li,m[1])){e.preventDefault();e.stopPropagation()}
+},true);
+
+</script></body></html>

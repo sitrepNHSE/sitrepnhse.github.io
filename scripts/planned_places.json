@@ -1,0 +1,59 @@
+{
+ "_note": "Hand-checked coordinates (OpenStreetMap) for places named in the NH planned closure spreadsheet that the marker post gazetteer does not list. Key: ROAD|normalised place name.",
+ "A2|bonny bush hill": [
+  51.22507,
+  1.1469
+ ],
+ "A21|johns cross": [
+  50.96277,
+  0.48345
+ ],
+ "A21|baldslow": [
+  50.88931,
+  0.56243
+ ],
+ "A259|brenzett": [
+  51.00974,
+  0.8538
+ ],
+ "A259|east guldeford": [
+  50.95881,
+  0.7558
+ ],
+ "A259|camber rd": [
+  50.94551,
+  0.76078
+ ],
+ "A27|golden jubilee": [
+  50.82121,
+  0.27527
+ ],
+ "A27|pevensey": [
+  50.82247,
+  0.34087
+ ],
+ "A27|clapham": [
+  50.84009,
+  -0.42697
+ ],
+ "A3|dennis": [
+  51.2475,
+  -0.58946
+ ],
+ "A3|stoke": [
+  51.2491,
+  -0.57173
+ ],
+ "A31|canford bottom": [
+  50.80579,
+  -1.94512
+ ],
+ "A31|ameysford": [
+  50.81888,
+  -1.90081
+ ],
+ "A303|m3 northbound": [
+  51.17278,
+  -1.3401
+ ]
+}
