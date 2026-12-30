@@ -14,7 +14,7 @@
         ]
       },
       "entry": "ae240cdb438647612dc7",
-      "lifted_at": "2026-12-30T18:57:57+00:00",
+      "lifted_at": "2026-12-30T19:01:50+00:00",
       "reason": "DATEX closure record is no longer active"
     },
     {
@@ -31,7 +31,7 @@
         ]
       },
       "entry": "87ebac118b9f47d921a2",
-      "lifted_at": "2026-12-30T18:57:57+00:00",
+      "lifted_at": "2026-12-30T19:01:50+00:00",
       "reason": "DATEX closure record is no longer active"
     },
     {
@@ -48,7 +48,7 @@
         ]
       },
       "entry": "54f29ee5719ad518bd87",
-      "lifted_at": "2026-12-30T18:57:57+00:00",
+      "lifted_at": "2026-12-30T19:01:50+00:00",
       "reason": "DATEX closure record changed (creation or start time, or closure type)"
     }
   ],
