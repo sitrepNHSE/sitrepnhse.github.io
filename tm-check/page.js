@@ -33,6 +33,7 @@
       li.appendChild(el("div", "leg", (r.lines || []).join("\n")));
       if (r.location) li.appendChild(el("div", "meta", r.location));
       li.appendChild(el("div", "meta", "Since " + when(r.since)));
+      li.appendChild(el("div", "meta", "Set by: " + (r.set_by || "not available")));
       var why = el("div", "why"); r.why.forEach(function (w) { why.appendChild(el("span", "", w)); }); li.appendChild(why);
       if (r.lat != null && r.lon != null) {
         var a = el("a", "map", "Show on map"); a.href = "../map/?at=" + r.lat + "," + r.lon; a.target = "_blank"; a.rel = "noopener";

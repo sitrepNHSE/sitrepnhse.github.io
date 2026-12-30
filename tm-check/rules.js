@@ -88,7 +88,7 @@
       var k = key("v", s), e = items[k];
       var near = nhOk && s.lat != null && (CHECK_NEARBY.test(t) || (tt && CHECK_NEARBY_TT.test(t))) && !somethingNearby(data, s, t);
       add({ road: s.road, direction: s.direction, sid: String(s.sid || "").replace(/^signs\//, ""), location: s.location, mp: e && e[2],
-            lines: s.lines, type: "Message sign", since: since(k, s.set_at), lat: s.lat, lon: s.lon }, incident, near);
+            lines: s.lines, type: "Message sign", set_by: s.set_by, since: since(k, s.set_at), lat: s.lat, lon: s.lon }, incident, near);
     });
     signals.forEach(function (c) {
       var k = key("c", c);
@@ -97,7 +97,7 @@
       var e = items[k];
       add({ road: c.road, direction: c.direction, sid: String(c.sid).replace(/^signs\//, ""), location: c.location, mp: e && e[2],
             lines: [c.full ? "Road closed (signals)" : (c.lanes && c.lanes.length ? "Closed: " + c.lanes.join(", ") : "Lane or slip closed (signals)")],
-            type: "Signal", since: since(k, c.start), lat: c.lat, lon: c.lon }, true, false);
+            type: "Signal", set_by: c.set_by || ((data.signs || []).find(function (s) { return s.sid === c.sid; }) || {}).set_by, since: since(k, c.start), lat: c.lat, lon: c.lon }, true, false);
     });
     (data.speed || []).forEach(function (s) {
       if (s.kind !== "signals" || !s.mandatory) return;
@@ -106,7 +106,7 @@
       if (works) return;
       var k = key("s", s), e = items[k];
       add({ road: s.road, direction: s.direction, sid: "", location: s.location, mp: e && e[2], lines: [s.mph + " mph mandatory"],
-            type: "Speed signals", since: since(k, s.since), lat: null, lon: null }, true, false);
+            type: "Speed signals", set_by: s.set_by, since: since(k, s.since), lat: null, lon: null }, true, false);
     });
     out.sort(function (a, b) { return a.since - b.since; });
     return out;
