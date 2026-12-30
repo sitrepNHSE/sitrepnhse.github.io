@@ -175,6 +175,12 @@ def prepare(now, pages):
             if t:
                 tracked[kk] = t
 
+    try:
+        _state["vms_signs"] = _vms_signs(pages) if pages else []
+    except Exception as ex:
+        _state["vms_signs"] = []
+        _state["has_vms"] = False
+        print("WARN corroborating signs", str(ex)[:80], file=sys.stderr)
     raw = matrix.raw_lines_by_controller(pages or [])
     statuses = {}
     for pg in pages or []:
@@ -363,7 +369,9 @@ def hidden(c, now=None):
     sid = str(c.get("sid") or "")
     if c.get("from_signs") and sid.startswith("signs/") and excluded_sign(sid):
         return True
-    return old(c.get("_age_start") or c.get("start"), now)
+    if old(c.get("_age_start") or c.get("start"), now):
+        return True
+    return stale_signal(c, now)
 
 
 def adjust_datex(items, available=True):
@@ -426,6 +434,177 @@ def related(c, road, tokens=(), legend=""):
     return not have
 
 
+# 30 Dec 2026 (Andrew): leftover unplanned closure records set from roadside signals (situation id "signs/...", reason
+# "set from roadside signs/signals - no cause given") can stay "active" in NH's feed long after the event has cleared.
+# Such a record is hidden automatically once it is stale and no variable message sign nearby still reports a closure or
+# incident. Manual suppression and the 5-day rule are unchanged.
+STALE_SIGNAL_CREATED = dt.timedelta(minutes=30)   # record must be at least this old (since creation)
+STALE_SIGNAL_UPDATED = dt.timedelta(minutes=30)   # and not updated by NH for this long
+STALE_NEAR_KM = 2.0                              # signs this close on the same road and direction count as nearby
+STALE_LOG_KEEP = dt.timedelta(days=14)
+STALE_PREFIX = "stale|"
+
+_CORROBORATE_RX = re.compile(
+    r"\bCLOS(?:ED|URES?)\b|\bLANES?\s+\d\s+OF\s+\d\b"
+    r"|\bSTRANDED\b|\bBROKEN[\s-]*DOWN\b|\bBREAKDOWN\b"
+    r"|\bOBSTRUCTIONS?\b|\bACCIDENTS?\b|\bCOLLISIONS?\b|\bCRASH(?:ES)?\b|\bINCIDENTS?\b"
+    r"|\bDEBRIS\b|\bBLOCKED\b|\bREPORT\s+OF\b"
+    r"|\b(?:ANIMALS?|PEOPLE|PERSONS?|PEDESTRIANS?|HORSES?|CATTLE|SHEEP)\s+(?:ON|IN)\b"
+    r"|\b(?:VEHICLES?|LORR(?:Y|IES)|CAR)\s+(?:ON\s+)?FIRE\b|\bSPILL(?:AGE)?\b|\bPOLICE\s+(?:INCIDENT|ACCIDENT|CLOSURE)\b"
+)
+
+
+def _vms_signs(pages):
+    """Every non-travel-time VMS message nationally: road, direction, location, lines, position."""
+    import matrix, sitrep
+    raw = matrix.raw_lines_by_controller(pages or [])
+    out = []
+    for pg in pages or []:
+        for ctl in get(pg, "D2Payload", "vmsControllerStatus") or []:
+            cid = get(ctl, "vmsControllerReference", "idG")
+            for vs in ctl.get("vmsStatus", []) or []:
+                st = vs.get("vmsStatus", {}) or {}
+                ext = st.get("vmsStatusExtensionG", {}) or {}
+                loc = get(ext, "vmsLocation", "locPointLocation") or {}
+                pc = loc.get("pointByCoordinates", {}) or {}
+                spd = loc.get("supplementaryPositionalDescription", {}) or {}
+                desc = spd.get("locationDescription") or ""
+                roads = [sitrep.norm_road(x.get("roadName")) for x in spd.get("roadInformation", []) or [] if x.get("roadName")]
+                m = re.match(r"\s*(A\d+\(?M?\)?|M\d+)", desc.upper())
+                if m and sitrep.norm_road(m.group(1)) not in roads:
+                    roads.insert(0, sitrep.norm_road(m.group(1)))
+                lines = [matrix.clean(x) for x in (raw.get(cid) or {}).get("lines") or []]
+                for vm in st.get("vmsMessage", []) or []:
+                    mm = vm.get("vmsMessage", {}) or {}
+                    if "travelTime" in ",".join(mm.get("messageInformationType", []) or []):
+                        continue
+                    set_at = mm.get("timeLastSet")
+                    out.append({"sid": cid, "road": roads[0] if roads else "", "roads": roads,
+                                "direction": sitrep.display_direction(desc, get(spd, "supplementaryPositionalDescriptionExtensionG", "direction")) or "",
+                                "location": desc, "lines": lines, "set_at": set_at,
+                                "lat": pc.get("latitude"), "lon": pc.get("longitude")})
+    return out
+
+
+def corroborating_legend(s):
+    """The sign's legend if it reports a current closure or incident, else ""."""
+    import sign_lanes
+    if s.get("journey"):
+        return ""
+    lines = [x for x in (s.get("lines") or []) if str(x or "").strip()]
+    if not lines:
+        return ""
+    t = sign_lanes.text(lines)
+    if not t or sign_lanes.excluded_message(t):
+        return ""
+    if not _CORROBORATE_RX.search(t):
+        return ""
+    return " / ".join(str(x).strip() for x in lines)
+
+
+def _roads_of(c):
+    import ticker
+    return {ticker._norm_road(r.strip()) for r in str(c.get("road") or "").split(",") if r.strip()}
+
+
+def _near_section(c, s):
+    """Sign on the same road and direction, in or next to the closure's section, or within STALE_NEAR_KM."""
+    import sign_lanes, ticker
+    roads = _roads_of(c)
+    sroads = {ticker._norm_road(r) for r in (s.get("roads") or [s.get("road")]) if r}
+    if s.get("location"):
+        sec = sign_lanes.section({"road": s.get("road"), "direction": s.get("direction"), "location": s.get("location"),
+                                  "lines": s.get("lines") or []})
+        if sec[0]:
+            sroads.add(sec[0])
+    common = roads & sroads
+    if not common:
+        return False
+    road = sorted(common)[0]
+    cd, sd = sign_lanes.direction(c), sign_lanes.direction(s)
+    if not sign_lanes.compatible(road, cd or "", sd or ""):
+        return False
+    ce = sign_lanes.extents(c)
+    se = sign_lanes.extents({"road": road, "direction": s.get("direction"), "location": s.get("location") or ""})
+    if ce and se and set(ce["nodes"]) & set(se["nodes"]):
+        return True
+    if None not in (c.get("lat"), c.get("lon"), s.get("lat"), s.get("lon")):
+        return sign_lanes.km((c["lat"], c["lon"]), (s["lat"], s["lon"])) <= STALE_NEAR_KM
+    return False
+
+
+def corroboration(c):
+    """Nearby signs currently showing a closure/incident legend for this record."""
+    out = []
+    for s in _state.get("vms_signs") or []:
+        leg = corroborating_legend(s)
+        if leg and _near_section(c, s):
+            out.append("%s: %s" % (s.get("sid"), leg))
+    return out
+
+
+def signal_derived(c):
+    """Unplanned NH closure record set from roadside signals, with no cause given."""
+    if c.get("planned") or c.get("src", "NH") != "NH":
+        return False
+    ids = [str(c.get("sid") or "")] + [str(x) for x in c.get("signal_ids") or []]
+    if not any(i.startswith("signs/") for i in ids):
+        return False
+    if c.get("sign_lane") or str(c.get("sid") or "").startswith(("signlane/", "signclosure/")):
+        return False
+    reason = str(c.get("reason") or "").strip().lower()
+    # Reasons added from nearby signs (e.g. "stranded/broken down vehicle") still describe a signal record;
+    # a cause supplied by NH itself would not start with "set from roadside" and is not expected on these records.
+    return (not reason) or reason.startswith("set from roadside") or bool(c.get("datex_sign_lane") or c.get("from_signs"))
+
+
+def _stale_key(c):
+    ids = sorted({ident(x) for x in [c.get("sid")] + list(c.get("signal_ids") or []) if x})
+    return STALE_PREFIX + "+".join(ids) + "|" + str(c.get("road") or "")
+
+
+def stale_signal(c, now=None):
+    """True when an unplanned signal-derived record is stale and uncorroborated. Fails open without the VMS feed."""
+    if not _state.get("active") or not _state.get("has_vms"):
+        return False
+    if not signal_derived(c):
+        return False
+    now = (now or _state.get("now") or dt.datetime.now(UTC)).astimezone(UTC)
+    created = parse(c.get("_age_start") or c.get("start"))
+    updated = parse(c.get("upd")) or created
+    if created is None:
+        return False
+    if now - created < STALE_SIGNAL_CREATED or (updated is not None and now - updated < STALE_SIGNAL_UPDATED):
+        return False
+    if corroboration(c):
+        _log_stale(c, now, hidden=False)
+        return False
+    _log_stale(c, now, hidden=True)
+    return True
+
+
+def _log_stale(c, now, hidden):
+    h = _state["history"]
+    key = _stale_key(c)
+    stamp = now.astimezone(LON).isoformat(timespec="minutes")
+    prev = h.get(key)
+    if not hidden:
+        if prev and not prev.get("shown_again"):
+            prev["shown_again"] = stamp
+        return
+    created = parse(c.get("_age_start") or c.get("start"))
+    updated = parse(c.get("upd"))
+    why = ("no closure or incident message on signs nearby; created %s, last updated by NH %s"
+           % (created.astimezone(LON).strftime("%d %b %H:%M") if created else "?",
+              updated.astimezone(LON).strftime("%d %b %H:%M") if updated else "not recorded"))
+    if prev and not prev.get("shown_again"):
+        prev["last_hidden"] = stamp
+        return
+    h[key] = {"road": c.get("road"), "direction": c.get("direction"), "location": c.get("location"),
+              "kind": c.get("kind"), "hidden_at": stamp, "last_hidden": stamp, "why": why}
+    print("Auto-hidden stale signal closure: %s %s (%s)" % (c.get("road"), c.get("location"), why), file=sys.stderr)
+
+
 def save():
     if not _state["active"]:
         return
@@ -437,6 +616,11 @@ def save():
         if key in _state["seen"]:
             continue
         prefix = key[0]
+        if key.startswith(STALE_PREFIX):
+            last = parse(e.get("last_hidden"))
+            if last and now - last > STALE_LOG_KEEP:
+                del out[key]
+            continue
         if prefix == "v" and not _state.get("has_vms"):
             continue
         if prefix == "d" and not _state.get("has_datex"):
