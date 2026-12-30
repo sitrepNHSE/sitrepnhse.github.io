@@ -737,7 +737,7 @@ def _main_se():
             lanes[:] = lanes_before
             raise
         body["sign_incidents"] = reports
-        sign_incidents.add_to_ticker(tk, reports)
+        # 30 Dec 2026 (Andrew): unconfirmed reports stay off the ticker/banner until a closure confirms them.
     except BaseException as ex:
         body["sign_incidents"] = []
         print("WARN sign incidents", (str(ex)[:120] or type(ex).__name__), file=sys.stderr)
