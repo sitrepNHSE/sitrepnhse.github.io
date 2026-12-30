@@ -258,6 +258,7 @@ body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
 <style id="pwa-safe-area">html.seroc-standalone body{box-sizing:border-box;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}</style>
 <script src="/pwa.js" defer></script>
+<script src="/autorefresh.js?v=1"></script>
 </head>
 <body>
 <div class="topbar">
@@ -1259,7 +1260,7 @@ let natLoaded=false;
 function loadNational(){
  if(natLoaded)return Promise.resolve();
  return Promise.all([
-  fetch('../national/data.json?'+Date.now()).then(r=>r.ok?r.json():null),
+  fetch('../national/data.json?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null),
   NATCAMS?Promise.resolve(null):fetch('../national/cameras.json').then(r=>r.ok?r.json():null).catch(()=>null)
  ]).then(([N,K])=>{
   natLoaded=!!N;NAT=N;
@@ -1328,7 +1329,7 @@ document.getElementById('locate').addEventListener('click',()=>{
 async function loadAll(){
  try{
   const [D,K,DV,CS_,NK]=await Promise.all([
-   fetch('../data.json?'+Date.now()).then(r=>r.json()),
+   fetch('../data.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()),
    fetch('../cameras.json').then(r=>r.ok?r.json():null).catch(()=>null),
    fetch('../diversions/data/index.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null),
    fetch('../cam_steps.json').then(r=>r.ok?r.json():null).catch(()=>null),
@@ -1688,7 +1689,15 @@ goAt();
 })();
 
 loadAll().then(()=>{goAt();window.serocMapSearchRefresh()});
-setInterval(loadAll,5*60*1000);
+window.serocMapRefresh={
+ load:loadAll,
+ state:function(){
+  if(!SE)return null;
+  var out=[{url:'/data.json',time:SE.updated_at||null}];
+  if(natLoaded&&NAT)out.push({url:'/national/data.json',time:NAT.updated_at||null});
+  return out;
+ }
+};
 
 </script>
 <script src="../incident-map/config.js"></script>

@@ -286,6 +286,7 @@ details.upc>summary{min-height:42px;display:flex;align-items:center;margin:0;col
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
 <style id="pwa-safe-area">html.seroc-standalone body{box-sizing:border-box;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}</style>
 <script src="/pwa.js" defer></script>
+<script src="/autorefresh.js?v=1"></script>
 </head>
 <body><!-- Traffic sign images: Crown copyright, Open Government Licence, via Wikimedia Commons. -->
 <div class="wrap">
@@ -981,7 +982,7 @@ function renderNational(D){
  try{extIconPass(document.body)}catch(e){}
  try{divRestoreOpen()}catch(e){}
 }
-Promise.all([fetch('data.json?'+Date.now()).then(r=>r.json()),fetch('cameras.json').then(r=>r.ok?r.json():null).catch(()=>null),fetch('diversions_index.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null),fetch('cam_steps.json').then(r=>r.ok?r.json():null).catch(()=>null)]).then(([D,K,DV,CS_])=>{CAMSTEPS=CS_;DIVIDX=Array.isArray(DV)?DV.map(e=>{const c=v=>{const js=divJ(v);if(js.length===1)return js[0].toUpperCase();const m=/^\s*(\d+\s*[A-Za-z]?)\s*$/.exec(v||'');return m?'J'+m[1].replace(/\s+/g,''):v};return Object.assign({},e,{from:c(e.from),to:c(e.to)})}):null;if(K&&K.cameras){CAMS=K.cameras;CAMDEAD=new Set(Array.isArray(D.cameras_dead)?D.cameras_dead:(K.dead_fallback||[]))}renderNational(D)}).catch(e=>{$('upd').textContent='Could not load data.json ('+e+')'});
+Promise.all([fetch('data.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()),fetch('cameras.json').then(r=>r.ok?r.json():null).catch(()=>null),fetch('diversions_index.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null),fetch('cam_steps.json').then(r=>r.ok?r.json():null).catch(()=>null)]).then(([D,K,DV,CS_])=>{CAMSTEPS=CS_;DIVIDX=Array.isArray(DV)?DV.map(e=>{const c=v=>{const js=divJ(v);if(js.length===1)return js[0].toUpperCase();const m=/^\s*(\d+\s*[A-Za-z]?)\s*$/.exec(v||'');return m?'J'+m[1].replace(/\s+/g,''):v};return Object.assign({},e,{from:c(e.from),to:c(e.to)})}):null;if(K&&K.cameras){CAMS=K.cameras;CAMDEAD=new Set(Array.isArray(D.cameras_dead)?D.cameras_dead:(K.dead_fallback||[]))}renderNational(D);if(window.serocAutoRefresh)window.serocAutoRefresh.rendered(D)}).catch(e=>{$('upd').textContent='Could not load data.json ('+e+')'});
 // Andrew 26 Dec 2026: step-through camera view. From a card's camera icon, step up to 4 cameras upstream and downstream
 // along the same carriageway (chains precomputed from OSM road geometry in cam_steps.json), with a road strip.
 let CAMSTEPS=null;
