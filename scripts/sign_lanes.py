@@ -680,7 +680,7 @@ def _known_reason(c):
 
 def merge_contiguous(items, signs, now):
     filtered = closure_filter.sign_input(signs or [])
-    items = [dict(c) if c.get("datex_sign_lane") else c for c in items]
+    items = [dict(c) if (c.get("datex_sign_lane") or c.get("sign_lane")) else c for c in items]
 
     for c in items:
         if not c.get("datex_sign_lane"):
@@ -709,7 +709,8 @@ def merge_contiguous(items, signs, now):
 
     def eligible(c):
         d = _dir(direction(c))
-        return (c.get("datex_sign_lane") and c.get("kind") == "lane" and not c.get("planned")
+        # 30 Dec 2026: lane closures shown only on signs (sign_lane) merge the same way as DATEX signal records.
+        return ((c.get("datex_sign_lane") or c.get("sign_lane")) and c.get("kind") == "lane" and not c.get("planned")
                 and d in ("northbound", "southbound", "eastbound", "westbound", "clockwise", "anticlockwise")
                 and closure_filter.parse(c.get("start")) is not None and extents(c) is not None)
 
@@ -772,16 +773,21 @@ def merge_contiguous(items, signs, now):
             continue
         group = [items[i] for i in cl]
         span = _span(group)
-        first = None
-        # Pin the merged item at the first recorded point in the direction of travel.
+        last = None
+        # Pin the merged item at the downstream-most point of the merged span (the end of the span in the direction of travel).
         m = re.search(r"\s(\S+) to (\S+)$", span or "")
         if m:
-            start_node = m.group(1)
-            for c in group:
-                if start_node in extents(c)["nodes"] and not _is_slip(c):
-                    first = c
-                    break
-        base = dict(first or next((c for c in group if not _is_slip(c)), group[0]))
+            end_node = m.group(2)
+            cands = [c for c in group if end_node in extents(c)["nodes"] and not _is_slip(c) and c.get("lat") is not None]
+            road0 = ticker._norm_road(group[0].get("road"))
+            end_pt = ticker._junction_mid(road0, end_node, "") if re.fullmatch(r"J\d+[A-Z]?", end_node) else None
+            if cands and end_pt:
+                last = min(cands, key=lambda c: km((c["lat"], c["lon"]), end_pt))
+            elif cands:
+                last = cands[-1]
+        base = dict(last or next((c for c in group if not _is_slip(c)), group[0]))
+        if last is not None:
+            base["lat"], base["lon"] = last["lat"], last.get("lon")
         ids, lanes, reasons, texts, locations = [], [], [], [], []
 
         def add(lst, values):
@@ -795,8 +801,14 @@ def merge_contiguous(items, signs, now):
             add(reasons, [x.strip() for x in _known_reason(c).split(";") if x.strip()])
             add(texts, [x.strip() for x in str(c.get("sign_text") or "").split(" | ") if x.strip()])
             add(locations, [x.strip() for x in str(c.get("location") or "").split(";") if x.strip()])
-        base.update(location=span, lanes=lanes, signal_ids=ids, signs_count=len(ids),
-                    merged_locations=locations)
+        base.update(location=span, lanes=lanes, merged_locations=locations)
+        if any(c.get("datex_sign_lane") for c in group):
+            base.update(signal_ids=ids, signs_count=len(ids))
+        else:
+            base["signs_count"] = sum(int(c.get("signs_count") or 1) for c in group)
+            merged_ids = []
+            add(merged_ids, [c.get("sid") for c in group])
+            base["merged_sids"] = merged_ids
         base["start"] = closure_filter.earliest(*(c.get("start") for c in group), now=now) or base.get("start")
         updates = [c.get("upd") for c in group if closure_filter.parse(c.get("upd"))]
         if updates:
@@ -827,3 +839,12 @@ def merge_datex(items, signs, now):
     except Exception as ex:
         print("WARN merge contiguous sign lanes: %s" % str(ex)[:120], file=__import__("sys").stderr)
         return merged
+
+
+def merge_sign_lanes(lanes, signs, now):
+    """Merge contiguous sign-only lane closures, after they were added and de-duplicated against DATEX records."""
+    try:
+        return merge_contiguous(lanes, signs, now)
+    except Exception as ex:
+        print("WARN merge contiguous sign-only lanes: %s" % str(ex)[:120], file=__import__("sys").stderr)
+        return lanes

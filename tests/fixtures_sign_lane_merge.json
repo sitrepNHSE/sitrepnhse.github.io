@@ -1,0 +1,211 @@
+{
+ "items": [
+  {
+   "src": "NH",
+   "kind": "lane",
+   "full": false,
+   "planned": false,
+   "road": "M27",
+   "direction": "eastbound",
+   "location": "M27 eastbound at J8",
+   "lanes": [],
+   "desc": "",
+   "start": "2026-12-30T17:55:00+00:00",
+   "end": null,
+   "sid": "signlane/M27-eastbound-J8",
+   "from_signs": true,
+   "sign_lane": true,
+   "sign_text": "Lane closure / ahead",
+   "signs_count": 1,
+   "lat": 50.90183,
+   "lon": -1.31411
+  },
+  {
+   "src": "NH",
+   "kind": "lane",
+   "full": false,
+   "planned": false,
+   "road": "M27",
+   "direction": "eastbound",
+   "location": "M27 eastbound J8 to J9",
+   "lanes": [],
+   "desc": "",
+   "start": "2026-12-30T17:55:00+00:00",
+   "end": null,
+   "sid": "signlane/M27-eastbound-J8-J9",
+   "from_signs": true,
+   "sign_lane": true,
+   "sign_text": "Lane closure",
+   "signs_count": 1,
+   "lat": 50.88678,
+   "lon": -1.28233
+  }
+ ],
+ "signs": [
+  {
+   "road": "M27",
+   "direction": "westbound",
+   "location": "M27 westbound between J10 and J9",
+   "set_at": "2026-12-30T16:06+00:00",
+   "lines": [
+    "DON'T DRINK",
+    "AND DRIVE"
+   ],
+   "size": "4x15 Characters",
+   "journey": false,
+   "sig": 1,
+   "lat": 50.86801,
+   "lon": -1.19992,
+   "sid": "signs/M27-M9363B",
+   "set_by": "External Center",
+   "reason": "Message set by External Center. Request_ID=[47ca3900-95d9-40cf-8d18-4f7f6a0cead2]"
+  },
+  {
+   "road": "M27",
+   "direction": "westbound",
+   "location": "M27 westbound between J3 and J2",
+   "set_at": "2026-12-30T15:57+00:00",
+   "lines": [
+    "DRUG DRIVING",
+    "COSTS LIVES"
+   ],
+   "size": "2x16 Characters",
+   "journey": false,
+   "sig": 1,
+   "lat": 50.94549,
+   "lon": -1.49559,
+   "sid": "signs/M27-M9094B",
+   "set_by": "External Center",
+   "reason": "Message set by External Center. Request_ID=[883f98c2-338b-4c84-a8cd-1211ed263d3f]"
+  },
+  {
+   "road": "M27",
+   "direction": "eastbound",
+   "location": "M27 eastbound between J2 and J3",
+   "set_at": "2026-12-30T17:52+00:00",
+   "lines": [
+    "INCIDENT",
+    "SLOW DOWN"
+   ],
+   "size": "2x16 Characters",
+   "journey": false,
+   "sig": 3,
+   "lat": 50.94567,
+   "lon": -1.49585,
+   "sid": "signs/M27-M9094A",
+   "set_by": "System",
+   "reason": "System requested message. Priority Level=[10]"
+  },
+  {
+   "road": "M27",
+   "direction": "eastbound",
+   "location": "M27 eastbound between J3 and J4",
+   "set_at": "2026-12-30T17:51+00:00",
+   "lines": [
+    "INCIDENT",
+    "SLOW DOWN"
+   ],
+   "size": "2x12 Characters",
+   "journey": false,
+   "sig": 3,
+   "lat": 50.95381,
+   "lon": -1.45897,
+   "sid": "signs/M27-M9123A",
+   "set_by": "System",
+   "reason": "System requested message. Priority Level=[10]"
+  },
+  {
+   "road": "M27",
+   "direction": "eastbound",
+   "location": "M27 eastbound between J8 and J9",
+   "set_at": "2026-12-30T17:55+00:00",
+   "lines": [
+    "Lane closure"
+   ],
+   "size": "4x15 Characters",
+   "journey": false,
+   "sig": 3,
+   "lat": 50.89166,
+   "lon": -1.30594,
+   "sid": "signs/M27-M9281A",
+   "set_by": "System",
+   "reason": "System requested message. Priority Level=[9]"
+  },
+  {
+   "road": "M27",
+   "direction": "eastbound",
+   "location": "M27 eastbound within J8",
+   "set_at": "2026-12-30T17:55+00:00",
+   "lines": [
+    "Lane closure",
+    "ahead"
+   ],
+   "size": "4x15 Characters",
+   "journey": false,
+   "sig": 3,
+   "lat": 50.90183,
+   "lon": -1.31411,
+   "sid": "signs/M27-M9268A",
+   "set_by": "System",
+   "reason": "System requested message. Priority Level=[10]"
+  },
+  {
+   "road": "M27",
+   "direction": "eastbound",
+   "location": "M27 eastbound between J9 and J10",
+   "set_at": "2026-12-30T12:47+00:00",
+   "lines": [
+    "SPEED LIMIT",
+    "IN FORCE",
+    "FOR SYSTEM",
+    "TEST"
+   ],
+   "size": "4x15 Characters",
+   "journey": false,
+   "sig": 2,
+   "lat": 50.86818,
+   "lon": -1.1999,
+   "sid": "signs/M27-M9363A",
+   "set_by": "External Center",
+   "reason": "Message set by External Center. Request_ID=[e58d0a7e-f27b-41db-b83c-5d2d9c11f7be]"
+  },
+  {
+   "road": "M27",
+   "direction": "westbound",
+   "location": "M27 westbound between J11 and J10",
+   "set_at": "2026-12-30T14:24+00:00",
+   "lines": [
+    "SPEED LIMIT",
+    "IN FORCE",
+    "FOR SYSTEM",
+    "TEST"
+   ],
+   "size": "4x15 Characters",
+   "journey": false,
+   "sig": 2,
+   "lat": 50.86311,
+   "lon": -1.1691,
+   "sid": "signs/M27-M9385B",
+   "set_by": "External Center",
+   "reason": "Message set by External Center. Request_ID=[268dd268-56aa-4c8f-91bc-26d8dece3ae8]"
+  },
+  {
+   "road": "M27",
+   "direction": "eastbound",
+   "location": "M27 eastbound within J8",
+   "set_at": "2026-12-30T17:55+00:00",
+   "lines": [
+    "Slow vehicle",
+    "joining ahead"
+   ],
+   "size": "4x15 Characters",
+   "journey": false,
+   "sig": 3,
+   "lat": 50.89704,
+   "lon": -1.31125,
+   "sid": "signs/M27-M9274A",
+   "set_by": "System",
+   "reason": "System requested message. Priority Level=[10]"
+  }
+ ]
+}

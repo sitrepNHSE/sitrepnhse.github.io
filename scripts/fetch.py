@@ -689,6 +689,10 @@ def _main_se():
         derived_lanes = []
         print("WARN sign lane closures", (str(ex)[:120] or type(ex).__name__), file=sys.stderr)
     lanes.extend(derived_lanes)
+    if derived_lanes:
+        # 30 Dec 2026 (Andrew): one event shown on signs in neighbouring sections (e.g. M27 eastbound "at J8" and "J8 to J9")
+        # is listed once. Sign-only items were already de-duplicated against DATEX records in sign_lanes.build.
+        lanes[:] = sign_lanes.merge_sign_lanes(lanes, data["signs"], now)
     ticker_lanes = lanes + hidden_items
     ps = preshift_block(now, status, old_ps, visible_nh, data)
     try:
