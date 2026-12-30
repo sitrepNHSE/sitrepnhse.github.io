@@ -1,4 +1,56 @@
 {
-  "lifted": [],
+  "lifted": [
+    {
+      "sid": "signs/M25-S4838B",
+      "note": "Signals not live (stuck since 12:21) per Andrew 30 Dec 2026",
+      "date_added": "2026-12-30",
+      "fingerprint": {
+        "datex": [
+          {
+            "created": "2026-12-30T12:21:53.53Z",
+            "start": "2026-12-30T12:21:53.53Z",
+            "type": "laneClosures"
+          }
+        ]
+      },
+      "entry": "ae240cdb438647612dc7",
+      "lifted_at": "2026-12-30T18:57:57+00:00",
+      "reason": "DATEX closure record is no longer active"
+    },
+    {
+      "sid": "signs/M25-S4842B",
+      "note": "Signals not live (stuck since 12:21) per Andrew 30 Dec 2026",
+      "date_added": "2026-12-30",
+      "fingerprint": {
+        "datex": [
+          {
+            "created": "2026-12-30T12:21:53.53Z",
+            "start": "2026-12-30T12:21:53.53Z",
+            "type": "laneClosures"
+          }
+        ]
+      },
+      "entry": "87ebac118b9f47d921a2",
+      "lifted_at": "2026-12-30T18:57:57+00:00",
+      "reason": "DATEX closure record is no longer active"
+    },
+    {
+      "sid": "signs/M25-S4059B",
+      "note": "A282 NB left tunnel closure cleared per Andrew 30 Dec 2026; NH record stuck since 17:03",
+      "date_added": "2026-12-30",
+      "fingerprint": {
+        "datex": [
+          {
+            "created": "2026-12-30T16:22:09.09Z",
+            "start": "2026-12-30T16:22:09.09Z",
+            "type": "laneClosures"
+          }
+        ]
+      },
+      "entry": "54f29ee5719ad518bd87",
+      "lifted_at": "2026-12-30T18:57:57+00:00",
+      "reason": "DATEX closure record changed (creation or start time, or closure type)"
+    }
+  ],
   "captured": {}
 }
