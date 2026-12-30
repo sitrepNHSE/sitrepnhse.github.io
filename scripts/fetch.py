@@ -649,6 +649,14 @@ def _main_se():
                             previous=previous_sign_texts((OUT, "lanes")))
     except BaseException as ex:
         print("WARN sign closures", (str(ex)[:60] or type(ex).__name__), file=sys.stderr)
+    import national as _national
+    closure_filter.update_suppression(_national._pick(CAPTURED_CLOSURES, "unplanned")
+                                      if status.get("closures") == "ok" else None)
+    closure_filter._state["suppression_checked"] = True
+    try:
+        sign_lanes.normalize_tunnel_closures(nh, data["signs"], now)
+    except Exception as ex:
+        print("WARN tunnel closures", str(ex)[:120], file=sys.stderr)
     closure_filter.adjust_datex(nh, available=status.get("closures") == "ok")
     all_lanes = lanes_part(nh, data["tomtom"])
     lanes = closure_filter.visible(all_lanes, now)

@@ -417,7 +417,7 @@ def build(signs, existing, closures_live, now):
         out.append(item)
     return out
 
-def merge_datex(items, signs, now):
+def _merge_datex_sections(items, signs, now):
     """Merge signal-derived DATEX lane closures for the same road, direction and section."""
     out, groups = [], {}
     filtered = closure_filter.sign_input(signs or [])
@@ -480,3 +480,350 @@ def merge_datex(items, signs, now):
         if start:
             c["start"] = start
     return [c for c in out if not (c.get("datex_sign_lane") and closure_filter.hidden(c, now))]
+
+
+# 30 Dec 2026: one event can set signals across several contiguous sections (e.g. Dartford A282 northbound).
+MERGE_WINDOW = __import__("datetime").timedelta(minutes=10)
+PLACE = r"(?:J\s?\d{1,2}(?:[A-Z])?|[ABM]\d{1,4}(?:\(M\))?(?:/[ABM]\d{1,4}(?:\(M\))?)*)"
+TUNNEL_RX = re.compile(r"\b(LEFT|RIGHT|WEST|WESTERN|EAST|EASTERN)\s+(?:TUNNEL|BORE)\s+(?:IS\s+)?CLOS(?:ED|URE)\b")
+
+
+def _dir(d):
+    return str(d or "").lower().replace("anti-clockwise", "anticlockwise").strip()
+
+
+def _node(v):
+    v = re.sub(r"\s+", "", v.upper())
+    return v
+
+
+def extents(c):
+    """Junction points and directed stretches named by a record or sign; None if its location is unclear."""
+    road = ticker._norm_road(c.get("road"))
+    loc = str(c.get("location") or "")
+    parts = [p.strip() for p in loc.split(";") if p.strip()]
+    nodes, edges = [], []
+    for p in parts:
+        u = p.upper()
+        found = False
+        for m in re.finditer(r"\bBETWEEN\s+(" + PLACE + r")\s+AND\s+(" + PLACE + r")\b", u):
+            a, b = _node(m.group(1)), _node(m.group(2))
+            edges.append((a, b))
+            nodes.extend((a, b))
+            found = True
+        if found:
+            continue
+        m = PAIR.search(u)
+        if m and re.search(r"\b(?:J\d|J\s)", m.group(0)):
+            a, b = jnorm(m.group(1)), jnorm(m.group(2))
+            edges.append((a, b))
+            nodes.extend((a, b))
+            continue
+        m = re.search(r"\b(?:WITHIN|AT)\s+(?:THE\s+)?(" + PLACE + r")(?:\s+JUNCTION)?\b", u)
+        if not m:
+            m = re.search(r"\b(?:EXIT\s+(?:FOR|TO)|ACCESS\s+FROM)\s+(" + PLACE + r")\b", u)
+        if not m:
+            # "M25 J18 anti-clockwise exit", ignoring the road name itself.
+            rest = re.sub(r"^" + ROAD + r"\b", "", u, count=1).strip()
+            m = re.search(r"\b(J\d{1,2}[A-Z]?)\b", rest)
+        if not m:
+            return None
+        nodes.append(_node(m.group(1)))
+    if not nodes:
+        return None
+    return {"nodes": list(dict.fromkeys(nodes)), "edges": edges}
+
+
+def _is_slip(c):
+    loc = str(c.get("location") or "")
+    parts = [p for p in loc.split(";") if p.strip()]
+    return c.get("kind") == "slip" or bool(parts) and all(
+        re.search(r"\b(?:exit|entry|access|slip)\b", p, re.I) and not re.search(r"\bbetween\b", p, re.I)
+        for p in parts)
+
+
+def tunnel_reason(legend, road, d):
+    t = closure_filter.norm([legend])
+    if not t or excluded_message(t):
+        return ""
+    ms = list(TUNNEL_RX.finditer(t))
+    if len(ms) != 1 or re.search(r"\b(?:BOTH|ALL)\b", t):
+        return ""
+    side = {"WESTERN": "WEST", "EASTERN": "EAST"}.get(ms[0].group(1), ms[0].group(1))
+    if road == "A282" and _dir(d) == "northbound":
+        if side == "LEFT":
+            return "Left (west) tunnel closed"
+        if side == "RIGHT":
+            return "Right (east) tunnel closed"
+    return side.capitalize() + " tunnel closed"
+
+
+def _companion(c, s, now):
+    """A VMS message on the same road and direction, at or next to this closure."""
+    road = ticker._norm_road(c.get("road"))
+    if ticker._norm_road(s.get("road")) != road:
+        return False
+    d, sd = _dir(direction(c)), _dir(direction(s))
+    if not d or d != sd:
+        return False
+    if s.get("journey") or closure_filter.old(s.get("set_at"), now):
+        return False
+    ids = {closure_filter.ident(x) for x in (c.get("signal_ids") or [c.get("sid")]) if x}
+    exact = closure_filter.ident(s.get("sid")) in ids
+    ct, st = closure_filter.parse(c.get("start")), closure_filter.parse(s.get("set_at"))
+    if ct and st and abs(ct - st) > __import__("datetime").timedelta(minutes=30) and not exact:
+        return False
+    if exact:
+        return True
+    a, b = extents(c), extents(s)
+    dist = 9999
+    if None not in (c.get("lat"), c.get("lon"), s.get("lat"), s.get("lon")):
+        dist = km((c["lat"], c["lon"]), (s["lat"], s["lon"]))
+    if a and b and set(a["nodes"]) & set(b["nodes"]):
+        return dist <= 5 or dist == 9999
+    if not a or not b:
+        return dist <= 1.0
+    return False
+
+
+def _tunnel_for(c, signs, now):
+    road, d = ticker._norm_road(c.get("road")), direction(c)
+    own = tunnel_reason(c.get("sign_text") or "", road, d)
+    if own:
+        return [own]
+    out = []
+    for s in signs:
+        if _companion(c, s, now):
+            r = tunnel_reason(" ".join(str(x or "") for x in s.get("lines") or []), road, d)
+            if r and r not in out:
+                out.append(r)
+    return out
+
+
+def normalize_tunnel_closures(items, signs, now):
+    """Closing one tunnel bore is a partial closure, even if the signal record was classified as full or slip."""
+    filtered = closure_filter.sign_input(signs or [])
+    for c in items or []:
+        if (c.get("src") != "NH" or c.get("planned") or not str(c.get("sid") or "").startswith("signs/")
+                or c.get("kind") not in ("full", "slip", "lane")):
+            continue
+        # Use the record's own legend first. A neighbouring lane record can inherit a tunnel message.
+        own = tunnel_reason(c.get("sign_text") or "", ticker._norm_road(c.get("road")), direction(c))
+        if c.get("kind") in ("full", "slip") and not own:
+            continue
+        rs = _tunnel_for(c, filtered, now)
+        if len(rs) != 1:
+            continue
+        if c.get("kind") != "lane" or c.get("datex_sign_lane"):
+            c.update(kind="lane", full=False, datex_sign_lane=True, from_signs=True, generic_lane=not bool(c.get("lanes")),
+                     reason=rs[0])
+            c.pop("slip_from_signs", None)
+            if c.get("datex_sign_lane") and not c.get("lanes"):
+                c["generic_lane"] = True
+    return items
+
+
+def _span(group):
+    edges, display = [], {}
+    adj = {}
+    for c in group:
+        e = extents(c)
+        for n in e["nodes"]:
+            adj.setdefault(n, set())
+            loc = str(c.get("location") or "").upper()
+            display.setdefault(n, n)
+        for a, b in e["edges"]:
+            edges.append((a, b))
+            adj[a].add(b)
+            adj[b].add(a)
+    if len(adj) < 2:
+        return group[0].get("location")
+    leaves = [n for n, ns in adj.items() if len(ns) <= 1]
+
+    def path(a, b):
+        q = [[a]]
+        seen = {a}
+        while q:
+            p = q.pop(0)
+            if p[-1] == b:
+                return p
+            for n in sorted(adj[p[-1]]):
+                if n not in seen:
+                    seen.add(n)
+                    q.append(p + [n])
+        return []
+
+    best = []
+    candidates = leaves if len(leaves) >= 2 else list(adj)
+    for i, a in enumerate(candidates):
+        for b in candidates[i + 1:]:
+            p = path(a, b)
+            if len(p) > len(best):
+                best = p
+    if len(best) < 2:
+        return group[0].get("location")
+    score = 0
+    for a, b in edges:
+        if a in best and b in best:
+            score += 1 if best.index(a) < best.index(b) else -1
+    if score < 0:
+        best.reverse()
+    c = group[0]
+    head = "%s %s" % (ticker._norm_road(c.get("road")), _dir(direction(c)))
+    return "%s %s to %s" % (head, display[best[0]], display[best[-1]])
+
+
+def _known_reason(c):
+    r = str(c.get("reason") or "").strip()
+    return "" if not r or r.lower().startswith("set from roadside") else r
+
+
+def merge_contiguous(items, signs, now):
+    filtered = closure_filter.sign_input(signs or [])
+    items = [dict(c) if c.get("datex_sign_lane") else c for c in items]
+
+    for c in items:
+        if not c.get("datex_sign_lane"):
+            continue
+        tunnel = _tunnel_for(c, filtered, now)
+        reasons = []
+        existing = _known_reason(c)
+        if existing:
+            reasons.extend(x.strip() for x in existing.split(";") if x.strip())
+        if len(tunnel) == 1 and tunnel[0] not in reasons:
+            reasons.append(tunnel[0])
+        for s in filtered:
+            if not _companion(c, s, now):
+                continue
+            r = incident(s)
+            t = text(s.get("lines"))
+            if not r and not excluded_message(t) and re.search(r"\bBRIDGE\s+(?:IS\s+)?CLOSED\b", t):
+                r = "Bridge closed"
+            if r and r not in reasons:
+                # Don't spread general incident messages across neighbouring sections beyond the existing matching.
+                a, b = extents(c), extents(s)
+                if a and b and set(a["nodes"]) == set(b["nodes"]):
+                    reasons.append(r)
+        if reasons:
+            c["reason"] = "; ".join(reasons)
+
+    def eligible(c):
+        d = _dir(direction(c))
+        return (c.get("datex_sign_lane") and c.get("kind") == "lane" and not c.get("planned")
+                and d in ("northbound", "southbound", "eastbound", "westbound", "clockwise", "anticlockwise")
+                and closure_filter.parse(c.get("start")) is not None and extents(c) is not None)
+
+    clusters = []
+    for i, c in enumerate(items):
+        if eligible(c):
+            clusters.append([i])
+
+    def joins(left, right):
+        a, b = items[left[0]], items[right[0]]
+        if ticker._norm_road(a.get("road")) != ticker._norm_road(b.get("road")):
+            return False
+        if _dir(direction(a)) != _dir(direction(b)):
+            return False
+        ls, rs = [items[i] for i in left], [items[i] for i in right]
+        both = ls + rs
+        times = [closure_filter.parse(c.get("start")) for c in both]
+        if max(times) - min(times) > MERGE_WINDOW:
+            return False
+        reasons = { _known_reason(c) for c in both if _known_reason(c) }
+        tunnels = {r for c in both for r in _known_reason(c).split("; ") if r.endswith("tunnel closed")}
+        if len(tunnels) > 1:
+            return False
+        incidents = {r for c in both for r in _known_reason(c).split("; ")
+                     if r and not r.endswith("tunnel closed")}
+        if len(incidents) > 1:
+            return False
+        # Keep separate slip-only closures separate. A slip may join a contiguous main-carriageway event.
+        if all(_is_slip(c) for c in both):
+            return False
+        connected = False
+        for x in ls:
+            for y in rs:
+                ex, ey = extents(x), extents(y)
+                if set(ex["nodes"]) & set(ey["nodes"]):
+                    connected = True
+        if not connected:
+            return False
+        pts = [(c["lat"], c["lon"]) for c in both if c.get("lat") is not None and c.get("lon") is not None]
+        if any(km(p, q) > 8 for n, p in enumerate(pts) for q in pts[n + 1:]):
+            return False
+        return True
+
+    changed = True
+    while changed:
+        changed = False
+        for i in range(len(clusters)):
+            for j in range(i + 1, len(clusters)):
+                if joins(clusters[i], clusters[j]):
+                    clusters[i] = sorted(clusters[i] + clusters[j])
+                    del clusters[j]
+                    changed = True
+                    break
+            if changed:
+                break
+
+    replace, drop = {}, set()
+    for cl in clusters:
+        if len(cl) < 2:
+            continue
+        group = [items[i] for i in cl]
+        span = _span(group)
+        first = None
+        # Pin the merged item at the first recorded point in the direction of travel.
+        m = re.search(r"\s(\S+) to (\S+)$", span or "")
+        if m:
+            start_node = m.group(1)
+            for c in group:
+                if start_node in extents(c)["nodes"] and not _is_slip(c):
+                    first = c
+                    break
+        base = dict(first or next((c for c in group if not _is_slip(c)), group[0]))
+        ids, lanes, reasons, texts, locations = [], [], [], [], []
+
+        def add(lst, values):
+            for v in values:
+                if v and v not in lst:
+                    lst.append(v)
+
+        for c in group:
+            add(ids, c.get("signal_ids") or [c.get("sid")])
+            add(lanes, c.get("lanes") or [])
+            add(reasons, [x.strip() for x in _known_reason(c).split(";") if x.strip()])
+            add(texts, [x.strip() for x in str(c.get("sign_text") or "").split(" | ") if x.strip()])
+            add(locations, [x.strip() for x in str(c.get("location") or "").split(";") if x.strip()])
+        base.update(location=span, lanes=lanes, signal_ids=ids, signs_count=len(ids),
+                    merged_locations=locations)
+        base["start"] = closure_filter.earliest(*(c.get("start") for c in group), now=now) or base.get("start")
+        updates = [c.get("upd") for c in group if closure_filter.parse(c.get("upd"))]
+        if updates:
+            base["upd"] = max(updates, key=closure_filter.parse)
+        ends = [c.get("end") for c in group]
+        base["end"] = None if any(not e for e in ends) else max(ends, key=lambda e: closure_filter.parse(e) or now)
+        if reasons:
+            base["reason"] = "; ".join(reasons)
+        if texts:
+            base["sign_text"] = " | ".join(texts)
+        if lanes:
+            base.pop("generic_lane", None)
+        else:
+            base["generic_lane"] = True
+        if base.get("lat") is None:
+            p = next((c for c in group if c.get("lat") is not None), None)
+            if p:
+                base["lat"], base["lon"] = p["lat"], p.get("lon")
+        replace[cl[0]] = base
+        drop.update(cl[1:])
+    return [replace.get(i, c) for i, c in enumerate(items) if i not in drop]
+
+
+def merge_datex(items, signs, now):
+    merged = _merge_datex_sections(items, signs, now)
+    try:
+        return merge_contiguous(merged, signs, now)
+    except Exception as ex:
+        print("WARN merge contiguous sign lanes: %s" % str(ex)[:120], file=__import__("sys").stderr)
+        return merged

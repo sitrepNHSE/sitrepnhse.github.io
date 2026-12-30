@@ -1,0 +1,987 @@
+{
+  "vms": [
+    {
+      "D2Payload": {
+        "vmsControllerStatus": [
+          {
+            "vmsControllerTableReference": {
+              "targetClass": "VmsControllerTable",
+              "idG": "VMS_Units",
+              "versionG": "2602.1"
+            },
+            "vmsControllerReference": {
+              "targetClass": "VmsController",
+              "idG": "signs/M25-M4838B",
+              "versionG": "2602.1"
+            },
+            "vmsStatus": [
+              {
+                "vmsStatus": {
+                  "workingStatus": "working ",
+                  "vmsMessage": [
+                    {
+                      "vmsMessage": {
+                        "messageSetBy": "System",
+                        "reasonForSetting": "System requested message. Priority Level=[28]",
+                        "messageInformationType": [
+                          "instructionOrMessage"
+                        ],
+                        "timeLastSet": "2026-12-30T17:28:30.30Z",
+                        "displayAreaSettings": [
+                          {
+                            "displayAreaSettings": {
+                              "vmsTextDisplay": {
+                                "textLine": [
+                                  {
+                                    "textLine": {
+                                      "textLine": "QUEUE"
+                                    },
+                                    "lineIndex": 0
+                                  },
+                                  {
+                                    "textLine": {
+                                      "textLine": "CAUTION"
+                                    },
+                                    "lineIndex": 1
+                                  }
+                                ]
+                              }
+                            },
+                            "displayAreaIndex": 0
+                          }
+                        ]
+                      },
+                      "messageIndex": 0
+                    }
+                  ],
+                  "vmsStatusExtensionG": {
+                    "vmsType": "monochromeGraphic",
+                    "description": "2x12 Characters",
+                    "externalIdentifier": "M25/4838B",
+                    "vmsLocation": {
+                      "locPointLocation": {
+                        "pointByCoordinates": {
+                          "pointCoordinates": {
+                            "latitude": 51.401423,
+                            "longitude": -0.537691
+                          }
+                        },
+                        "supplementaryPositionalDescription": {
+                          "locationDescription": "M25 anti-clockwise within J12",
+                          "roadInformation": [
+                            {
+                              "roadName": "M25"
+                            }
+                          ],
+                          "supplementaryPositionalDescriptionExtensionG": {
+                            "direction": "anticlockwise"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "vmsIndex": 0
+              }
+            ]
+          },
+          {
+            "vmsControllerTableReference": {
+              "targetClass": "VmsControllerTable",
+              "idG": "VMS_Units",
+              "versionG": "2602.1"
+            },
+            "vmsControllerReference": {
+              "targetClass": "VmsController",
+              "idG": "signs/A2-M8420A",
+              "versionG": "2602.1"
+            },
+            "vmsStatus": [
+              {
+                "vmsStatus": {
+                  "workingStatus": "working ",
+                  "vmsMessage": [
+                    {
+                      "vmsMessage": {
+                        "messageInformationType": [
+                          "instructionOrMessage"
+                        ],
+                        "timeLastSet": "2026-12-05T07:24:40.40Z",
+                        "displayAreaSettings": [
+                          {
+                            "displayAreaSettings": {
+                              "vmsTextDisplay": {
+                                "textLine": [
+                                  {
+                                    "textLine": {
+                                      "textLine": "A249 CLOSED"
+                                    },
+                                    "lineIndex": 0
+                                  },
+                                  {
+                                    "textLine": {
+                                      "textLine": "AFTER A2"
+                                    },
+                                    "lineIndex": 1
+                                  }
+                                ]
+                              }
+                            },
+                            "displayAreaIndex": 0
+                          }
+                        ]
+                      },
+                      "messageIndex": 0
+                    }
+                  ],
+                  "vmsStatusExtensionG": {
+                    "vmsType": "monochromeGraphic",
+                    "description": "2x12 Characters",
+                    "externalIdentifier": "A2/8420A",
+                    "vmsLocation": {
+                      "locPointLocation": {
+                        "pointByCoordinates": {
+                          "pointCoordinates": {
+                            "latitude": 51.401164,
+                            "longitude": 0.419182
+                          }
+                        },
+                        "supplementaryPositionalDescription": {
+                          "locationDescription": "A2 eastbound exit at a minor junction between A227 and M2/A289",
+                          "roadInformation": [
+                            {
+                              "roadName": "A2"
+                            }
+                          ],
+                          "supplementaryPositionalDescriptionExtensionG": {
+                            "direction": "eastBound"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "vmsIndex": 0
+              }
+            ]
+          },
+          {
+            "vmsControllerTableReference": {
+              "targetClass": "VmsControllerTable",
+              "idG": "VMS_Units",
+              "versionG": "2602.1"
+            },
+            "vmsControllerReference": {
+              "targetClass": "VmsController",
+              "idG": "signs/M25-M4842B",
+              "versionG": "2602.1"
+            },
+            "vmsStatus": [
+              {
+                "vmsStatus": {
+                  "workingStatus": "working ",
+                  "vmsMessage": [
+                    {
+                      "vmsMessage": {
+                        "messageSetBy": "External Center",
+                        "reasonForSetting": "Message set by External Center. Request_ID=[1e6b2901-9cfd-4e4a-9eb9-6e5ae6d9fe28]",
+                        "messageInformationType": [
+                          "instructionOrMessage"
+                        ],
+                        "timeLastSet": "2026-12-30T17:31:54.54Z",
+                        "displayAreaSettings": [
+                          {
+                            "displayAreaSettings": {
+                              "vmsTextDisplay": {
+                                "textLine": [
+                                  {
+                                    "textLine": {
+                                      "textLine": "M25 J4-J1A"
+                                    },
+                                    "lineIndex": 0
+                                  },
+                                  {
+                                    "textLine": {
+                                      "textLine": "1 HR DELAY"
+                                    },
+                                    "lineIndex": 1
+                                  }
+                                ]
+                              }
+                            },
+                            "displayAreaIndex": 0
+                          }
+                        ]
+                      },
+                      "messageIndex": 0
+                    }
+                  ],
+                  "vmsStatusExtensionG": {
+                    "vmsType": "monochromeGraphic",
+                    "description": "2x12 Characters",
+                    "externalIdentifier": "M25/4842B",
+                    "vmsLocation": {
+                      "locPointLocation": {
+                        "pointByCoordinates": {
+                          "pointCoordinates": {
+                            "latitude": 51.404734,
+                            "longitude": -0.5392
+                          }
+                        },
+                        "supplementaryPositionalDescription": {
+                          "locationDescription": "M25 anti-clockwise between J13 and J12",
+                          "roadInformation": [
+                            {
+                              "roadName": "M25"
+                            }
+                          ],
+                          "supplementaryPositionalDescriptionExtensionG": {
+                            "direction": "anticlockwise"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "vmsIndex": 0
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "closures": [
+    {
+      "D2Payload": {
+        "version": "3",
+        "situation": [
+          {
+            "idG": "signs/M25-S4838B",
+            "situationVersionTime": "2026-12-30T12:47:50.50Z",
+            "headerInformation": {
+              "confidentiality": "noRestriction",
+              "informationStatus": "real"
+            },
+            "situationRecord": [
+              {
+                "sitRoadOrCarriagewayOrLaneManagement": {
+                  "idG": "7-1798634241-de04e0b1-d816-4df8-9e59-b714b76c07ef-close",
+                  "versionG": "1",
+                  "situationRecordCreationTime": "2026-12-30T12:21:53.53Z",
+                  "situationRecordVersionTime": "2026-12-30T12:47:50.50Z",
+                  "probabilityOfOccurrence": "certain",
+                  "complianceOption": "mandatory",
+                  "roadOrCarriagewayOrLaneManagementType": {
+                    "value": "laneClosures"
+                  },
+                  "source": {
+                    "sourceIdentification": "Signs and Signals"
+                  },
+                  "validity": {
+                    "validityStatus": "active",
+                    "validityTimeSpecification": {
+                      "overallStartTime": "2026-12-30T12:21:53.53Z",
+                      "overallEndTime": "2026-12-30T12:36:53.53Z"
+                    }
+                  },
+                  "cause": {
+                    "causeType": "roadOrCarriagewayOrLaneManagement",
+                    "detailedCauseType": {
+                      "roadOrCarriagewayOrLaneManagementType": {
+                        "value": "laneClosures"
+                      }
+                    }
+                  },
+                  "generalPublicComment": [
+                    {
+                      "comment": "laneClosures"
+                    }
+                  ],
+                  "locationReference": {
+                    "locLinearLocation": {
+                      "gmlLineString": {
+                        "locGmlLineString": {
+                          "srsDimension": 2,
+                          "srsName": "ESPG::4326",
+                          "posList": "51.401408 -0.537684 51.401397 -0.537679 51.401389 -0.537675 51.400818 -0.537398 51.400658 -0.537294 51.399806 -0.536849 51.399478 -0.536656 51.399054 -0.536428 51.398936 -0.536359 51.398094 -0.535869 51.397043 -0.535226 51.39651 -0.534851 51.396458 -0.534815 51.396369 -0.534752 51.396218 -0.534646 51.394998 -0.533826 51.394151 -0.533137 51.393812 -0.532843 51.393548 -0.532607 51.393284 -0.532357 51.392847 -0.531904 51.392838 -0.531897 51.392816 -0.531873 51.392309 -0.531324 51.391944 -0.530905 51.39115 -0.529953 51.391022 -0.529785 51.390765 -0.529433 51.390555 -0.529136 51.390381 -0.52889"
+                        }
+                      },
+                      "supplementaryPositionalDescription": {
+                        "locationDescription": "M25 anti-clockwise within J12",
+                        "carriageway": [
+                          {
+                            "carriageway": {
+                              "value": "extendedG",
+                              "extendedValueG": "dualCarriageway"
+                            },
+                            "lane": [
+                              {
+                                "laneUsage": {
+                                  "value": "extendedG",
+                                  "extendedValueG": "cl1"
+                                },
+                                "laneNumber": 1,
+                                "laneExtensionG": {
+                                  "impactOnLanes": {
+                                    "impactExtensionG": {
+                                      "lanesStatus": "Open",
+                                      "laneImpactDirection": "aligned"
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "laneUsage": {
+                                  "value": "extendedG",
+                                  "extendedValueG": "cl2"
+                                },
+                                "laneNumber": 2,
+                                "laneExtensionG": {
+                                  "impactOnLanes": {
+                                    "impactExtensionG": {
+                                      "lanesStatus": "Open",
+                                      "laneImpactDirection": "aligned"
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "laneUsage": {
+                                  "value": "extendedG",
+                                  "extendedValueG": "cl3"
+                                },
+                                "laneNumber": 3,
+                                "laneExtensionG": {
+                                  "impactOnLanes": {
+                                    "impactExtensionG": {
+                                      "lanesStatus": "Open",
+                                      "laneImpactDirection": "aligned"
+                                    }
+                                  }
+                                }
+                              }
+                            ],
+                            "carriagewayExtensionG": {
+                              "impactOnCarriageway": {
+                                "numberOfLanesRestricted": 0,
+                                "numberOfOperationalLanes": 4
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "locSingleRoadLinearLocation": {
+                      "linearWithinLinearElement": [
+                        {
+                          "directionOnLinearSection": "anticlockwise",
+                          "directionRelativeOnLinearSection": "aligned",
+                          "heightGradeOfLinearSection": {
+                            "value": "extendedG",
+                            "extendedValueG": "start2End2"
+                          },
+                          "linearElement": {
+                            "locLinearElementByCode": {
+                              "roadName": "M25",
+                              "linearElementReferenceModel": "The Network Model",
+                              "linearElementIdentifier": "{44C35D5C-8585-4F54-BB78-2B486F69CC6A}",
+                              "linearElementByCodeExtensionG": {
+                                "linearElementType": "bCarriageway"
+                              }
+                            }
+                          },
+                          "fromPoint": {
+                            "locDistanceFromLinearElementStart": {
+                              "distanceAlong": 63.0
+                            }
+                          },
+                          "toPoint": {
+                            "locDistanceFromLinearElementStart": {
+                              "distanceAlong": 34.0
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "idG": "signs/M25-S4842B",
+            "situationVersionTime": "2026-12-30T12:47:50.50Z",
+            "headerInformation": {
+              "confidentiality": "noRestriction",
+              "informationStatus": "real"
+            },
+            "situationRecord": [
+              {
+                "sitRoadOrCarriagewayOrLaneManagement": {
+                  "idG": "7-1798634241-0fafc64d-8692-432e-bf6c-1b53532cb5d8-close",
+                  "versionG": "1",
+                  "situationRecordCreationTime": "2026-12-30T12:21:53.53Z",
+                  "situationRecordVersionTime": "2026-12-30T12:47:50.50Z",
+                  "probabilityOfOccurrence": "certain",
+                  "complianceOption": "mandatory",
+                  "roadOrCarriagewayOrLaneManagementType": {
+                    "value": "laneClosures"
+                  },
+                  "source": {
+                    "sourceIdentification": "Signs and Signals"
+                  },
+                  "validity": {
+                    "validityStatus": "active",
+                    "validityTimeSpecification": {
+                      "overallStartTime": "2026-12-30T12:21:53.53Z",
+                      "overallEndTime": "2026-12-30T12:36:53.53Z"
+                    }
+                  },
+                  "cause": {
+                    "causeType": "roadOrCarriagewayOrLaneManagement",
+                    "detailedCauseType": {
+                      "roadOrCarriagewayOrLaneManagementType": {
+                        "value": "laneClosures"
+                      }
+                    }
+                  },
+                  "generalPublicComment": [
+                    {
+                      "comment": "laneClosures"
+                    }
+                  ],
+                  "locationReference": {
+                    "locLinearLocation": {
+                      "gmlLineString": {
+                        "locGmlLineString": {
+                          "srsDimension": 2,
+                          "srsName": "ESPG::4326",
+                          "posList": "51.404722 -0.539194 51.404166 -0.538951 51.404121 -0.538943 51.403714 -0.538794 51.402566 -0.538256 51.402316 -0.53813 51.401943 -0.53796 51.401824 -0.537888 51.401666 -0.53781 51.401423 -0.537692"
+                        }
+                      },
+                      "supplementaryPositionalDescription": {
+                        "locationDescription": "M25 anti-clockwise between J13 and J12",
+                        "carriageway": [
+                          {
+                            "carriageway": {
+                              "value": "extendedG",
+                              "extendedValueG": "dualCarriageway"
+                            },
+                            "lane": [
+                              {
+                                "laneUsage": {
+                                  "value": "extendedG",
+                                  "extendedValueG": "cl1"
+                                },
+                                "laneNumber": 1,
+                                "laneExtensionG": {
+                                  "impactOnLanes": {
+                                    "impactExtensionG": {
+                                      "lanesStatus": "Open",
+                                      "laneImpactDirection": "aligned"
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "laneUsage": {
+                                  "value": "extendedG",
+                                  "extendedValueG": "cl2"
+                                },
+                                "laneNumber": 2,
+                                "laneExtensionG": {
+                                  "impactOnLanes": {
+                                    "impactExtensionG": {
+                                      "lanesStatus": "Open",
+                                      "laneImpactDirection": "aligned"
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "laneUsage": {
+                                  "value": "extendedG",
+                                  "extendedValueG": "cl3"
+                                },
+                                "laneNumber": 3,
+                                "laneExtensionG": {
+                                  "impactOnLanes": {
+                                    "impactExtensionG": {
+                                      "lanesStatus": "Open",
+                                      "laneImpactDirection": "aligned"
+                                    }
+                                  }
+                                }
+                              }
+                            ],
+                            "carriagewayExtensionG": {
+                              "impactOnCarriageway": {
+                                "numberOfLanesRestricted": 0,
+                                "numberOfOperationalLanes": 6
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "locSingleRoadLinearLocation": {
+                      "linearWithinLinearElement": [
+                        {
+                          "directionOnLinearSection": "anticlockwise",
+                          "directionRelativeOnLinearSection": "aligned",
+                          "heightGradeOfLinearSection": {
+                            "value": "extendedG",
+                            "extendedValueG": "start1End2"
+                          },
+                          "linearElement": {
+                            "locLinearElementByCode": {
+                              "roadName": "M25",
+                              "linearElementReferenceModel": "The Network Model",
+                              "linearElementIdentifier": "{AA3C38B9-5B1E-4F1C-8401-F3797A43FE92}",
+                              "linearElementByCodeExtensionG": {
+                                "linearElementType": "bCarriageway"
+                              }
+                            }
+                          },
+                          "fromPoint": {
+                            "locDistanceFromLinearElementStart": {
+                              "distanceAlong": 162.0
+                            }
+                          },
+                          "toPoint": {
+                            "locDistanceFromLinearElementStart": {
+                              "distanceAlong": 70.0
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "idG": "signs/A2-S8420A",
+            "situationVersionTime": "2026-12-30T02:52:47.47Z",
+            "headerInformation": {
+              "confidentiality": "noRestriction",
+              "informationStatus": "real"
+            },
+            "situationRecord": [
+              {
+                "sitRoadOrCarriagewayOrLaneManagement": {
+                  "idG": "7-1798598617-8d705f99-abb4-463c-9c34-5e6657ee7b29-close",
+                  "versionG": "1",
+                  "situationRecordCreationTime": "2026-12-30T02:32:30.30Z",
+                  "situationRecordVersionTime": "2026-12-30T02:52:47.47Z",
+                  "probabilityOfOccurrence": "certain",
+                  "complianceOption": "mandatory",
+                  "roadOrCarriagewayOrLaneManagementType": {
+                    "value": "laneClosures"
+                  },
+                  "source": {
+                    "sourceIdentification": "Signs and Signals"
+                  },
+                  "validity": {
+                    "validityStatus": "suspended",
+                    "validityTimeSpecification": {
+                      "overallStartTime": "2026-12-30T02:32:30.30Z",
+                      "overallEndTime": "2026-12-30T02:47:30.30Z"
+                    }
+                  },
+                  "cause": {
+                    "causeType": "roadOrCarriagewayOrLaneManagement",
+                    "detailedCauseType": {
+                      "roadOrCarriagewayOrLaneManagementType": {
+                        "value": "laneClosures"
+                      }
+                    }
+                  },
+                  "generalPublicComment": [
+                    {
+                      "comment": "laneClosures"
+                    }
+                  ],
+                  "locationReference": {
+                    "locLinearLocation": {
+                      "gmlLineString": {
+                        "locGmlLineString": {
+                          "srsDimension": 2,
+                          "srsName": "ESPG::4326",
+                          "posList": "51.401089 0.419207 51.401076 0.420578 51.401087 0.423671 51.401066 0.424153 51.401019 0.424846 51.401015 0.424961 51.400927 0.426271 51.400838 0.427231 51.400717 0.428329 51.400583 0.429263 51.400444 0.430183 51.400149 0.431922 51.400039 0.432766 51.399993 0.433193"
+                        }
+                      },
+                      "supplementaryPositionalDescription": {
+                        "locationDescription": "A2 eastbound at a minor junction between A227 and M2/A289",
+                        "carriageway": [
+                          {
+                            "carriageway": {
+                              "value": "extendedG",
+                              "extendedValueG": "dualCarriageway"
+                            },
+                            "lane": [
+                              {
+                                "laneUsage": {
+                                  "value": "extendedG",
+                                  "extendedValueG": "cl2"
+                                },
+                                "laneNumber": 2,
+                                "laneExtensionG": {
+                                  "impactOnLanes": {
+                                    "impactExtensionG": {
+                                      "lanesStatus": "Open",
+                                      "laneImpactDirection": "aligned"
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "laneUsage": {
+                                  "value": "extendedG",
+                                  "extendedValueG": "cl3"
+                                },
+                                "laneNumber": 3,
+                                "laneExtensionG": {
+                                  "impactOnLanes": {
+                                    "impactExtensionG": {
+                                      "lanesStatus": "Open",
+                                      "laneImpactDirection": "aligned"
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "laneUsage": {
+                                  "value": "extendedG",
+                                  "extendedValueG": "cl4"
+                                },
+                                "laneNumber": 4,
+                                "laneExtensionG": {
+                                  "impactOnLanes": {
+                                    "impactExtensionG": {
+                                      "lanesStatus": "Open",
+                                      "laneImpactDirection": "aligned"
+                                    }
+                                  }
+                                }
+                              }
+                            ],
+                            "carriagewayExtensionG": {
+                              "impactOnCarriageway": {
+                                "numberOfLanesRestricted": 0,
+                                "numberOfOperationalLanes": 4
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "locSingleRoadLinearLocation": {
+                      "linearWithinLinearElement": [
+                        {
+                          "directionOnLinearSection": "eastBound",
+                          "directionRelativeOnLinearSection": "aligned",
+                          "heightGradeOfLinearSection": {
+                            "value": "extendedG",
+                            "extendedValueG": "start1End1"
+                          },
+                          "linearElement": {
+                            "locLinearElementByCode": {
+                              "roadName": "A2",
+                              "linearElementReferenceModel": "The Network Model",
+                              "linearElementIdentifier": "{E2542253-91B0-4EF5-93E7-089531EC440D}",
+                              "linearElementByCodeExtensionG": {
+                                "linearElementType": "aCarriageway"
+                              }
+                            }
+                          },
+                          "fromPoint": {
+                            "locDistanceFromLinearElementStart": {
+                              "distanceAlong": 69.0
+                            }
+                          },
+                          "toPoint": {
+                            "locDistanceFromLinearElementStart": {
+                              "distanceAlong": 109.0
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "suppressed": {
+    "signs/A2-M8420A": {
+      "address": "A2/8420A",
+      "note": "Lost comms per Andrew 29 Dec 2026",
+      "date_added": "2026-12-29",
+      "message": "A249 CLOSED AFTER A2",
+      "fingerprint": {
+        "vms": {
+          "legend": "A249 CLOSED AFTER A2"
+        }
+      }
+    },
+    "signs/M25-S4838B": {
+      "address": "M25/4838B",
+      "note": "Signals not live (stuck since 12:21) per Andrew 30 Dec 2026",
+      "date_added": "2026-12-30",
+      "message": "Lane closure from signals: M25 anti-clockwise within J12",
+      "fingerprint": {
+        "datex": [
+          {
+            "created": "2026-12-30T12:21:53.53Z",
+            "start": "2026-12-30T12:21:53.53Z",
+            "type": "laneClosures"
+          }
+        ]
+      }
+    },
+    "signs/M25-S4842B": {
+      "address": "M25/4842B",
+      "note": "Signals not live (stuck since 12:21) per Andrew 30 Dec 2026",
+      "date_added": "2026-12-30",
+      "message": "Lane closure from signals: M25 anti-clockwise between J13 and J12",
+      "fingerprint": {
+        "datex": [
+          {
+            "created": "2026-12-30T12:21:53.53Z",
+            "start": "2026-12-30T12:21:53.53Z",
+            "type": "laneClosures"
+          }
+        ]
+      }
+    }
+  },
+  "a282": {
+    "lanes": [
+      {
+        "src": "NH",
+        "kind": "full",
+        "full": true,
+        "planned": false,
+        "road": "A282",
+        "direction": "northbound",
+        "location": "A282 northbound within the A296/A225 junction",
+        "lanes": [],
+        "desc": "",
+        "start": "2026-12-30T16:22+00:00",
+        "end": null,
+        "sid": "signs/M25-M4076B",
+        "upd": "2026-12-30T17:03+00:00",
+        "reason": "set from roadside signs/signals - no cause given",
+        "mp": null,
+        "lat": 51.4382,
+        "lon": 0.2387,
+        "from_signs": true,
+        "sign_text": "LEFT TUNNEL / CLOSED"
+      },
+      {
+        "src": "NH",
+        "kind": "full",
+        "full": true,
+        "planned": false,
+        "road": "A282",
+        "direction": "northbound",
+        "location": "A282 northbound between A296/A225 and A206",
+        "lanes": [],
+        "desc": "",
+        "start": "2026-12-30T16:22+00:00",
+        "end": null,
+        "sid": "signs/M25-M4062B",
+        "upd": "2026-12-30T17:03+00:00",
+        "reason": "set from roadside signs/signals - no cause given",
+        "mp": null,
+        "lat": 51.4497,
+        "lon": 0.2371,
+        "from_signs": true,
+        "sign_text": "LEFT TUNNEL / CLOSED"
+      },
+      {
+        "src": "NH",
+        "kind": "slip",
+        "full": false,
+        "planned": false,
+        "road": "A282",
+        "direction": "northbound",
+        "location": "A282 northbound exit for A206",
+        "lanes": [],
+        "desc": "",
+        "start": "2026-12-30T16:21+00:00",
+        "end": null,
+        "sid": "signs/M25-M4059B",
+        "upd": "2026-12-30T17:03+00:00",
+        "reason": "set from roadside signs/signals - no cause given",
+        "mp": null,
+        "lat": 51.4533,
+        "lon": 0.2401,
+        "from_signs": true,
+        "sign_text": "LEFT TUNNEL / CLOSED"
+      },
+      {
+        "src": "NH",
+        "kind": "lane",
+        "full": false,
+        "planned": false,
+        "road": "A282",
+        "direction": "northbound",
+        "location": "A282 northbound within the A206 junction",
+        "lanes": [],
+        "desc": "",
+        "start": "2026-12-30T16:22:00+00:00",
+        "end": null,
+        "sid": "signs/M25-S4059B",
+        "upd": "2026-12-30T17:03+00:00",
+        "reason": "set from roadside signs/signals - no cause given",
+        "mp": null,
+        "lat": 51.4616,
+        "lon": 0.255,
+        "generic_lane": true,
+        "datex_sign_lane": true,
+        "from_signs": true,
+        "signal_ids": [
+          "signs/M25-S4059B"
+        ],
+        "signs_count": 1
+      }
+    ],
+    "signs": [
+      {
+        "road": "A282",
+        "direction": "southbound",
+        "location": "A282 southbound between A206 and A296/A225",
+        "set_at": "2026-12-30T15:26+00:00",
+        "lines": [
+          "DART CHARGE",
+          "PAY ONLINE"
+        ],
+        "size": "2x12 Characters",
+        "journey": false,
+        "sig": 1,
+        "lat": 51.44378,
+        "lon": 0.23725,
+        "sid": "signs/M25-M4068A",
+        "set_by": "External Center",
+        "reason": "Message set by External Center. Request_ID=[e71c31f9-3768-4876-afff-b4784c2050a4]"
+      },
+      {
+        "road": "A282",
+        "direction": "clockwise",
+        "location": "M25 J2 clockwise exit",
+        "set_at": "2026-12-30T15:29+00:00",
+        "lines": [
+          "DART CHARGE",
+          "PAY ONLINE"
+        ],
+        "size": "2x12 Characters",
+        "journey": false,
+        "sig": 1,
+        "lat": 51.43522,
+        "lon": 0.23922,
+        "sid": "signs/M25-M4078A",
+        "set_by": "External Center",
+        "reason": "Message set by External Center. Request_ID=[c2d8bfea-96fb-4043-a6e3-e8934c1f8441]"
+      },
+      {
+        "road": "A282",
+        "direction": "southbound",
+        "location": "A282 southbound between A206 and A296/A225",
+        "set_at": "2026-12-30T13:19+00:00",
+        "lines": [
+          "DART CHARGE",
+          "PAY ONLINE",
+          "OR BY PHONE"
+        ],
+        "size": "3x18 Characters",
+        "journey": false,
+        "sig": 1,
+        "lat": 51.44977,
+        "lon": 0.23762,
+        "sid": "signs/M25-M4061A",
+        "set_by": "External Center",
+        "reason": "Message set by External Center. Request_ID=[49f033b4-d491-4639-b6e3-aaef109493c8]"
+      },
+      {
+        "road": "A282",
+        "direction": "northbound",
+        "location": "A282 northbound between A296/A225 and A206",
+        "set_at": "2026-12-30T16:22+00:00",
+        "lines": [
+          "LEFT TUNNEL",
+          "CLOSED"
+        ],
+        "size": "3x13 Characters",
+        "journey": false,
+        "sig": 3,
+        "lat": 51.44883,
+        "lon": 0.23626,
+        "sid": "signs/M25-M4062B",
+        "set_by": "Operator",
+        "reason": "Operator requested message. Priority Level=[10]"
+      },
+      {
+        "road": "A282",
+        "direction": "northbound",
+        "location": "A282 northbound exit for A206",
+        "set_at": "2026-12-30T16:21+00:00",
+        "lines": [
+          "LEFT TUNNEL",
+          "CLOSED"
+        ],
+        "size": "3x13 Characters",
+        "journey": false,
+        "sig": 3,
+        "lat": 51.45113,
+        "lon": 0.23902,
+        "sid": "signs/M25-M4059B",
+        "set_by": "Operator",
+        "reason": "Operator requested message. Priority Level=[10]"
+      },
+      {
+        "road": "A282",
+        "direction": "northbound",
+        "location": "A282 northbound within the A296/A225 junction",
+        "set_at": "2026-12-30T16:22+00:00",
+        "lines": [
+          "LEFT TUNNEL",
+          "CLOSED"
+        ],
+        "size": "2x12 Characters",
+        "journey": false,
+        "sig": 3,
+        "lat": 51.43624,
+        "lon": 0.2388,
+        "sid": "signs/M25-M4076B",
+        "set_by": "Operator",
+        "reason": "Operator requested message. Priority Level=[10]"
+      },
+      {
+        "road": "A282",
+        "direction": "northbound",
+        "location": "A282 northbound within the A296/A225 junction",
+        "set_at": "2026-12-30T16:47+00:00",
+        "lines": [
+          "QUEUE",
+          "CAUTION"
+        ],
+        "size": "2x12 Characters",
+        "journey": false,
+        "sig": 2,
+        "lat": 51.43027,
+        "lon": 0.23913,
+        "sid": "signs/M25-M4083B",
+        "set_by": "System",
+        "reason": "System requested message. Priority Level=[28]"
+      }
+    ]
+  }
+}

@@ -134,8 +134,18 @@ def prepare(now, pages):
             history = {k: dict(v) for k, v in saved.items() if isinstance(v, dict)}
         suppressed = load(SUPPRESSED_FILE, {}) or {}
         sup = set()
+        import suppression
+        sst = suppression.state()
+        entries = {}
         for k, v in suppressed.items():
+            if suppression.is_lifted(k, v, sst):
+                continue
+            entries[k] = v
             sup.add(ident(k))
+            eid = suppression.entry_id(k, v)
+            if (isinstance(v, dict) and v.get("fingerprint")) or eid in sst["captured"]:
+                # Exact devices only: an S signal and an M variable message sign can share a geographic address.
+                continue
             if "/" in str(k) and not str(k).lower().startswith("signs/"):
                 sup.add(address(k))
             if isinstance(v, dict) and v.get("address"):
@@ -146,7 +156,7 @@ def prepare(now, pages):
                 for c in items:
                     if str(c.get("sid") or "").startswith("signclosure/") and c.get("start"):
                         seed[c["sid"]] = earliest(seed.get(c["sid"]), c["start"], now=now)
-        _state.update(now=now, history=history, signs={}, suppressed=sup, active=True, pages=pages,
+        _state.update(now=now, history=history, signs={}, suppressed=sup, suppression_entries=entries, active=True, pages=pages,
                       seen=set(), has_vms=bool(pages), has_datex=False, seed=seed, scopes=set())
         if not pages:
             return
@@ -194,6 +204,110 @@ def prepare(now, pages):
                     info["times"].append(t or feed_t)
     for cid, vals in statuses.items():
         _state["signs"][cid]["fault"] = bool(vals) and all(vals)
+
+def update_suppression(closure_pages=None):
+    """Lift manual suppressions whose recorded setting has cleared or changed."""
+    if not _state["active"]:
+        return
+    import suppression
+    entries = _state.get("suppression_entries") or {}
+    if not entries:
+        return
+    st = suppression.state()
+    before = json.dumps(st, sort_keys=True)
+    pages = _state.get("pages")
+    snap = suppression.snapshot(pages, closure_pages, _state["now"])
+    now = _state["now"]
+    for k, v in list(entries.items()):
+        eid = suppression.entry_id(k, v)
+        fp = v.get("fingerprint") if isinstance(v, dict) else None
+        fp = fp or st["captured"].get(eid)
+        if not fp:
+            # Entries added by hand without a fingerprint capture the first complete live state.
+            if snap["vms"] is None or snap["datex"] is None:
+                continue
+            fp = suppression.capture(k, snap)
+            if fp:
+                st["captured"][eid] = fp
+                reason = None
+            else:
+                reason = "sign or signal is no longer set"
+        else:
+            reason = suppression.change(fp, k, snap)
+        if reason:
+            vv = v if isinstance(v, dict) else {}
+            lifted = {"sid": k, "note": vv.get("note", ""), "date_added": vv.get("date_added"),
+                      "fingerprint": fp, "entry": eid,
+                      "lifted_at": now.astimezone(LON).isoformat(timespec="seconds"), "reason": reason}
+            st["lifted"].append(lifted)
+            st["captured"].pop(eid, None)
+            entries.pop(k, None)
+            print("::notice::Suppression lifted: %s: %s" % (k, reason))
+            _clear_lifted_history(k, closure_pages, pages)
+    # Keep every lifted entry still referenced by the configuration, plus the latest 50 removed ones.
+    configured = {suppression.entry_id(k, v) for k, v in (load(SUPPRESSED_FILE, {}) or {}).items()}
+    recent = [x for x in st["lifted"] if x.get("entry") not in configured][-50:]
+    st["lifted"] = [x for x in st["lifted"] if x.get("entry") in configured or x in recent]
+    st["captured"] = {k: v for k, v in st["captured"].items() if k in configured}
+    sup = set()
+    for k, v in entries.items():
+        sup.add(ident(k))
+        if (isinstance(v, dict) and v.get("fingerprint")) or suppression.entry_id(k, v) in st["captured"]:
+            continue
+        if "/" in str(k) and not str(k).lower().startswith("signs/"):
+            sup.add(address(k))
+        if isinstance(v, dict) and v.get("address"):
+            sup.add(address(v["address"]))
+    _state["suppressed"] = sup
+    if json.dumps(st, sort_keys=True) != before:
+        suppression.write(suppression.STATE_FILE, st)
+
+
+def _clear_lifted_history(k, closure_pages, pages):
+    """A new setting must not inherit the age of the stuck setting that was suppressed."""
+    h = _state["history"]
+    kid = ident(k)
+    locations = []
+    for key in list(h):
+        parts = key.split("|", 2)
+        if parts[0] in ("d", "v") and len(parts) == 3 and ident(parts[1]) == kid:
+            del h[key]
+            _state["seen"].discard(key)
+    import sign_lanes
+    groups = set()
+    for p in closure_pages or []:
+        for sit in get(p, "D2Payload", "situation") or []:
+            if ident(sit.get("idG")) == kid:
+                for rec in sit.get("situationRecord") or []:
+                    for r in rec.values():
+                        if isinstance(r, dict):
+                            import sitrep
+                            for seg in sitrep.segments(r):
+                                locations.append((seg.get("road"), sitrep.display_direction(seg.get("desc"), seg.get("direction")) or "",
+                                                  seg.get("desc") or ""))
+    for p in pages or []:
+        for ctl in get(p, "D2Payload", "vmsControllerStatus") or []:
+            if ident(get(ctl, "vmsControllerReference", "idG")) == kid:
+                import sitrep
+                for vs in ctl.get("vmsStatus") or []:
+                    spd = get(vs, "vmsStatus", "vmsStatusExtensionG", "vmsLocation", "locPointLocation",
+                              "supplementaryPositionalDescription") or {}
+                    desc = spd.get("locationDescription") or ""
+                    m = re.match(r"\s*(A\d+(?:\(M\))?|M\d+)", desc.upper())
+                    if m:
+                        locations.append((m.group(1), sitrep.display_direction(desc, None) or "", desc))
+    for road, d, loc in locations:
+        road = sign_lanes.ticker._norm_road(road)
+        sec = sign_lanes.section({"road": road, "direction": d, "location": loc, "lines": []})
+        d0 = sec[1] or "unknown"
+        for slip in ("", "-slip"):
+            for kind in ("datex-lane-", "lane-"):
+                groups.add("g|SE|%s|%s|%s" % (road, kind + d0 + slip, str(sec[5]).upper()))
+    for key in groups:
+        h.pop(key, None)
+        _state["seen"].discard(key)
+        _state.get("seed", {}).pop(key, None)
+
 
 def excluded_sign(sid):
     if not sid:

@@ -3,18 +3,41 @@
     "address": "A2/8420A",
     "note": "Lost comms per Andrew 29 Dec 2026",
     "date_added": "2026-12-29",
-    "message": "A249 CLOSED AFTER A2"
+    "message": "A249 CLOSED AFTER A2",
+    "fingerprint": {
+      "vms": {
+        "legend": "A249 CLOSED AFTER A2"
+      }
+    }
   },
   "signs/M25-S4838B": {
     "address": "M25/4838B",
     "note": "Signals not live (stuck since 12:21) per Andrew 30 Dec 2026",
     "date_added": "2026-12-30",
-    "message": "Lane closure from signals: M25 anti-clockwise within J12"
+    "message": "Lane closure from signals: M25 anti-clockwise within J12",
+    "fingerprint": {
+      "datex": [
+        {
+          "created": "2026-12-30T12:21:53.53Z",
+          "start": "2026-12-30T12:21:53.53Z",
+          "type": "laneClosures"
+        }
+      ]
+    }
   },
   "signs/M25-S4842B": {
     "address": "M25/4842B",
     "note": "Signals not live (stuck since 12:21) per Andrew 30 Dec 2026",
     "date_added": "2026-12-30",
-    "message": "Lane closure from signals: M25 anti-clockwise between J13 and J12"
+    "message": "Lane closure from signals: M25 anti-clockwise between J13 and J12",
+    "fingerprint": {
+      "datex": [
+        {
+          "created": "2026-12-30T12:21:53.53Z",
+          "start": "2026-12-30T12:21:53.53Z",
+          "type": "laneClosures"
+        }
+      ]
+    }
   }
 }

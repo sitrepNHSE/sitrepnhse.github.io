@@ -624,6 +624,19 @@ def build(now, captured, se_status=None, vms_pages=None):
                                   previous=fetch.previous_sign_texts((OUT, "closures"), (os.path.join(ROOT, "data.json"), "lanes")))
     except BaseException as ex:
         print("WARN national sign closures", (str(ex)[:60] or type(ex).__name__), file=sys.stderr)
+    if not closure_filter._state.get("suppression_checked"):
+        closure_filter.update_suppression(un_pages)
+        closure_filter._state["suppression_checked"] = True
+    # A single closed tunnel bore is a partial closure, shown on the South East page as a lane closure.
+    try:
+        import sign_lanes
+        for c in allc:
+            if (c.get("src") == "NH" and not c.get("planned") and str(c.get("sid") or "").startswith("signs/")
+                    and sign_lanes.tunnel_reason(c.get("sign_text") or "", ticker._norm_road(c.get("road")), c.get("direction"))):
+                c["_partial_tunnel"] = True
+        allc = [c for c in allc if not c.get("_partial_tunnel")]
+    except Exception as ex:
+        print("WARN national tunnel closures", str(ex)[:80], file=sys.stderr)
     closure_filter.adjust_datex(allc, available=un_pages is not None)
     # 28 Dec 2026 (Andrew): add roadside-sign-only full and slip closures nationally when not yet in the DATEX feed.
     try:
