@@ -1,4 +1,4 @@
-const CACHE_NAME = "nh-se-plotting-v16";
+const CACHE_NAME = "nh-se-plotting-v17";
 const ASSETS = [
   "./",
   "./index.html",
@@ -6,7 +6,9 @@ const ASSETS = [
   "./config.js",
   "./storage.js",
   "./supabase-adapter.js",
+  "../location-search.js?v=1",
   "./app.js",
+  "./app.js?v=17",
   "./data/posts.json",
   "./data/slips.json",
   "./data/junction_points.json",

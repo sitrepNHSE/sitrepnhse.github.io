@@ -202,6 +202,50 @@ body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
 .impl-slip{margin-top:4px;font-size:12.5px;line-height:1.35;color:#ffc266;border-left:3px solid #ff9f1a;padding:1px 0 1px 7px}
 .impl-mk{width:18px;height:18px;margin:12px;border-radius:50%;background:#1b1f24;border:4px solid #ff9f1a;box-sizing:border-box;box-shadow:0 0 0 2px rgba(0,0,0,.55)}
 .impl-pop b{color:#b35c00}.impl-pop span{color:#444;font-size:12px}
+
+/* Live map: marker post and junction search */
+#mps{position:absolute;top:8px;left:8px;width:min(460px,calc(100% - 16px));z-index:1150}
+#mps [hidden]{display:none!important}
+.mps-field{display:flex;align-items:center;background:#0f1822;border:1px solid #3a5a80;border-radius:10px;box-shadow:0 3px 12px rgba(0,0,0,.35);overflow:hidden}
+.mps-field:focus-within{border-color:#ffb000;box-shadow:0 0 0 1px #ffb000}
+.mps-field svg{width:19px;height:19px;margin:0 2px 0 11px;flex:none;fill:none;stroke:#b7c5d3;stroke-width:2}
+#mps-input{flex:1;min-width:0;height:42px;min-height:42px;padding:0 8px;border:0;outline:0;background:transparent;color:#e6edf3;font:inherit;font-size:16px;box-sizing:border-box;-webkit-appearance:none;appearance:none}
+#mps-input::placeholder{color:#a9b9c9;opacity:1}
+#mps-input::-webkit-search-cancel-button,#mps-input::-webkit-search-decoration{-webkit-appearance:none;appearance:none;display:none}
+#mps-clear{flex:none;width:42px;height:42px;min-width:42px;min-height:42px;border:0;background:transparent;color:#e6edf3;font-size:18px;cursor:pointer;padding:0}
+#mps-drop{margin-top:4px;background:#0f1822;border:1px solid #3a5a80;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.55);max-height:min(380px,55dvh);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:4px;box-sizing:border-box}
+#mps-results:focus{outline:0}
+.mps-option{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:6px 10px;box-sizing:border-box;border-radius:7px;color:#e6edf3;font-size:14.5px;line-height:1.25;cursor:pointer;touch-action:manipulation}
+.mps-option.active,.mps-option:hover{background:#1d334b;color:#fff}
+.mps-option .mps-tag{flex:none;font-size:11.5px;color:#ffcc4d;font-weight:700}
+.mps-option small{display:block;color:#a9b9c9;font-size:12px;margin-top:2px}
+#mps-status{padding:11px 10px;color:#c9d6e2;font-size:14px;min-height:42px;box-sizing:border-box}
+#map .leaflet-top{top:56px}
+#layers{top:60px;max-height:calc(100% - 72px)}
+.mps-highlight{background:rgba(255,176,0,.3);border:4px solid #ffb000;border-radius:50%;box-sizing:border-box;box-shadow:0 0 0 3px #111,0 0 16px rgba(255,176,0,.9)}
+.leaflet-popup.mps-popup{margin-bottom:0}
+.mps-popup .leaflet-popup-content-wrapper{background:#0f1822;color:#e6edf3;border:1px solid #ffb000;border-radius:10px;padding:0;box-shadow:0 6px 24px rgba(0,0,0,.55)}
+.mps-popup .leaflet-popup-tip{background:#0f1822}
+.mps-popup .leaflet-popup-content{margin:10px 10px 8px;font:14px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;width:min(300px,calc(100vw - 64px))!important}
+.mps-popup .leaflet-popup-content-wrapper>div{position:relative}
+.leaflet-container a.leaflet-popup-close-button.mps-close,.mps-popup a.leaflet-popup-close-button{position:absolute;top:0;right:0;width:42px;height:42px;line-height:42px;padding:0;text-align:center;font-size:24px;color:#e6edf3;z-index:2}
+.mps-ptitle{font-size:17px;font-weight:800;padding-right:44px;min-height:28px;color:#fff;overflow-wrap:anywhere}
+.mps-details{display:flex;flex-wrap:wrap;gap:2px 12px;margin:3px 0 5px;font-size:13px}.mps-detail{display:flex;gap:5px;min-width:0}#map:has(.mps-popup) .leaflet-pane.leaflet-popup-pane{z-index:1050}
+.mps-details dt{color:#a9b9c9}.mps-details dd{margin:0;overflow-wrap:anywhere}
+.mps-camhead{font-weight:800;font-size:12px;color:#c9d6e2;margin:4px 0 3px}
+.mps-cams{display:flex;flex-direction:column;gap:4px}
+.mps-cam{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:42px;padding:4px 9px;border:1px solid #3a5a80;border-radius:8px;background:#15212f;color:#cfe2ff;font:inherit;font-size:13px;text-align:left;cursor:pointer;box-sizing:border-box;touch-action:manipulation}
+.mps-cam>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mps-cam small{display:inline;margin-left:5px;color:#a9b9c9;font-size:12px}
+.mps-cam .mps-dist{flex:none;color:#ffcc4d;font-weight:700}
+.mps-links{display:flex;gap:6px;margin-top:6px}
+.mps-links a{flex:1;padding:0 6px;font-size:13px;white-space:nowrap}
+#map:has(.mps-popup){z-index:1010}
+#map:has(.mps-popup) .leaflet-map-pane{z-index:1001}
+#layers{z-index:1120}
+.leaflet-container .mps-popup .mps-links a{color:#cfe2ff}
+@media(max-width:799px){
+ .mps-popup .leaflet-popup-content{width:min(340px,calc(100vw - 40px))!important}
+}
 </style><script src="../implied_slips.js"></script><script src="../slip_diversion.js"></script><!-- SEROC Live home-screen web app -->
 <meta name="theme-color" content="#0b0f14">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -228,6 +272,14 @@ body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
 </section>
 <div class="mapwrap">
 <div id="map" role="application" aria-label="Live map"></div>
+<div id="mps" role="search" aria-label="Find a marker post or junction">
+ <div class="mps-field">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg>
+  <input id="mps-input" type="search" placeholder="Search marker post or junction" aria-label="Search marker post or junction" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="mps-results" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="search">
+  <button id="mps-clear" type="button" aria-label="Clear search" title="Clear search" hidden>✕</button>
+ </div>
+ <div id="mps-drop" hidden><div id="mps-results" role="listbox" aria-label="Marker posts and junctions"></div><div id="mps-status" role="status" aria-live="polite" hidden></div></div>
+</div>
 <div id="layers" role="group" aria-label="Map layers"></div>
 <button class="mbtn" id="locate" type="button" aria-label="Show my location" title="Show my location">◎</button>
 <div id="sheet" role="dialog" aria-label="Details"></div>
@@ -1274,7 +1326,7 @@ async function loadAll(){
   if(NK&&NK.cameras)NATCAMS=NK.cameras;
   CAMDEAD=new Set(Array.isArray(D.cameras_dead)?D.cameras_dead:(K&&K.dead_fallback)||[]);
   if(LAYERS.nat.on||natLoaded){natLoaded=false;await loadNational()}
-  drawData();syncLayers();renderClosureList();
+  drawData();syncLayers();renderClosureList();if(window.serocMapSearchRefresh)window.serocMapSearchRefresh();
   const t=D.updated_at?ukTime(D.updated_at):'';
   let s=t?'Updated '+t+' UK':'';
   if(D.status&&D.status.tomtom&&D.status.tomtom!=='ok'&&D.status.tomtom!=='off')s+=' · TomTom unavailable';
@@ -1327,9 +1379,301 @@ function renderClosureList(){
 renderLayerPanel();syncLayers();
 // ?at=lat,lon opens the map zoomed to that point
 const AT=(new URLSearchParams(location.search).get('at')||'').split(',').map(Number);
-const goAt=()=>{if(AT.length===2&&AT.every(isFinite)&&AT[0]){map.setView(AT,15,{animate:false});L.circleMarker(AT,{radius:14,color:'#ffb000',weight:4,fill:false,interactive:false}).addTo(map)}};
+let mpsSelected=false;
+const goAt=()=>{if(!mpsSelected&&AT.length===2&&AT.every(isFinite)&&AT[0]){map.setView(AT,15,{animate:false});L.circleMarker(AT,{radius:14,color:'#ffb000',weight:4,fill:false,interactive:false}).addTo(map)}};
 goAt();
-loadAll().then(goAt);
+
+// ---------- Live map search: lazy-loaded on first focus ----------
+(function(){
+ const wrap=document.getElementById('mps'),input=document.getElementById('mps-input'),clear=document.getElementById('mps-clear');
+ const drop=document.getElementById('mps-drop'),list=document.getElementById('mps-results'),status=document.getElementById('mps-status');
+ let data=null,loading=null,matches=[],active=-1,marker=null,selection=0,extra=new Map(),dirs={};
+ const SNAP=()=>({});
+ const LINKS={'SWANLEY':1,'MERSTHAM':1,'THORPE':1,'CHILWORTH':1,'PITSEA':1};
+ function getJSON(url,optional){
+  return fetch(url).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).catch(e=>{if(optional)return null;throw e});
+ }
+ function loadScript(){
+  if(window.SerocLocationSearch)return Promise.resolve();
+  return new Promise((resolve,reject)=>{
+   const s=document.createElement('script');s.src='../location-search.js?v=1';
+   s.onload=()=>window.SerocLocationSearch?resolve():reject(new Error('Search unavailable'));
+   s.onerror=()=>{s.remove();reject(new Error('Search unavailable'))};
+   document.head.appendChild(s);
+  });
+ }
+ const LT={'BETWEEN_JUNCTIONS':'B','WITHIN_JUNCTION':'W','SLIP':'S','TUNNEL':'T'};
+ function letter(ref){const m=/^P\d+\/\d+([A-Z])$/.exec(ref||'');return m?m[1]:String(ref||'').replace(/[\d/]/g,'')}
+ function carriageway(m){
+  if(m.kind!=='Post'){
+   if(m.carriageway)return m.carriageway;
+   if(m.kind==='Slip'){const d=String(m.title).match(/\b(northbound|southbound|eastbound|westbound|anti-clockwise|anticlockwise|ACW|CW)\b/i);return d?d[1]:''}
+   return '';
+  }
+  const ref=m.label||'';
+  let best=null,bd=150;
+  for(const e of (extra.get(ref)||[])){
+   const d=camKm(m.lat,m.lon,e.lat,e.lon)*1000;
+   if(d<bd){best=e;bd=d}
+  }
+  const road=best?best.road:m.road;
+  const l=letter(ref);
+  const dir=(dirs[road]||{})[l]||'';
+  if(LINKS[road])return dir?dir.charAt(0).toUpperCase()+dir.slice(1):'Link road';
+  if(/^P\d+\/\d+[A-Z]$/.test(ref)){
+   let d=dir;
+   if(!d&&road==='M25')d=l==='A'?'clockwise':l==='B'?'anti-clockwise':'';
+   return 'Carriageway '+l+(d?' ('+d+')':'');
+  }
+  if(ref&&ref!=='NONE')return dir?dir.charAt(0).toUpperCase()+dir.slice(1):'Slip / link road';
+  return '';
+ }
+ function ensure(){
+  if(data)return Promise.resolve(data);
+  if(loading)return loading;
+  loading=Promise.all([
+   loadScript(),
+   getJSON('../incident-map/data/posts.json',true),
+   getJSON('../markerposts/data/posts.json',true),
+   getJSON('../markerposts/data/gazetteer.json',true),
+   getJSON('../incident-map/data/slips.json',true),
+   getJSON('../incident-map/data/junction_points.json',true)
+  ]).then(([,inc,main,gaz,sl,jp])=>{
+   if(!inc&&!main)throw new Error('No marker post data');
+   const roads=((inc&&inc.roads)||[]).slice(),tns=((inc&&inc.tns)||[]).slice();
+   const posts=((inc&&inc.p)||[]).slice(),junctions=((inc&&inc.j)||[]).slice();
+   const ri=new Map(roads.map((r,i)=>[r,i])),ti=new Map(tns.map((t,i)=>[t,i]));
+   const by=new Map();posts.forEach(p=>{const k=roads[p[0]]+'|'+p[1];if(!by.has(k))by.set(k,[]);by.get(k).push(p)});
+   const xref=new Map();posts.forEach(p=>{if(!/^P/.test(p[1]||'')){if(!xref.has(p[1]))xref.set(p[1],[]);xref.get(p[1]).push(p)}});
+   extra=new Map();dirs=(main&&main.dirs)||{};
+   if(main&&main.roads){
+    Object.keys(main.roads).forEach(road=>{
+     const R=main.roads[road];
+     (R.p||[]).forEach(a=>{
+      const ref=a[0]||'',lat=a[1],lon=a[2],tn=(R.tn||[])[a[3]]||'';
+      if(!ref||!Number.isFinite(lat)||!Number.isFinite(lon))return;
+      if(!extra.has(ref))extra.set(ref,[]);
+      extra.get(ref).push({road,lat,lon});
+      const near=p=>camKm(lat,lon,p[3],p[4])<0.1;
+      if((by.get(road+'|'+ref)||[]).some(near))return;
+      if(LINKS[road]&&(xref.get(ref)||[]).some(near))return;
+      if(!ri.has(road)){ri.set(road,roads.length);roads.push(road)}
+      if(!ti.has(tn)){ti.set(tn,tns.length);tns.push(tn)}
+      posts.push([ri.get(road),ref,ti.get(tn),lat,lon,LT[(main.meta&&main.meta.lt||[])[a[4]]]||'B']);
+     });
+    });
+   }
+   const known=new Set(junctions.map(j=>(j[0]+' '+j[1]).toUpperCase()));
+   ((gaz&&gaz.g)||[]).forEach(g=>{
+    if(g[1]!=='junction')return;
+    const m=/^\S+\s+(J\d+[A-Z]?)$/i.exec(g[0]||'');
+    if(!m||!g[0].toUpperCase().startsWith(String(g[2]).toUpperCase()+' '))return;
+    const key=(g[2]+' '+m[1]).toUpperCase();
+    if(!known.has(key)){known.add(key);junctions.push([g[2],m[1].toUpperCase(),g[3],g[4]]);}
+   });
+   data={roads,tns,posts,junctions,slips:(sl&&sl.s)||[],jpoints:(jp&&jp.p)||[],snapLocation:SNAP,junctionPointSnap:SNAP};
+   return data;
+  }).catch(e=>{loading=null;throw e});
+  return loading;
+ }
+ function normalize(q){
+  return String(q||'').toUpperCase().trim()
+   .replace(/\b(?:JUNCTION|JCT)\s*(?=\d)/g,'J')
+   .replace(/\b([MA])\s+(\d)/g,'$1$2')
+   .replace(/\b([MA]\d+(?:\(M\))?)(?=[PJ]\d)/g,'$1 ')
+   .replace(/\b([PJ])\s+(?=\d)/g,'$1')
+   .replace(/\s+/g,' ');
+ }
+ function sizeDrop(){
+  const h=wrap.parentElement.getBoundingClientRect().height;
+  drop.style.maxHeight=Math.max(88,Math.min(380,h-64))+'px';
+ }
+ function close(){
+  drop.hidden=true;input.setAttribute('aria-expanded','false');input.removeAttribute('aria-activedescendant');active=-1;
+ }
+ function show(){
+  sizeDrop();drop.hidden=false;input.setAttribute('aria-expanded','true');
+  const layers=document.getElementById('layers');layers.classList.remove('open');document.getElementById('layersBtn').setAttribute('aria-expanded','false');
+ }
+ function message(t){status.textContent=t;status.hidden=!t}
+ function setActive(i){
+  active=i;
+  [...list.children].forEach((o,n)=>{o.classList.toggle('active',n===i);o.setAttribute('aria-selected',n===i?'true':'false')});
+  if(i>=0&&list.children[i]){const o=list.children[i];input.setAttribute('aria-activedescendant',o.id);o.scrollIntoView({block:'nearest'})}
+  else input.removeAttribute('aria-activedescendant');
+ }
+ function render(){
+  clear.hidden=!input.value;
+  const q=normalize(input.value);
+  list.innerHTML='';matches=[];active=-1;input.removeAttribute('aria-activedescendant');
+  if(!q){message('');close();return}
+  show();
+  if(!data){message('Loading marker posts and junctions…');ensure().then(()=>{if(document.activeElement===input&&!drop.hidden)render()}).catch(failed);return}
+  let found=window.SerocLocationSearch.search(data,q,12);
+  const compact=s=>String(s||'').toUpperCase().replace(/\s+/g,'');
+  const cq=compact(q);
+  const wantsPost=/\bP\d/.test(q);
+  function score(m){
+   if(m.kind==='Post'){
+    if(compact(m.road+m.label)===cq||compact(m.label)===cq)return 0;
+    return wantsPost?1:4;
+   }
+   if(m.kind==='Junction'&&(compact(m.road+' '+m.label)===cq))return 0;
+   if(m.kind==='Junction')return 2;
+   return 3;
+  }
+  const seen=new Set();
+  matches=found.map((m,i)=>({m,i})).sort((a,b)=>score(a.m)-score(b.m)||a.i-b.i).map(x=>x.m).filter(m=>{
+   const k=m.title+'|'+Number(m.lat).toFixed(5)+'|'+Number(m.lon).toFixed(5);
+   if(seen.has(k)||!Number.isFinite(Number(m.lat))||!Number.isFinite(Number(m.lon)))return false;
+   seen.add(k);return true;
+  }).slice(0,12);
+  matches.forEach((m,i)=>{
+   const o=el('div','mps-option');o.id='mps-option-'+i;o.setAttribute('role','option');o.setAttribute('aria-selected','false');
+   const t=el('span',null,m.title);
+   const cw=m.kind==='Post'?carriageway(m):'';
+   if(cw)t.appendChild(el('small',null,cw));
+   o.appendChild(t);o.appendChild(el('span','mps-tag',m.kind));
+   o.addEventListener('mousedown',e=>e.preventDefault());
+   o.addEventListener('click',e=>{e.stopPropagation();choose(m)});
+   list.appendChild(o);
+  });
+  message(matches.length?'':'No matching marker posts or junctions in the South East data.');
+  list.scrollTop=0;drop.scrollTop=0;
+ }
+ function failed(){
+  if(!input.value.trim())return;
+  list.innerHTML='';matches=[];message('Could not load marker posts. Tap the search box to try again.');show();
+ }
+ function setURL(lat,lon){
+  const u=new URL(location.href);
+  const params=u.search.slice(1).split('&').filter(p=>p&&!/^at(?:=|$)/.test(p));
+  if(lat!=null)params.push('at='+Number(lat).toFixed(5)+','+Number(lon).toFixed(5));
+  history.replaceState(history.state,'',u.pathname+(params.length?'?'+params.join('&'):'')+u.hash);
+ }
+ function popup(m){
+  const box=el('div','mps-box');
+  const post=m.kind==='Post';
+  box.appendChild(el('div','mps-ptitle',post?m.road+' '+m.label:m.kind==='Junction'?m.road+' '+m.label:m.title));
+  const dl=el('dl','mps-details');
+  const rows=[['Road',m.road],[post?'Marker post':m.kind==='Junction'?'Junction':m.kind,post?m.label:m.kind==='Junction'?m.label:(m.slipRef||m.label||m.title)]];
+  const cw=carriageway(m);if(cw)rows.push(['Carriageway',cw]);
+  if(post&&m.section)rows.push(['Location',String(m.section).replace(/\b([AB])SIDE\b/g,'$1 side')]);
+  rows.forEach(([k,v])=>{if(v){const row=el('div','mps-detail');row.appendChild(el('dt',null,k));row.appendChild(el('dd',null,k==='Carriageway'?String(v).replace(/^Carriageway /,''):v));dl.appendChild(row)}});
+  box.appendChild(dl);
+  box.appendChild(el('div','mps-camhead','Nearest cameras'));
+  const cams=el('div','mps-cams');box.appendChild(cams);
+  function draw(){
+   const cameraList=(CAMS||[]).filter(c=>!CAMDEAD.has(c[0])&&Number.isFinite(c[4])&&Number.isFinite(c[5]))
+    .map(c=>[camKm(m.lat,m.lon,c[4],c[5]),c]).sort((a,b)=>a[0]-b[0]).slice(0,3);
+   const sig=CAMS?cameraList.map(t=>t[1][0]).join(',')||'none':'loading';
+   if(cams.dataset.sig===sig)return;
+   cams.dataset.sig=sig;cams.innerHTML='';
+   if(!CAMS){cams.appendChild(el('div',null,'Loading cameras…'));return}
+   if(!cameraList.length){cams.appendChild(el('div',null,'No available cameras.'));return}
+   cameraList.forEach(t=>{
+    const c=t[1],b=el('button','mps-cam');b.type='button';b.dataset.cam=c[0];
+    const text=el('span');text.appendChild(el('span',null,[c[1],c[2]].filter(Boolean).join(' · ')));
+    text.appendChild(el('small',null,['Cam '+c[0],c[3]].filter(Boolean).join(' · ')));
+    b.appendChild(text);b.appendChild(el('span','mps-dist',camDist(t[0])));
+    b.addEventListener('click',e=>{
+     e.stopPropagation();
+     const o={road:c[1],direction:c[3]||'',location:c[2],lat:c[4],lon:c[5],_anchorCam:c[0]};
+     csOpen(o,box,c[0]);
+    });
+    cams.appendChild(b);
+   });
+   const p=marker&&marker.getPopup();if(p&&p.isOpen())p.update();
+  }
+  const links=el('div','mps-links');
+  const ll=Number(m.lat).toFixed(6)+','+Number(m.lon).toFixed(6);
+  [['Google Maps','https://www.google.com/maps/search/?api=1&query='+ll],['what3words','https://what3words.com/'+ll]].forEach(([name,href])=>{
+   const a=el('a','mbtn',name+' ↗');a.href=href;a.target='_blank';a.rel='noopener noreferrer';links.appendChild(a);
+  });
+  box.appendChild(links);
+  draw();box._drawCams=draw;
+  return box;
+ }
+ function choose(m){
+  const token=++selection;
+  mpsSelected=true;
+  input.value=m.kind==='Post'?m.road+' '+m.label:m.kind==='Junction'?m.road+' '+m.label:m.title;
+  clear.hidden=false;close();input.blur();
+  closeSheet();
+  map.stop();
+  if(marker){map.removeLayer(marker);marker=null}
+  // Give the selected location and its cameras room on a phone.
+  const cl=document.getElementById('clist');
+  if(matchMedia('(max-width:799px)').matches&&!cl.classList.contains('collapsed')){
+   cl.classList.add('collapsed');document.getElementById('clistToggle').setAttribute('aria-expanded','false');cl.querySelector('.cl-arr').textContent='Show ▾';
+  }
+  map.invalidateSize({pan:false});
+  const ll=[Number(m.lat),Number(m.lon)];
+  marker=L.marker(ll,{icon:L.divIcon({className:'mps-highlight',iconSize:[30,30],iconAnchor:[15,15]}),zIndexOffset:2000,title:m.title,alt:m.title,keyboard:false}).addTo(map);
+  const current=marker,content=popup(m);
+  const maxH=Math.max(90,map.getSize().y-112);
+  current.bindPopup(content,{className:'mps-popup',offset:[0,-12],maxWidth:320,minWidth:200,maxHeight:maxH,
+   autoPan:true,autoPanPaddingTopLeft:L.point(8,58),autoPanPaddingBottomRight:L.point(12,30),keepInView:false});
+  current.on('popupopen',e=>{
+   content._drawCams();
+   const x=e.popup.getElement()&&e.popup.getElement().querySelector('.leaflet-popup-close-button');
+   if(x){x.setAttribute('aria-label','Close location popup');x.setAttribute('role','button');x.title='Close'}
+  });
+  setURL(ll[0],ll[1]);
+  let opened=false;
+  const open=()=>{
+   if(opened||token!==selection||marker!==current)return;
+   opened=true;map.off('moveend',open);
+   const p=current.getPopup();p.options.maxHeight=Math.max(90,map.getSize().y-112);
+   current.openPopup();
+  };
+  const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  if(reduce){map.setView(ll,15,{animate:false});open()}
+  else{
+   map.once('moveend',open);
+   map.flyTo(ll,15,{duration:0.8});
+   setTimeout(open,1200);
+  }
+ }
+ input.addEventListener('focus',()=>{
+  ensure().catch(()=>{});
+  if(input.value.trim())render();
+ });
+ input.addEventListener('pointerdown',()=>{ensure().catch(()=>{})});
+ input.addEventListener('click',()=>{if(input.value.trim()&&drop.hidden)render()});
+ input.addEventListener('input',render);
+ input.addEventListener('keydown',e=>{
+  e.stopPropagation();
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+   e.preventDefault();
+   if(drop.hidden){render();return}
+   if(!matches.length)return;
+   const n=e.key==='ArrowDown'?(active+1)%matches.length:(active<=0?matches.length-1:active-1);
+   setActive(n);
+  }else if(e.key==='Enter'){
+   e.preventDefault();
+   if(!drop.hidden&&matches.length)choose(matches[active>=0?active:0]);
+   else if(input.value.trim())render();
+  }else if(e.key==='Escape'){
+   e.preventDefault();close();
+  }else if(e.key==='Tab'){close()}
+ });
+ clear.addEventListener('click',()=>{
+  selection++;
+  input.value='';clear.hidden=true;list.innerHTML='';matches=[];close();
+  if(marker){map.removeLayer(marker);marker=null;setURL(null)}
+  input.focus();
+ });
+ document.addEventListener('click',e=>{if(!wrap.contains(e.target))close()});
+ document.getElementById('layersBtn').addEventListener('click',close);
+ map.on('click',close);
+ window.addEventListener('resize',()=>{if(!drop.hidden)sizeDrop()});
+ window.serocMapSearchRefresh=()=>{
+  if(marker){const p=marker.getPopup(),c=p&&p.getContent();if(c&&c._drawCams)c._drawCams();}
+ };
+})();
+
+loadAll().then(()=>{goAt();window.serocMapSearchRefresh()});
 setInterval(loadAll,5*60*1000);
 
 </script>
