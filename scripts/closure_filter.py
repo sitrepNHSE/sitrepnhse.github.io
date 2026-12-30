@@ -240,7 +240,7 @@ def mark_scope(scope):
 
 
 def in_scope(c):
-    return not c.get("planned") and bool(c.get("full") or c.get("kind") in ("full", "slip") or c.get("sign_lane"))
+    return not c.get("planned") and bool(c.get("full") or c.get("kind") in ("full", "slip") or c.get("sign_lane") or c.get("datex_sign_lane"))
 
 
 def hidden(c, now=None):
@@ -264,7 +264,7 @@ def adjust_datex(items, available=True):
             continue
         base = exact if exact is not None else c.get("start")
         sid = str(c.get("sid") or "")
-        if c.get("from_signs") and sid.startswith("signs/"):
+        if (c.get("from_signs") or c.get("datex_sign_lane")) and sid.startswith("signs/"):
             info = _state["signs"].get(sid) or {}
             # Signals can refresh their DATEX start time while the same closure remains active.
             key = "d|%s|%s|%s" % (sid, c.get("road"), c.get("kind"))

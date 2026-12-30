@@ -219,9 +219,16 @@ def nh_closures_part(now):
         if ctr:
             item["lat"], item["lon"] = round(ctr[0], 4), round(ctr[1], 4)
         k = (item["kind"], item["road"], item["direction"], item["location"], item["planned"])
+        if c.get("generic_lane"):
+            item["generic_lane"] = True
         if c.get("_started_exact"):
             item["_started_exact"] = c["_started_exact"]
-        if k not in seen:
+        if c["category"] == "lane" and c["source"] == "unplanned" and str(c.get("situation") or "").startswith("signs/"):
+            item["datex_sign_lane"] = True
+        # Signal-derived DATEX lane closures are filtered and merged per section later (sign_lanes.merge_datex).
+        if item.get("datex_sign_lane"):
+            out.append(item)
+        elif k not in seen:
             seen.add(k)
             out.append(item)
     return out
@@ -647,6 +654,11 @@ def _main_se():
     lanes = closure_filter.visible(all_lanes, now)
     hidden_items = [c for c in all_lanes if closure_filter.hidden(c, now)]
     closure_filter.strip_internal(lanes)
+    # 30 Dec 2026: DATEX signal records take priority; merge records for the same section.
+    try:
+        lanes[:] = sign_lanes.merge_datex(lanes, data["signs"], now)
+    except BaseException as ex:
+        print("WARN merge DATEX sign lanes", (str(ex)[:120] or type(ex).__name__), file=sys.stderr)
     visible_nh = [c for c in nh if not closure_filter.hidden(c, now)]
     try:
         old_data = json.load(open(OUT))

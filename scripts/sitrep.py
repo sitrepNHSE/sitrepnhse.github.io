@@ -355,6 +355,10 @@ def classify(seg, rec_type, source):
         return "slip" if seg["kind"] == "slipRoads" else "full"
     closed = sorted({c for c, s in seg["lanes"] if s in ("closed", "divert")})
     cat = _classify_lanes(seg, closed, source)
+    # 30 Dec 2026: signal-derived laneClosures records can list only open lanes. Those lists are unreliable,
+    # so retain the closure without inferring which lane numbers are closed (Andrew).
+    if cat is None and rec_type == "laneClosures":
+        return "lane"
     if cat == "full" and seg["kind"] == "slipRoads":
         return "slip"
     return cat
@@ -433,6 +437,17 @@ def process_closures(pages, source, now, future_until=None, live_filter=False):
                             continue
                         key = (sit.get("idG"), s["road"], s["direction"], s["desc"], cat)
                         if key in seen:
+                            if rtype == "laneClosures":
+                                extra = [lane_label(c) for c in sorted({c for c, st in s["lanes"] if st in ("closed", "divert")})]
+                                if extra:
+                                    for previous in reversed(items):
+                                        if (previous["situation"], previous["road"], previous["direction"], previous["location"], previous["category"]) == (sit.get("idG"), s["road"], display_direction(s["desc"], s["direction"]), s["desc"], cat):
+                                            for label in extra:
+                                                if label not in previous["lanes_closed"]:
+                                                    previous["lanes_closed"].append(label)
+                                            if any(st in ("closed", "divert") and c not in ("lh", "rh") for c, st in s["lanes"]):
+                                                previous.pop("generic_lane", None)
+                                            break
                             continue
                         seen.add(key)
                         closed = sorted({c for c, st in s["lanes"] if st in ("closed", "divert")})
@@ -454,6 +469,9 @@ def process_closures(pages, source, now, future_until=None, live_filter=False):
                             "lat_lon": list(s["pts"][0]) if s["pts"] else None,
                             "line": thin(s["pts"]),
                         })
+                        if rtype == "laneClosures" and not any(l and str(l).startswith("lane ") for l in items[-1]["lanes_closed"]):
+                            if not any(st in ("closed", "divert") and c not in ("lh", "rh") for c, st in s["lanes"]):
+                                items[-1]["generic_lane"] = True
                         if live_filter and source == "unplanned" and start:
                             items[-1]["_started_exact"] = start.astimezone(LON).isoformat(timespec="seconds")
     return items, dict(stats)
@@ -601,6 +619,11 @@ def merge_events(items):
         for l in it["lanes_closed"]:
             if l not in e["lanes_closed"]:
                 e["lanes_closed"].append(l)
+        if it.get("generic_lane"):
+            if not any(str(l).startswith("lane ") for l in e["lanes_closed"]):
+                e["generic_lane"] = True
+        elif it["lanes_closed"]:
+            e.pop("generic_lane", None)
         if it["line"]:
             e["lines"].append(it["line"])
     out = []

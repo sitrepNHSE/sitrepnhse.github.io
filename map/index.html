@@ -307,7 +307,7 @@ const CLOSED_ICON='<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"
 const INFO_ICON='<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="30" fill="#1d5fb5"/><rect x="28.6" y="27" width="6.8" height="21" rx="2.4" fill="#fff"/><circle cx="32" cy="19" r="3.8" fill="#fff"/></svg>';
 const ICON_LABEL={works:'Roadworks',bang:'Incident',accident:'Accident',queue:'Queues / congestion',narrow:'Lane closure / narrow lanes',laneclosed:'Lane closed',closed:'Road closed',flood:'Flooding',ice:'Ice / snow',breakdown:'Broken-down vehicle',info:'Information'};
 function iconKind(o){
- if(o.sign_lane)return 'laneclosed';
+ if(o.sign_lane||o.datex_sign_lane)return 'laneclosed';
  const t=((o.type||'')+' '+(o.htype||'')).toLowerCase(), ev=((o.events||[]).join(' ')+' '+(o.text||'')+' '+(o.desc||'')+' '+(o.location||'')).toLowerCase();
  const all=t+' '+ev;
  if(o.kind==='full'||o.full||o.closed||/road closed/.test(t)&&!/slip/.test(all))return 'closed';
@@ -1352,13 +1352,13 @@ function renderClosureList(){
   const b=el('button','cl-item '+(x.full?'closure':isSlip?'slip':planned?'minor':'major')+(isUnpl?' unplanned':''));b.type='button';
   const top=el('div','cl-top');
   if(isUnpl)top.appendChild(el('span','unpl','UNPLANNED'));
-  const tag=x.full?'FULL CLOSURE':x.kind==='shoulder'?'Hard shoulder closed':isSlip?'SLIP ROAD CLOSED':x.src==='TomTom'&&x.kind==='full'?'Road closed':'Lane closed';
+  const tag=x.full?'FULL CLOSURE':x.kind==='shoulder'?'Hard shoulder closed':isSlip?'SLIP ROAD CLOSED':x.src==='TomTom'&&x.kind==='full'?'Road closed':x.generic_lane?'Lane closure':'Lane closed';
   top.appendChild(el('span','cl-tag'+(x.full?' full':isSlip?' slip':''),tag+(x.from_signs?' (from signs)':'')));
   top.appendChild(el('span','cl-road',(x.road||'')+(x.direction?' '+x.direction:'')));
   top.appendChild(el('span','cl-src',x.src==='NH'?'National Highways, '+(x.planned?'planned':'unplanned'):'TomTom'));
   b.appendChild(top);
   let where=x.location||'';if(x.src==='TomTom')where=(x.from&&x.to&&x.from!==x.to?x.from+' → '+x.to:(x.from||x.to||''));
-  const meta=[where,x.sign_lane&&x.reason?x.reason:'',x.from_signs&&x.sign_text?'sign reads: '+x.sign_text:'',(x.lanes&&x.lanes.length&&!x.full)?'closed: '+x.lanes.join(', '):'',x.src==='TomTom'&&x.events?x.events.join(', '):''].filter(Boolean).join(' · ');
+  const meta=[where,(x.sign_lane||x.datex_sign_lane)&&x.reason&&!x.reason.toLowerCase().startsWith('set from roadside')?x.reason:'',x.from_signs&&x.sign_text?'sign reads: '+x.sign_text:'',(x.lanes&&x.lanes.length&&!x.full)?'closed: '+x.lanes.join(', '):'',x.src==='TomTom'&&x.events?x.events.join(', '):''].filter(Boolean).join(' · ');
   if(meta)b.appendChild(el('div','cl-meta',meta));
   if(window.ImpliedSlips)ImpliedSlips.addLines(b,x);
   b.addEventListener('click',()=>{

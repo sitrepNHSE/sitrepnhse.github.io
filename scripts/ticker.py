@@ -221,14 +221,14 @@ def _format_nh_lane(c):
     elif len(car_lanes) > 1:
         lane_txt = "%d lanes closed" % len(car_lanes)
     else:
-        lane_txt = "lane closed"
+        lane_txt = "lane closure" if c.get("generic_lane") else "lane closed"
 
     reason = (c.get("reason") or "").strip()
     if reason.lower().startswith("set from roadside"):
         reason = ""
     base = "%s: %s" % (head, lane_txt)
     text = ("%s – %s" % (base, reason)) if reason else base
-    if c.get("sign_lane"):
+    if c.get("sign_lane") or c.get("datex_sign_lane"):
         text = _clean(text, 125) + " (from signs)"
     return _clean(text, 140)
 

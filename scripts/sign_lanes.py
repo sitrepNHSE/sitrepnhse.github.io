@@ -37,8 +37,8 @@ CAMPAIGN_RX = re.compile(r"\b(?:DON'?T\s+DRINK|DRUG\s+DRIVING|COSTS\s+LIVES|DART
 JOURNEY_RX = re.compile(r"(?:^TO\b|\b\d+\s*(?:MINS?|MINUTES)\b|\bJOURNEY\s+TIMES?\b)")
 
 INCIDENTS = [
-    (r"\bSTRANDED\s+(?:VEHICLES?|LORR(?:Y|IES)|CARS?|HGV)\b", "Stranded vehicle"),
-    (r"\bBROKEN[\s-]*DOWN(?:\s+(?:VEHICLES?|LORRY|CAR))?\b|\bVEHICLE\s+BREAKDOWN\b", "Broken down vehicle"),
+    (r"\bSTRANDED\s+(?:VEHICLES?|LORR(?:Y|IES)|CARS?|HGV)\b", "stranded/broken down vehicle"),
+    (r"\bBROKEN[\s-]*DOWN(?:\s+(?:VEHICLES?|LORRY|CAR))?\b|\bVEHICLE\s+BREAKDOWN\b", "stranded/broken down vehicle"),
     (r"\b(?:ACCIDENTS?|COLLISIONS?|CRASH(?:ES)?)\b", "Accident"),
     (r"\bOBSTRUCTIONS?\b", "Obstruction"),
     (r"\bDEBRIS\b", "Debris"),
@@ -416,3 +416,67 @@ def build(signs, existing, closures_live, now):
             continue
         out.append(item)
     return out
+
+def merge_datex(items, signs, now):
+    """Merge signal-derived DATEX lane closures for the same road, direction and section."""
+    out, groups = [], {}
+    filtered = closure_filter.sign_input(signs or [])
+    for original in items:
+        if not original.get("datex_sign_lane"):
+            out.append(original)
+            continue
+        c = dict(original)
+        c["lanes"] = list(c.get("lanes") or [])
+        loc = c.get("location") or ""
+        parts = [p.strip() for p in loc.split(";") if p.strip()]
+        keys = []
+        for p in parts:
+            sec = section({"road": c.get("road"), "direction": c.get("direction"), "location": p, "lines": []})
+            slip = bool(re.search(r"\b(?:exit|entry|access|slip)\b", p, re.I)) and not PAIR.search(p.upper())
+            keys.append((sec[0], sec[1], sec[5], slip, bool(c.get("planned"))))
+        key = tuple(sorted(set(keys), key=str))
+        if key and key in groups:
+            e = groups[key]
+            for l in c["lanes"]:
+                if l not in e["lanes"]:
+                    e["lanes"].append(l)
+            if c.get("sid") and c["sid"] not in e["signal_ids"]:
+                e["signal_ids"].append(c["sid"])
+            e["signs_count"] = len(e["signal_ids"])
+            e["start"] = closure_filter.earliest(e.get("start"), c.get("start"), now=now) or e.get("start") or c.get("start")
+            if c.get("upd") and (not e.get("upd") or (closure_filter.parse(c["upd"]) or now) > (closure_filter.parse(e["upd"]) or now)):
+                e["upd"] = c["upd"]
+            if not e.get("sign_text") and c.get("sign_text"):
+                e["sign_text"] = c["sign_text"]
+            if e.get("lat") is None and c.get("lat") is not None:
+                e["lat"], e["lon"] = c.get("lat"), c.get("lon")
+            if any(str(l).startswith("lane ") for l in e["lanes"]):
+                e.pop("generic_lane", None)
+            continue
+        c["signal_ids"] = [c.get("sid")]
+        c["signs_count"] = 1
+        if key:
+            groups[key] = c
+        out.append(c)
+
+    for key, c in groups.items():
+        reasons = []
+        for s in filtered:
+            if closure_filter.old(s.get("set_at"), now):
+                continue
+            r = incident(s)
+            if not r:
+                continue
+            sec = section(s)
+            for k in key:
+                if (sec[0], sec[1], sec[5]) == k[:3]:
+                    if r not in reasons:
+                        reasons.append(r)
+        if reasons:
+            c["reason"] = "; ".join(reasons)
+        k0 = key[0]
+        start = closure_filter.group_time("SE", k0[0], "datex-lane-" + (k0[1] or "unknown") + ("-slip" if k0[3] else ""),
+                                          "|".join(k[2] for k in key), "", c.get("start"))
+        if start:
+            c["start"] = start
+    return [c for c in out if not (c.get("datex_sign_lane") and closure_filter.hidden(c, now))]
