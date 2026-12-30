@@ -1397,7 +1397,7 @@ let NATN=null;fetch('national/data.json?'+Date.now()).then(r=>r.ok?r.json():null
 // Andrew 26 Dec 2026: step-through camera view. From a card's camera icon, step up to 4 cameras upstream and downstream
 // along the same carriageway (chains precomputed from OSM road geometry in cam_steps.json), with a road strip.
 let CAMSTEPS=null;
-const CAMSTEP_MAX=4;
+const CAMSTEP_MAX=8;
 const CAM_IMG='https://public.highwaystrafficcameras.co.uk/cctvpublicaccess/images/';
 const CAM_PAGE='https://public.highwaystrafficcameras.co.uk/cctvpublicaccess/html/';
 function csCamById(id){return CAMS?CAMS.find(c=>c[0]===id):null}
@@ -1597,14 +1597,26 @@ function csDrawStrip(box){
  svg.appendChild(mk('path',{d:'M'+(ax-14)+' '+(y-16)+' H'+(ax+4)+' l-5 -5 m5 5 l-5 5',stroke:'#ffd24a','stroke-width':2.5,fill:'none','stroke-linecap':'round'}));
  const fl=mk('text',{x:ax-18,y:y-12,'text-anchor':'end',fill:'#ffd24a','font-size':11,'font-weight':700});fl.textContent='Traffic flow';svg.appendChild(fl);
  // junction ticks where a camera location names a single junction
- const seenJ=new Set();
+ const seenJ=new Set(),jLabels=[];
  seq.list.forEach((it,i)=>{
   const c=csCamById(it.id); const m=/^\s*(J\d+\s*[A-Z]?)\s*$/i.exec(c[2]||'');
   if(!m)return; const jn=m[1].replace(/\s+/g,'').toUpperCase(); if(seenJ.has(jn))return; seenJ.add(jn);
   const x=X(kms[i]);
   svg.appendChild(mk('line',{x1:x,y1:y-12,x2:x,y2:y+12,stroke:'#c9d6e2','stroke-width':1.5,'stroke-dasharray':'2 2'}));
+  if(seq.list.length>9){jLabels.push({i,x,jn});return}
   const t=mk('text',{x:x,y:y+26,'text-anchor':'middle',fill:'#c9d6e2','font-size':11});t.textContent=jn;svg.appendChild(t);
  });
+ // With more cameras, keep junction labels from overlapping; every camera and junction tick remains.
+ if(jLabels.length){
+  const rank=l=>l.i===CS.idx?0:seq.list[l.i].side==='anchor'?1:2;
+  const used=[];
+  jLabels.slice().sort((a,b)=>rank(a)-rank(b)||a.i-b.i).forEach(l=>{
+   const half=l.jn.length*3.4+2;
+   if(used.some(u=>Math.abs(u.x-l.x)<u.half+half))return;
+   used.push({x:l.x,half});
+   const t=mk('text',{x:l.x,y:y+26,'text-anchor':'middle',fill:'#c9d6e2','font-size':11});t.textContent=l.jn;svg.appendChild(t);
+  });
+ }
  // incident marker: card icon
  const ix=X(inc);
  const icon=li&&li.querySelector('.ticon');

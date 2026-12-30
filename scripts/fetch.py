@@ -489,7 +489,7 @@ def _road_axis(road, lat0, lon0, direction, cams):
 
 
 def step_cameras(steps_file, anchors):
-    """Andrew 26 Dec 2026: cameras reachable by stepping up to 4 upstream/downstream from an anchor camera
+    """Andrew 26 Dec 2026: cameras reachable by stepping up to 8 upstream/downstream from an anchor camera
     (cam_steps.json chains), so the placeholder check also covers the step-through camera view."""
     try:
         steps = json.load(open(steps_file))
@@ -501,7 +501,7 @@ def step_cameras(steps_file, anchors):
         if not st:
             continue
         for side in st:
-            for cid, _km in side[:5]:
+            for cid, _km in side[:10]:
                 out.add(cid)
     return out
 
