@@ -653,6 +653,7 @@ function renderPre(D){
    c.appendChild(ulOf(rows.slice(0,8)));
    if(rows.length>8){const d=el('details');d.appendChild(el('summary',null,'Show the other '+(rows.length-8)+(pl.total>rows.length?' (of '+pl.total+')':'')));d.appendChild(ulOf(rows.slice(8)));c.appendChild(d)}}
   makePlannedCollapsible(c,!okS(D,'planned12')||!pl?'unavailable':'');
+  {const a=el('a','xlink','All planned closures, next 7 days \u2192');a.href='planned/';c.appendChild(a)}
   c.appendChild(el('div','src2','National Highways planned closures, in start-time order. Anything already in force is under Lane closures above.'))}
  // 2. weather and flood warnings
  {const c=pcard('Weather and flood warnings');const mo=okS(D,'weather_met'),fl=okS(D,'weather_floods');const rows=[];
