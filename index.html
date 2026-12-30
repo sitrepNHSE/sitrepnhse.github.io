@@ -279,7 +279,7 @@ li.idvopen{scroll-margin-top:8px}
 @media(max-width:420px){.imapcard{font-size:14px;padding:8px 10px;gap:8px}}
 @media(max-width:340px){.imapcard{font-size:12.5px}}
 .impl-slip{margin-top:4px;font-size:12.5px;line-height:1.35;color:#ffc266;border-left:3px solid #ff9f1a;padding:1px 0 1px 7px}
-</style><script src="implied_slips.js"></script><script src="slip_diversion.js"></script><!-- SEROC Live home-screen web app -->
+ul.l li.sign-incident{border-left-color:#ff9f1a}li.sign-incident .tag{background:#ff9f1a;color:#111}.sign-incident-note{margin:0 0 6px}.live-map-link{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}</style><script src="implied_slips.js"></script><script src="slip_diversion.js"></script><!-- SEROC Live home-screen web app -->
 <meta name="theme-color" content="#0b0f14">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -299,6 +299,7 @@ li.idvopen{scroll-margin-top:8px}
 <div class="tiles" id="tiles"></div>
 <a class="imapcard" href="map/"><svg class="imap-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z"/><path fill="none" stroke="currentColor" stroke-width="2" d="M9 4v13.5M15 6.5V20"/></svg><span class="imap-txt">South East Region Live Incident Map</span><svg class="imap-arr" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 8h9.5M9 4.5 12.5 8 9 11.5"/></svg></a>
 <h2 id="sec-lanes">Lane closures</h2><div id="lanes"></div>
+<h2 id="sec-sign-incidents">Reports of incidents</h2><div id="sign-incidents"></div>
 <h2 id="sec-inc">Traffic incidents (TomTom)</h2><div id="inc"></div><!-- hidden while TomTom is switched off (status.tomtom "off") -->
 <div id="planned"></div>
 <div id="preshift"></div>
@@ -537,6 +538,7 @@ const CLOSED_ICON='<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"
 const INFO_ICON='<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="30" fill="#1d5fb5"/><rect x="28.6" y="27" width="6.8" height="21" rx="2.4" fill="#fff"/><circle cx="32" cy="19" r="3.8" fill="#fff"/></svg>';
 const ICON_LABEL={works:'Roadworks',bang:'Incident',accident:'Accident',queue:'Queues / congestion',narrow:'Lane closure / narrow lanes',laneclosed:'Lane closed',closed:'Road closed',flood:'Flooding',ice:'Ice / snow',breakdown:'Broken-down vehicle',info:'Information'};
 function iconKind(o){
+ if(o.sign_incident)return 'bang';
  if(o.sign_lane||o.datex_sign_lane)return 'laneclosed';
  const t=((o.type||'')+' '+(o.htype||'')).toLowerCase(), ev=((o.events||[]).join(' ')+' '+(o.text||'')+' '+(o.desc||'')+' '+(o.location||'')).toLowerCase();
  const all=t+' '+ev;
@@ -569,6 +571,12 @@ function agoTxt(iso){if(!iso)return '';const m=Math.round((Date.now()-Date.parse
 function infoRows(o,src){
  const R=[],D=INFO_D||{},add=(k,v)=>{if(v!=null&&v!==''&&!(Array.isArray(v)&&!v.length))R.push([k,Array.isArray(v)?v.join(', '):String(v)])};
  const fetched=D.updated_at;
+ if(src==='sign_incident'){
+  add('Source','National Highways \u2013 Digital Variable Message Signs');
+  add('Status','Unconfirmed: from roadside sign messages only');
+  add('Location',o.location);add('First set',ukt(o.start));add('Set by',o.set_by||'not available');
+  (o.signs||[]).forEach((s,n)=>add('Sign '+(n+1),[s.message,s.location,s.set_at?ukt(s.set_at):'',s.set_by||'not available',s.sid].filter(Boolean).join(' \u00b7 ')));
+  add('Page fetched data',ukt(fetched));return R}
  if(src==='sign'){
   add('Source','National Highways \u2013 Digital Variable Message Signs');
   add('Sign ID',o.sid);add('Road',o.road);add('Direction / carriageway',o.direction);add('Location',o.location);
@@ -585,6 +593,7 @@ function infoRows(o,src){
   add('Lanes affected',o.lanes);add('Location',o.location+(o.more?' (+'+o.more+' more)':''));
   add('Marker posts',o.mp);add('Description',o.desc&&o.desc!==o.location?o.desc:'');
   if(o.from_signs){add('Set by','roadside signs/signals');add('Sign reads',o.sign_text)}
+ if(o.incident_report){add('Incident report first set',ukt(o.incident_report.start));add('Incident signs set by',(o.incident_report.set_by||[]).join(', ')||'not available')}
   add('Situation ID',o.sid);return R}
  add('Source','TomTom Traffic Incidents');
  add('Page fetched data',ukt(fetched));
@@ -1332,8 +1341,32 @@ function render(D,X){
   top.appendChild(el('span','tag',(x.full?'FULL CLOSURE':x.kind=='shoulder'?'Hard shoulder closed':isSlip?'SLIP ROAD CLOSED':x.generic_lane?'Lane closure':'Lane closed')+(x.from_signs?' (from signs)':'')));
   top.appendChild(el('b',null,x.road+(x.direction?' '+x.direction:'')));top.appendChild(el('span','src2',' \u00b7 '+(x.src=='NH'?'National Highways, '+(x.planned?'planned':'unplanned'):'TomTom')));li.appendChild(top);
   let where=x.location||'';if(x.src=='TomTom')where=(x.from&&x.to&&x.from!=x.to?x.from+' \u2192 '+x.to:(x.from||x.to||''));
-  const m=[where,(x.sign_lane||x.datex_sign_lane)&&x.reason&&!x.reason.toLowerCase().startsWith('set from roadside')?x.reason:'',x.from_signs&&x.sign_text?'sign reads: '+x.sign_text:'',(x.lanes&&x.lanes.length&&!x.full)?'closed: '+x.lanes.join(', '):'',x.src=='TomTom'&&x.events?x.events.join(', '):'',x.delay_s?'delay '+Math.max(1,Math.round(x.delay_s/60))+' min':'',x.start?'from '+setTime(x.start):'',x.end?'until '+setTime(x.end):''].filter(Boolean).join(' \u00b7 ');
+  const m=[where,x.incident_report?x.incident_report.text:(x.sign_lane||x.datex_sign_lane)&&x.reason&&!x.reason.toLowerCase().startsWith('set from roadside')?x.reason:'',x.from_signs&&x.sign_text&&!(x.incident_report&&(x.incident_report.texts||[]).some(t=>t.toUpperCase()===String(x.sign_text).toUpperCase()))?'sign reads: '+x.sign_text:'',(x.lanes&&x.lanes.length&&!x.full)?'closed: '+x.lanes.join(', '):'',x.src=='TomTom'&&x.events?x.events.join(', '):'',x.delay_s?'delay '+Math.max(1,Math.round(x.delay_s/60))+' min':'',x.start?'from '+setTime(x.start):'',x.end?'until '+setTime(x.end):''].filter(Boolean).join(' \u00b7 ');
   if(m)li.appendChild(el('div','meta',m));if(window.ImpliedSlips)ImpliedSlips.addLines(li,x);mapLink(li,x);camLink(li,x);addIcon(li,x);infoBtn(li,x,'lane');addCamThumb(li,x);divAddToCard(li,x);u.appendChild(li)});L.appendChild(u)}
+ const SI=$('sign-incidents'),reports=D.sign_incidents||[];
+ if(SI){
+  if(!reports.length)SI.appendChild(el('p','none','None right now.'));
+  else{
+   SI.appendChild(el('div','src2 sign-incident-note','Unconfirmed: from roadside sign messages only.'));
+   const u=el('ul','l');
+   reports.forEach(x=>{
+    const li=el('li','sign-incident'),top=el('div');
+    top.appendChild(el('span','tag','Report of incident (from signs)'));
+    top.appendChild(el('b',null,x.road+(x.direction?' '+x.direction:'')));
+    li.appendChild(top);
+    li.appendChild(el('div','meta',[x.location,'sign reads: '+x.sign_text,x.signs_count+' '+(x.signs_count===1?'sign':'signs'),x.start?'since '+setTime(x.start):'', 'Set by: '+(x.set_by||'not available')].filter(Boolean).join(' \u00b7 ')));
+    mapLink(li,x);camLink(li,x);addIcon(li,x);infoBtn(li,x,'sign_incident');addCamThumb(li,x);
+    if(x.lat!=null&&x.lon!=null){
+     let bar=li.querySelector(':scope > .cambar');
+     if(!bar){bar=el('div','cambar');li.appendChild(bar)}
+     const a=el('a','cambtn live-map-link','Live map');a.href='map/?at='+x.lat+','+x.lon;
+     a.addEventListener('click',e=>e.stopPropagation());bar.appendChild(a);
+    }
+    u.appendChild(li);
+   });
+   SI.appendChild(u);
+  }
+ }
  const inc=$('inc');const TTOFF=D.status.tomtom==='off';if(TTOFF){$('sec-inc').hidden=true;inc.hidden=true}if(!D.incidents.length)inc.appendChild(el('p','none',D.status.tomtom=='ok'?'No incidents reported in scope.':'TomTom incidents unavailable right now.'));
  else{const u=el('ul','l'),u2=el('ul','l');unplannedFirst(D.incidents,ttPlanned).forEach((i,n)=>{const li=el('li',i.mag>=4||i.type=='Road closed'?'closure':i.mag>=3?'major':i.mag<=1?'minor':'');const top=el('div');top.appendChild(el('span','tag',i.type));top.appendChild(el('b',null,i.roads.join(', ')));li.appendChild(top);
   const w=(i.from&&i.to&&i.from!=i.to?i.from+' \u2192 '+i.to:(i.from||i.to));const m=[w,i.events.join(', '),i.delay_s?'delay '+Math.max(1,Math.round(i.delay_s/60))+' min':'',i.length_m?(i.length_m>=1000?(i.length_m/1000).toFixed(1)+' km':i.length_m+' m'):''].filter(Boolean).join(' \u00b7 ');li.appendChild(el('div','meta',m));mapLink(li,i);camLink(li,i);addIcon(li,i);infoBtn(li,i,'tomtom');addCamThumb(li,i);(n<25?u:u2).appendChild(li)});inc.appendChild(u);if(u2.children.length){const d=el('details');d.appendChild(el('summary',null,'Show '+u2.children.length+' more (mostly minor roadworks)'));d.appendChild(u2);inc.appendChild(d)}}

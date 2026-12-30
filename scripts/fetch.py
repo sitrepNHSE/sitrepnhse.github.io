@@ -4,7 +4,7 @@ Reuses sitrep.py / matrix.py (copied from the Signs & Signals box): dedupe + Sou
 (no M4, no M40, M25 J1-J14 incl. J1a/J1b, A282 separate). Keys come from env NH_API_KEY and TOMTOM_API_KEY only."""
 import json, os, re, sys, urllib.request, urllib.parse, datetime as dt
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import sitrep, matrix, preshift, ticker, closure_filter, sign_lanes
+import sitrep, matrix, preshift, ticker, closure_filter, sign_lanes, sign_incidents
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data.json")
 UTC, LON = dt.timezone.utc, sitrep.LON
@@ -402,7 +402,7 @@ def camera_candidates(body, cams):
     """Cameras that could be linked from any map-linked row: same road within 3 km, or any road within 1.5 km
     (the page's rules). Same sections as the map links in index.html."""
     ps = body.get("preshift") or {}
-    items = list(body.get("lanes") or []) + list(body.get("incidents") or [])
+    items = list(body.get("lanes") or []) + list(body.get("incidents") or []) + list(body.get("sign_incidents") or [])
     items += list(((ps.get("planned") or {}).get("items")) or [])
     items += list(((ps.get("ports") or {}).get("kent_roads")) or [])
     items += list(((ps.get("dartford") or {}).get("incidents")) or [])
@@ -510,7 +510,7 @@ def camera_shortlist(body, cams, n, skip=frozenset()):
     import math
     km_deg = 111.32
     ps = body.get("preshift") or {}
-    items = list(body.get("lanes") or []) + list(body.get("incidents") or [])
+    items = list(body.get("lanes") or []) + list(body.get("incidents") or []) + list(body.get("sign_incidents") or [])
     items += list(((ps.get("planned") or {}).get("items")) or [])
     items += list(((ps.get("ports") or {}).get("kent_roads")) or [])
     items += list(((ps.get("dartford") or {}).get("incidents")) or [])
@@ -727,6 +727,20 @@ def _main_se():
         body["counts"].update({"lanes": len(lanes), "lanes_full": sum(1 for x in lanes if x["full"])})
     except BaseException as ex:
         print("WARN sign closures to lanes", str(ex)[:60], file=sys.stderr)
+    # 30 Dec 2026 (Andrew): incident reports from signs. Confirmed ones are attached to the matching closure card.
+    try:
+        import copy
+        lanes_before = copy.deepcopy(lanes)
+        try:
+            reports = sign_incidents.build(data["signs"], lanes, now)
+        except BaseException:
+            lanes[:] = lanes_before
+            raise
+        body["sign_incidents"] = reports
+        sign_incidents.add_to_ticker(tk, reports)
+    except BaseException as ex:
+        body["sign_incidents"] = []
+        print("WARN sign incidents", (str(ex)[:120] or type(ex).__name__), file=sys.stderr)
     if cam_dead is not None:
         body["cameras_dead"] = cam_dead
     blank, checked = cameras_blank_part(body, old_data, cam_dead or [], now)
