@@ -4,7 +4,7 @@ Reuses sitrep.py / matrix.py (copied from the Signs & Signals box): dedupe + Sou
 (no M4, no M40, M25 J1-J14 incl. J1a/J1b, A282 separate). Keys come from env NH_API_KEY and TOMTOM_API_KEY only."""
 import json, os, re, sys, urllib.request, urllib.parse, datetime as dt
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import sitrep, matrix, preshift, ticker, closure_filter
+import sitrep, matrix, preshift, ticker, closure_filter, sign_lanes
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data.json")
 UTC, LON = dt.timezone.utc, sitrep.LON
@@ -655,6 +655,21 @@ def _main_se():
     old_ps = old_data.get("preshift") or {}
     # Hidden closures remain available to deduplication only, so another source does not recreate them.
     ticker_lanes = lanes + hidden_items
+    try:
+        # 24 Dec 2026: authoritative unplanned full closures (NH DATEX > NH sign legends > TomTom), used by /diversions
+        closures_live = ticker.live_closures(ticker_lanes, data["signs"], filter_now=now)
+        have_closures_live = True
+    except BaseException as ex:
+        closures_live, have_closures_live = [], False
+        print("WARN closures_live", str(ex)[:60], file=sys.stderr)
+    # 30 Dec 2026 (Andrew): lane closures shown on signs only, e.g. M23 northbound J9 to J8.
+    try:
+        derived_lanes = sign_lanes.build(data["signs"], all_lanes, closures_live, now)
+    except BaseException as ex:
+        derived_lanes = []
+        print("WARN sign lane closures", (str(ex)[:120] or type(ex).__name__), file=sys.stderr)
+    lanes.extend(derived_lanes)
+    ticker_lanes = lanes + hidden_items
     ps = preshift_block(now, status, old_ps, visible_nh, data)
     try:
         tk = ticker.build_ticker(now, old_data.get("ticker"), ticker_lanes, (ps.get("ports") or {}).get("eurotunnel"), ps.get("airports"), data["signs"], filter_closures=True)
@@ -670,11 +685,8 @@ def _main_se():
                        "lanes": len(lanes), "lanes_full": sum(1 for x in lanes if x["full"]), "lanes_nh": sum(1 for x in lanes if x["src"] == "NH" and not x["full"]),
                        "lanes_tomtom": sum(1 for x in lanes if x["src"] == "TomTom" and not x["full"])},
             "signs": data["signs"], "speed": data["speed"], "incidents": data["tomtom"], "lanes": lanes, "preshift": ps, "ticker": tk}
-    try:
-        # 24 Dec 2026: authoritative unplanned full closures (NH DATEX > NH sign legends > TomTom), used by /diversions
-        body["closures_live"] = ticker.live_closures(ticker_lanes, data["signs"], filter_now=now)
-    except BaseException as ex:
-        print("WARN closures_live", str(ex)[:60], file=sys.stderr)
+    if have_closures_live:
+        body["closures_live"] = closures_live
     # 28 Dec 2026 (Andrew): a closure shown only on roadside signs (not yet in NH's closures feed) put the banner up while
     # the lane closures section stayed empty, so sign-only full closures are also listed there, marked "(from signs)".
     try:

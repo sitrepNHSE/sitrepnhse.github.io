@@ -228,6 +228,8 @@ def _format_nh_lane(c):
         reason = ""
     base = "%s: %s" % (head, lane_txt)
     text = ("%s – %s" % (base, reason)) if reason else base
+    if c.get("sign_lane"):
+        text = _clean(text, 125) + " (from signs)"
     return _clean(text, 140)
 
 

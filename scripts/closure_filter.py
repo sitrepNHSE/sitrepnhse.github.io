@@ -240,7 +240,7 @@ def mark_scope(scope):
 
 
 def in_scope(c):
-    return not c.get("planned") and bool(c.get("full") or c.get("kind") in ("full", "slip"))
+    return not c.get("planned") and bool(c.get("full") or c.get("kind") in ("full", "slip") or c.get("sign_lane"))
 
 
 def hidden(c, now=None):
