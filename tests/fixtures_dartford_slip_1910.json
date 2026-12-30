@@ -1,0 +1,274 @@
+{
+ "source": "seroc.uk data.json and national/data.json, 30 December 2026 19:10 UK time (commit cc7b443)",
+ "updated_at": "2026-12-30T19:10:22+00:00",
+ "lanes": [
+  {
+   "src": "NH",
+   "kind": "slip",
+   "full": false,
+   "planned": false,
+   "road": "A282",
+   "direction": "northbound",
+   "location": "A282 northbound exit for A206",
+   "lanes": [],
+   "desc": "",
+   "start": "2026-12-30T18:41+00:00",
+   "end": null,
+   "sid": "signs/M25-M4059B",
+   "upd": "2026-12-30T18:57+00:00",
+   "reason": "set from roadside signs/signals - no cause given",
+   "mp": null,
+   "lat": 51.4533,
+   "lon": 0.2401,
+   "from_signs": true
+  },
+  {
+   "src": "NH",
+   "kind": "lane",
+   "full": false,
+   "planned": false,
+   "road": "A282",
+   "direction": "northbound",
+   "location": "A282 northbound A296/A225 to A206",
+   "lanes": [],
+   "desc": "",
+   "start": "2026-12-30T18:41:00+00:00",
+   "end": null,
+   "sid": "signs/M25-M4062B",
+   "upd": "2026-12-30T18:57+00:00",
+   "reason": "Left (west) tunnel closed",
+   "mp": null,
+   "lat": 51.4497,
+   "lon": 0.2371,
+   "from_signs": true,
+   "sign_text": "LEFT TUNNEL / CLOSED",
+   "datex_sign_lane": true,
+   "generic_lane": true,
+   "tunnel": "Left (west) tunnel closed",
+   "signal_ids": [
+    "signs/M25-S4059B",
+    "signs/M25-M4062B"
+   ],
+   "signs_count": 2,
+   "merged_locations": [
+    "A282 northbound within the A206 junction",
+    "A282 northbound between A296/A225 and A206"
+   ],
+   "tunnel_display": "A282 northbound Dartford — left (west) tunnel closed"
+  },
+  {
+   "src": "NH",
+   "kind": "shoulder",
+   "full": false,
+   "planned": true,
+   "road": "A2",
+   "direction": "eastbound",
+   "location": "A2 eastbound between A227 and M2/A289; A2 eastbound at a minor junction between A227 and M2/A289",
+   "lanes": [
+    "hard shoulder"
+   ],
+   "desc": "A2 eastbound hard shoulder closure (39/8A to 40/7A)",
+   "start": "2026-12-24T06:00+00:00",
+   "end": "2027-12-31T06:00+00:00",
+   "sid": "508865",
+   "upd": "2026-12-30T18:59+00:00",
+   "reason": "roadworks: road improvement scheme",
+   "mp": "39/8A to 40/7A",
+   "lat": 51.4065,
+   "lon": 0.3925
+  },
+  {
+   "src": "NH",
+   "kind": "lane",
+   "full": false,
+   "planned": true,
+   "road": "M23",
+   "direction": "northbound",
+   "location": "M23 J10 northbound exit; M23 northbound between J10A and J10",
+   "lanes": [
+    "lane 1"
+   ],
+   "desc": "M23 northbound Jct 10 24 hour lane 1 closure on exit slip road",
+   "start": "2026-02-27T21:00+00:00",
+   "end": "2027-03-01T06:00+00:00",
+   "sid": "409447",
+   "upd": "2026-12-30T18:59+00:00",
+   "reason": "roadworks: other works",
+   "mp": null,
+   "lat": 51.128,
+   "lon": -0.142
+  },
+  {
+   "src": "NH",
+   "kind": "lane",
+   "full": false,
+   "planned": true,
+   "road": "M25",
+   "direction": "clockwise",
+   "location": "M25 clockwise between J10 and J11; M25 J11 clockwise exit",
+   "lanes": [
+    "lane 1",
+    "hard shoulder"
+   ],
+   "desc": "M25 Clockwise Jct 11 exit slip road lane 1 closure",
+   "start": "2026-11-03T05:00+00:00",
+   "end": "2027-02-28T23:00+00:00",
+   "sid": "530249",
+   "upd": "2026-12-30T18:59+00:00",
+   "reason": "roadworks: road improvement scheme",
+   "mp": null,
+   "lat": 51.3686,
+   "lon": -0.5058
+  }
+ ],
+ "signs": [
+  {
+   "road": "A282",
+   "direction": "northbound",
+   "location": "A282 northbound between A296/A225 and A206",
+   "set_at": "2026-12-30T19:01+00:00",
+   "lines": [
+    "Caution"
+   ],
+   "size": "3x13 Characters",
+   "journey": false,
+   "sig": 1,
+   "lat": 51.44883,
+   "lon": 0.23626,
+   "sid": "signs/M25-M4062B",
+   "set_by": "System",
+   "reason": "System requested message. Priority Level=[28]"
+  },
+  {
+   "road": "A282",
+   "direction": "northbound",
+   "location": "A282 northbound exit for A206",
+   "set_at": "2026-12-30T19:01+00:00",
+   "lines": [
+    "Caution"
+   ],
+   "size": "3x13 Characters",
+   "journey": false,
+   "sig": 1,
+   "lat": 51.45113,
+   "lon": 0.23902,
+   "sid": "signs/M25-M4059B",
+   "set_by": "System",
+   "reason": "System requested message. Priority Level=[28]"
+  },
+  {
+   "road": "A282",
+   "direction": "southbound",
+   "location": "A282 southbound between A206 and A296/A225",
+   "set_at": "2026-12-30T15:26+00:00",
+   "lines": [
+    "DART CHARGE",
+    "PAY ONLINE"
+   ],
+   "size": "2x12 Characters",
+   "journey": false,
+   "sig": 1,
+   "lat": 51.44378,
+   "lon": 0.23725,
+   "sid": "signs/M25-M4068A",
+   "set_by": "External Center",
+   "reason": "Message set by External Center. Request_ID=[e71c31f9-3768-4876-afff-b4784c2050a4]"
+  },
+  {
+   "road": "A282",
+   "direction": "clockwise",
+   "location": "M25 J2 clockwise exit",
+   "set_at": "2026-12-30T18:32+00:00",
+   "lines": [
+    "DART CHARGE",
+    "PAY ONLINE"
+   ],
+   "size": "2x12 Characters",
+   "journey": false,
+   "sig": 1,
+   "lat": 51.43522,
+   "lon": 0.23922,
+   "sid": "signs/M25-M4078A",
+   "set_by": "External Center",
+   "reason": "Message set by External Center. Request_ID=[c2d8bfea-96fb-4043-a6e3-e8934c1f8441]"
+  },
+  {
+   "road": "A282",
+   "direction": "southbound",
+   "location": "A282 southbound between A206 and A296/A225",
+   "set_at": "2026-12-30T13:19+00:00",
+   "lines": [
+    "DART CHARGE",
+    "PAY ONLINE",
+    "OR BY PHONE"
+   ],
+   "size": "3x18 Characters",
+   "journey": false,
+   "sig": 1,
+   "lat": 51.44977,
+   "lon": 0.23762,
+   "sid": "signs/M25-M4061A",
+   "set_by": "External Center",
+   "reason": "Message set by External Center. Request_ID=[49f033b4-d491-4639-b6e3-aaef109493c8]"
+  },
+  {
+   "road": "A282",
+   "direction": "northbound",
+   "location": "A282 northbound within the A296/A225 junction",
+   "set_at": "2026-12-30T18:58+00:00",
+   "lines": [
+    "QUEUE",
+    "AHEAD"
+   ],
+   "size": "2x12 Characters",
+   "journey": false,
+   "sig": 2,
+   "lat": 51.43027,
+   "lon": 0.23913,
+   "sid": "signs/M25-M4083B",
+   "set_by": "System",
+   "reason": "System requested message. Priority Level=[32]"
+  },
+  {
+   "road": "A282",
+   "direction": "northbound",
+   "location": "A282 northbound within the A296/A225 junction",
+   "set_at": "2026-12-30T19:01+00:00",
+   "lines": [
+    "QUEUE",
+    "CAUTION"
+   ],
+   "size": "2x12 Characters",
+   "journey": false,
+   "sig": 2,
+   "lat": 51.43624,
+   "lon": 0.2388,
+   "sid": "signs/M25-M4076B",
+   "set_by": "System",
+   "reason": "System requested message. Priority Level=[28]"
+  }
+ ],
+ "national": [
+  {
+   "src": "NH",
+   "kind": "slip",
+   "full": false,
+   "planned": false,
+   "road": "A282",
+   "direction": "northbound",
+   "location": "A282 northbound exit for A206",
+   "lanes": [],
+   "desc": "",
+   "start": "2026-12-30T18:41+00:00",
+   "end": null,
+   "sid": "signs/M25-M4059B",
+   "upd": "2026-12-30T18:57+00:00",
+   "reason": "set from roadside signs/signals - no cause given",
+   "mp": null,
+   "region": "South East",
+   "lat": 51.4533,
+   "lon": 0.2401,
+   "from_signs": true
+  }
+ ]
+}

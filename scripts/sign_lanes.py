@@ -835,7 +835,193 @@ def merge_contiguous(items, signs, now):
                 base["lat"], base["lon"] = p["lat"], p.get("lon")
         replace[cl[0]] = base
         drop.update(cl[1:])
-    return [replace.get(i, c) for i, c in enumerate(items) if i not in drop]
+    return safe_fold_causeless_signals([replace.get(i, c) for i, c in enumerate(items) if i not in drop], signs, now)
+
+
+def _fold_parts(c):
+    """Original sections and their extents, including the display form "A to B" used by merged items."""
+    road = ticker._norm_road(str(c.get("road") or "").split(",")[0])
+    locs = c.get("merged_locations") or c.get("tunnel_extent") or [c.get("location") or ""]
+    out = []
+    for loc in locs:
+        for p in str(loc or "").split(";"):
+            p = p.strip()
+            if not p:
+                continue
+            e = extents({"road": road, "location": p})
+            if not e:
+                m = re.search(r"\b(" + PLACE + r")\s+(?:TO|–|—|-)\s+(" + PLACE + r")\b", p.upper())
+                if m:
+                    a, b = _node(m.group(1)), _node(m.group(2))
+                    e = {"nodes": [a, b], "edges": [(a, b)]}
+            out.append((p, e))
+    return out
+
+
+def _shared_nodes(a, b):
+    for x in a:
+        for y in b:
+            if x == y or (("/" in x or "/" in y) and set(x.split("/")) & set(y.split("/"))):
+                return True
+    return False
+
+
+def _inside_junctions(nodes, edges):
+    for n in nodes:
+        if not re.fullmatch(r"J\d{1,2}[A-Z]?", n):
+            continue
+        for a, b in edges:
+            if re.fullmatch(r"J\d{1,2}[A-Z]?", a) and re.fullmatch(r"J\d{1,2}[A-Z]?", b):
+                lo, hi = sorted((jkey(a), jkey(b)))
+                if lo <= jkey(n) <= hi:
+                    return True
+    return False
+
+
+def fold_causeless_signals(items, signs, now, extra=()):
+    """30 Dec 2026: drop causeless signal records that belong to a simultaneous tunnel or main-carriageway closure.
+    Andrew: the existing closure is left exactly as displayed; the duplicate adds no wording."""
+    import sign_tunnels
+    items = list(items or [])
+    dirs = ("northbound", "southbound", "eastbound", "westbound", "clockwise", "anticlockwise")
+    filtered = closure_filter.sign_input(signs or [])
+
+    def road(c):
+        return ticker._norm_road(str(c.get("road") or ""))
+
+    def tunnel(c):
+        return c.get("tunnel") or sign_tunnels.own_tunnel(c)
+
+    anchors = []
+    for a in items + list(extra or []):
+        if a.get("src", "NH") != "NH" or a.get("planned") or not active(a, now):
+            continue
+        if _dir(direction(a)) not in dirs or closure_filter.parse(a.get("start")) is None:
+            continue
+        if a.get("kind") == "slip":
+            continue
+        label = tunnel(a)
+        if _is_slip(a) and not label:
+            continue
+        if label:
+            rank = 3
+        elif a.get("full") or a.get("kind") == "full":
+            rank = 2
+        elif a.get("kind") == "lane" and (a.get("datex_sign_lane") or a.get("sign_lane") or a.get("from_signs")
+                                         or a.get("merged_locations")):
+            rank = 1 if (a.get("merged_locations") or len(a.get("signal_ids") or []) > 1) else 0
+        else:
+            continue
+        anchors.append((rank, a))
+
+    def candidate(c):
+        if (c.get("src", "NH") != "NH" or c.get("planned") or c.get("full")
+                or c.get("kind") not in ("slip", "lane") or not active(c, now)):
+            return False
+        sid = str(c.get("sid") or "")
+        if not sid.startswith("signs/") or c.get("sign_lane") or c.get("slip_from_signs"):
+            return False
+        if _known_reason(c) or str(c.get("desc") or "").strip() or tunnel(c):
+            return False
+        legends = [str(c.get("sign_text") or "")]
+        ids = {closure_filter.ident(x) for x in [sid] + list(c.get("signal_ids") or []) if x}
+        for sign in filtered:
+            if closure_filter.ident(sign.get("sid")) in ids and not sign.get("journey"):
+                legends.append(" ".join(str(x or "") for x in sign.get("lines") or []))
+        for legend in legends:
+            t = closure_filter.norm([legend])
+            if not t:
+                continue
+            # An explicit slip-road message is a genuine slip closure of its own.
+            if re.search(r"\b(?:SLIP\w*|EXITS?|ENTRY|ENTRANCE|LINKS?)\b", t) and re.search(r"\bCLOS", t):
+                return False
+            if sign_tunnels.parse(legend, road(c), direction(c)):
+                return False
+            if any(re.search(rx, t) for rx, _ in INCIDENTS) and not excluded_message(t):
+                return False
+        return True
+
+    def matches(c, a):
+        if c is a or (c.get("sid") and c.get("sid") == a.get("sid")):
+            return False
+        if not road(c) or road(c) != road(a):
+            return False
+        d = _dir(direction(c))
+        if d not in dirs or d != _dir(direction(a)):
+            return False
+        ct, at = closure_filter.parse(c.get("start")), closure_filter.parse(a.get("start"))
+        if ct is None or at is None or abs(ct - at) > MERGE_WINDOW:
+            return False
+        dist = None
+        if None not in (c.get("lat"), c.get("lon"), a.get("lat"), a.get("lon")):
+            dist = km((c["lat"], c["lon"]), (a["lat"], a["lon"]))
+            if dist > 8:
+                return False
+        cp, ap = _fold_parts(c), _fold_parts(a)
+        an = {n for _, e in ap if e for n in e["nodes"]}
+        ae = [edge for _, e in ap if e for edge in e["edges"]]
+        if not cp or not ap:
+            return dist is not None and dist <= 1.0 and bool(tunnel(a))
+        for p, e in cp:
+            if e and an:
+                ns = set(e["nodes"])
+                if _shared_nodes(ns, an) or _inside_junctions(ns, ae):
+                    continue
+                return False
+            # Named locations (for example Hindhead) may not have junction references.
+            named = any(name in p.upper() and any(name in q.upper() for q, _ in ap)
+                        for name in ("DARTFORD", "HINDHEAD", "SOUTHWICK", "ROUNDHILL"))
+            if named and (dist is None or dist <= 2.0):
+                continue
+            if dist is not None and dist <= 1.0:
+                continue
+            return False
+        return True
+
+    drop = set()
+    for i, c in enumerate(items):
+        if not candidate(c):
+            continue
+        slip = c.get("kind") == "slip" or _is_slip(c)
+        own_merged = bool(c.get("merged_locations")) or len(c.get("signal_ids") or []) > 1
+        for rank, a in sorted(anchors, key=lambda x: -x[0]):
+            if not slip:
+                # Lane records join tunnel closures, full closures or another merged main-carriageway event.
+                if rank == 0 or (own_merged and rank < 2):
+                    continue
+            if matches(c, a):
+                drop.add(i)
+                break
+    return [c for i, c in enumerate(items) if i not in drop]
+
+
+def safe_fold_causeless_signals(items, signs, now, extra=()):
+    try:
+        return fold_causeless_signals(items, signs, now, extra)
+    except Exception as ex:
+        print("WARN fold causeless signal records: %s" % str(ex)[:120], file=__import__("sys").stderr)
+        return items
+
+
+def national_fold_causeless_signals(items, se, partial_tunnels, signs, now):
+    """National list: partial tunnel and lane closures live only in the South East data, so use those as anchors."""
+    import sign_tunnels
+    try:
+        se = se or {}
+        extra = list(se.get("lanes") or [])
+        for c in se.get("closures_live") or []:
+            extra.append(dict(c, src="NH", kind="full", full=True, planned=False))
+        for c in partial_tunnels or []:
+            a = dict(c)
+            a.pop("_partial_tunnel", None)
+            label = sign_tunnels.own_tunnel(a)
+            if label and not closure_filter.hidden(a, now):
+                extra.append(sign_tunnels.mark(a, label))
+        extra = [a for a in extra if active(a, now) and not closure_filter.hidden(a, now)]
+        return fold_causeless_signals(items, signs, now, extra)
+    except Exception as ex:
+        print("WARN national fold causeless signal records: %s" % str(ex)[:120], file=__import__("sys").stderr)
+        return items
 
 
 def merge_datex(items, signs, now):

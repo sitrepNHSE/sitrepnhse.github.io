@@ -704,6 +704,8 @@ def _main_se():
         sign_tunnels.annotate(lanes, data["signs"], now)
     except BaseException as ex:
         print("WARN tunnel closures from signs", (str(ex)[:120] or type(ex).__name__), file=sys.stderr)
+    # Include tunnel closures created from signs above, before ticker, counts and pages are built.
+    lanes[:] = sign_lanes.safe_fold_causeless_signals(lanes, data["signs"], now)
     ticker_lanes = lanes + hidden_items
     ps = preshift_block(now, status, old_ps, visible_nh, data)
     try:
@@ -735,6 +737,7 @@ def _main_se():
                           "start": c.get("start"), "end": None, "sid": "signclosure/%s-%s-%s" % (c.get("road"), a, b),
                           "from_signs": True, "sign_text": c.get("location") or "", "signs_count": c.get("signs"),
                           "lat": c.get("lat"), "lon": c.get("lon")})
+        lanes[:] = sign_lanes.safe_fold_causeless_signals(lanes, data["signs"], now)
         body["counts"].update({"lanes": len(lanes), "lanes_full": sum(1 for x in lanes if x["full"])})
     except BaseException as ex:
         print("WARN sign closures to lanes", str(ex)[:60], file=sys.stderr)

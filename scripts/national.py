@@ -627,6 +627,7 @@ def build(now, captured, se_status=None, vms_pages=None):
     if not closure_filter._state.get("suppression_checked"):
         closure_filter.update_suppression(un_pages)
         closure_filter._state["suppression_checked"] = True
+    partial_tunnels = []
     # A single closed tunnel bore is a partial closure, shown on the South East page as a lane closure.
     try:
         import sign_lanes
@@ -634,6 +635,7 @@ def build(now, captured, se_status=None, vms_pages=None):
             if (c.get("src") == "NH" and not c.get("planned") and str(c.get("sid") or "").startswith("signs/")
                     and sign_lanes.tunnel_reason(c.get("sign_text") or "", ticker._norm_road(c.get("road")), c.get("direction"))):
                 c["_partial_tunnel"] = True
+        partial_tunnels = [dict(c) for c in allc if c.get("_partial_tunnel")]
         allc = [c for c in allc if not c.get("_partial_tunnel")]
     except Exception as ex:
         print("WARN national tunnel closures", str(ex)[:80], file=sys.stderr)
@@ -647,6 +649,13 @@ def build(now, captured, se_status=None, vms_pages=None):
         print("WARN national sign-only closures", (str(ex)[:60] or type(ex).__name__), file=sys.stderr)
     # Filter only after deduplication so a hidden DATEX closure cannot reappear as a sign-only closure.
     allc = closure_filter.visible(allc, now)
+    try:
+        import sign_lanes
+        se_data = closure_filter.load(os.path.join(ROOT, "data.json"), {}) or {}
+        all_signs = list(closure_filter._state.get("vms_signs") or []) or se_signs
+        allc = sign_lanes.national_fold_causeless_signals(allc, se_data, partial_tunnels, all_signs, now)
+    except Exception as ex:
+        print("WARN national duplicate signals", (str(ex)[:120] or type(ex).__name__), file=sys.stderr)
     closure_filter.strip_internal(allc)
     closure_filter.save()
     rank = lambda x: (0 if not x["planned"] else 1, x["road"])
