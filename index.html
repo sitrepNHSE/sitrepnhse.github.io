@@ -237,7 +237,11 @@ li.idvopen{scroll-margin-top:8px}
 .cs-panel{background:#0f1822;border:2px solid #3a5a80;border-radius:12px;width:min(720px,100%);max-height:96vh;overflow:auto;padding:10px 12px 12px;color:#e6edf3;box-sizing:border-box}
 .cs-top{display:flex;align-items:center;gap:8px;margin-bottom:6px}
 .cs-title{flex:1;font-weight:800;font-size:16px;line-height:1.25}
-.cs-close{min-width:42px;min-height:42px;border-radius:8px;border:1px solid #3a5a80;background:#15212f;color:#e6edf3;font-size:18px;cursor:pointer}
+.cs-close{position:relative;z-index:10;flex:0 0 44px;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border-radius:8px;border:1px solid #3a5a80;background:#15212f;color:#e6edf3;font-size:20px;cursor:pointer;pointer-events:auto;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.cs-top{position:sticky;top:-10px;z-index:5;background:#0f1822;margin:-10px -12px 6px;padding:10px 12px 4px}
+.cs-title{min-width:0;overflow-wrap:anywhere}
+#camstep{z-index:99999;isolation:isolate;padding:calc(8px + env(safe-area-inset-top,0px)) calc(8px + env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) calc(8px + env(safe-area-inset-left,0px))}
+@supports (height:100dvh){.cs-panel{max-height:100%}}
 .cs-imgw{background:#000;border-radius:8px;overflow:hidden;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center}
 .cs-img{width:100%;height:100%;object-fit:contain;display:block}
 .cs-cap{margin-top:6px;font-size:15px;font-weight:700;color:#fff}
@@ -1462,7 +1466,7 @@ function csOpen(o,li,startId){
  const p=el('div','cs-panel');
  const top=el('div','cs-top');
  const h=el('div','cs-title');top.appendChild(h);
- const x=el('button','cs-close','✕');x.type='button';x.setAttribute('aria-label','Close camera view');x.addEventListener('click',csClose);top.appendChild(x);
+ const x=el('button','cs-close','✕');x.type='button';x.setAttribute('data-close','');x.setAttribute('aria-label','Close');top.appendChild(x);
  p.appendChild(top);
  const imgw=el('div','cs-imgw');const img=document.createElement('img');img.className='cs-img';img.alt='Traffic camera';imgw.appendChild(img);
  const ld=el('div','cs-loading','Loading…');ld.hidden=true;ld.setAttribute('role','status');imgw.appendChild(ld);p.appendChild(imgw);
@@ -1480,8 +1484,9 @@ function csOpen(o,li,startId){
  nav.appendChild(b1);nav.appendChild(b2);p.appendChild(nav);
  const ext=el('a','cs-ext','Open camera page');ext.target='_blank';ext.rel='noopener noreferrer';p.appendChild(ext);
  v.appendChild(p);
- v.addEventListener('click',e=>{if(e.target===v)csClose()});
+ v.addEventListener('click',e=>{const t=e.target;if(!t)return;const el=t.nodeType===1?t:t.parentElement;const close=el&&el.closest?el.closest('[data-close]'):null;if((close&&v.contains(close))||t===v){e.preventDefault();e.stopPropagation();csClose()}});
  document.body.appendChild(v);document.body.style.overflow='hidden';
+ document.removeEventListener('keydown',csKey);
  document.addEventListener('keydown',csKey);
  csShow();
  CS.timer=setInterval(()=>{if(CS&&document.visibilityState==='visible'&&document.getElementById('camstep')){const b=document.querySelector('#camstep .cs-refresh');if(!b||!b.disabled)csLoad(true)}},CS_AUTO_MS);
