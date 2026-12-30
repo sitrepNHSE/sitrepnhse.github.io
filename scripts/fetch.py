@@ -215,6 +215,8 @@ def nh_closures_part(now):
                 "lanes": c.get("lanes_closed") or [], "desc": (c.get("description") or "")[:200] if c["source"] == "planned" else "",
                 "start": c.get("started"), "end": None if c.get("end_is_placeholder") else c.get("ends"),
                 "sid": c.get("situation"), "upd": c.get("last_updated"), "reason": c.get("reason"), "mp": c.get("marker_posts")}
+        if c.get("tunnel_datex"):
+            item["tunnel_datex"] = c["tunnel_datex"]
         ctr = c.get("centre")
         if ctr:
             item["lat"], item["lon"] = round(ctr[0], 4), round(ctr[1], 4)
@@ -655,6 +657,8 @@ def _main_se():
     closure_filter._state["suppression_checked"] = True
     try:
         sign_lanes.normalize_tunnel_closures(nh, data["signs"], now)
+        import sign_tunnels
+        sign_tunnels.normalize_existing(nh, data["signs"], now)
     except Exception as ex:
         print("WARN tunnel closures", str(ex)[:120], file=sys.stderr)
     closure_filter.adjust_datex(nh, available=status.get("closures") == "ok")
@@ -693,6 +697,13 @@ def _main_se():
         # 30 Dec 2026 (Andrew): one event shown on signs in neighbouring sections (e.g. M27 eastbound "at J8" and "J8 to J9")
         # is listed once. Sign-only items were already de-duplicated against DATEX records in sign_lanes.build.
         lanes[:] = sign_lanes.merge_sign_lanes(lanes, data["signs"], now)
+    try:
+        import sign_tunnels
+        tunnel_lanes = sign_tunnels.build(data["signs"], all_lanes + [c for c in lanes if not any(c is x for x in all_lanes)], closures_live, now)
+        lanes.extend(tunnel_lanes)
+        sign_tunnels.annotate(lanes, data["signs"], now)
+    except BaseException as ex:
+        print("WARN tunnel closures from signs", (str(ex)[:120] or type(ex).__name__), file=sys.stderr)
     ticker_lanes = lanes + hidden_items
     ps = preshift_block(now, status, old_ps, visible_nh, data)
     try:

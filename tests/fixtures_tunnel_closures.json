@@ -1,0 +1,292 @@
+{
+ "updated_at": "2026-12-30T18:50:28+00:00",
+ "signs": [
+  {
+   "road": "A282",
+   "direction": "southbound",
+   "location": "A282 southbound between A206 and A296/A225",
+   "set_at": "2026-12-30T15:26+00:00",
+   "lines": [
+    "DART CHARGE",
+    "PAY ONLINE"
+   ],
+   "size": "2x12 Characters",
+   "journey": false,
+   "sig": 1,
+   "lat": 51.44378,
+   "lon": 0.23725,
+   "sid": "signs/M25-M4068A",
+   "set_by": "External Center",
+   "reason": "Message set by External Center. Request_ID=[e71c31f9-3768-4876-afff-b4784c2050a4]"
+  },
+  {
+   "road": "A282",
+   "direction": "clockwise",
+   "location": "M25 J2 clockwise exit",
+   "set_at": "2026-12-30T18:32+00:00",
+   "lines": [
+    "DART CHARGE",
+    "PAY ONLINE"
+   ],
+   "size": "2x12 Characters",
+   "journey": false,
+   "sig": 1,
+   "lat": 51.43522,
+   "lon": 0.23922,
+   "sid": "signs/M25-M4078A",
+   "set_by": "External Center",
+   "reason": "Message set by External Center. Request_ID=[c2d8bfea-96fb-4043-a6e3-e8934c1f8441]"
+  },
+  {
+   "road": "A282",
+   "direction": "southbound",
+   "location": "A282 southbound between A206 and A296/A225",
+   "set_at": "2026-12-30T13:19+00:00",
+   "lines": [
+    "DART CHARGE",
+    "PAY ONLINE",
+    "OR BY PHONE"
+   ],
+   "size": "3x18 Characters",
+   "journey": false,
+   "sig": 1,
+   "lat": 51.44977,
+   "lon": 0.23762,
+   "sid": "signs/M25-M4061A",
+   "set_by": "External Center",
+   "reason": "Message set by External Center. Request_ID=[49f033b4-d491-4639-b6e3-aaef109493c8]"
+  },
+  {
+   "road": "A282",
+   "direction": "northbound",
+   "location": "A282 northbound between A296/A225 and A206",
+   "set_at": "2026-12-30T18:41+00:00",
+   "lines": [
+    "LEFT TUNNEL",
+    "CLOSED"
+   ],
+   "size": "3x13 Characters",
+   "journey": false,
+   "sig": 3,
+   "lat": 51.44883,
+   "lon": 0.23626,
+   "sid": "signs/M25-M4062B",
+   "set_by": "Operator",
+   "reason": "Operator requested message. Priority Level=[10]"
+  },
+  {
+   "road": "A282",
+   "direction": "northbound",
+   "location": "A282 northbound exit for A206",
+   "set_at": "2026-12-30T18:41+00:00",
+   "lines": [
+    "LEFT TUNNEL",
+    "CLOSED"
+   ],
+   "size": "3x13 Characters",
+   "journey": false,
+   "sig": 3,
+   "lat": 51.45113,
+   "lon": 0.23902,
+   "sid": "signs/M25-M4059B",
+   "set_by": "Operator",
+   "reason": "Operator requested message. Priority Level=[10]"
+  },
+  {
+   "road": "A282",
+   "direction": "northbound",
+   "location": "A282 northbound within the A296/A225 junction",
+   "set_at": "2026-12-30T18:41+00:00",
+   "lines": [
+    "LEFT TUNNEL",
+    "CLOSED"
+   ],
+   "size": "2x12 Characters",
+   "journey": false,
+   "sig": 3,
+   "lat": 51.43624,
+   "lon": 0.2388,
+   "sid": "signs/M25-M4076B",
+   "set_by": "Operator",
+   "reason": "Operator requested message. Priority Level=[10]"
+  },
+  {
+   "road": "M27",
+   "direction": "westbound",
+   "location": "M27 westbound between J10 and J9",
+   "set_at": "2026-12-30T16:06+00:00",
+   "lines": [
+    "DON'T DRINK",
+    "AND DRIVE"
+   ],
+   "size": "4x15 Characters",
+   "journey": false,
+   "sig": 1,
+   "lat": 50.86801,
+   "lon": -1.19992,
+   "sid": "signs/M27-M9363B",
+   "set_by": "External Center",
+   "reason": "Message set by External Center. Request_ID=[47ca3900-95d9-40cf-8d18-4f7f6a0cead2]"
+  },
+  {
+   "road": "M27",
+   "direction": "westbound",
+   "location": "M27 westbound between J3 and J2",
+   "set_at": "2026-12-30T15:57+00:00",
+   "lines": [
+    "DRUG DRIVING",
+    "COSTS LIVES"
+   ],
+   "size": "2x16 Characters",
+   "journey": false,
+   "sig": 1,
+   "lat": 50.94549,
+   "lon": -1.49559,
+   "sid": "signs/M27-M9094B",
+   "set_by": "External Center",
+   "reason": "Message set by External Center. Request_ID=[883f98c2-338b-4c84-a8cd-1211ed263d3f]"
+  },
+  {
+   "road": "M27",
+   "direction": "eastbound",
+   "location": "M27 eastbound between J2 and J3",
+   "set_at": "2026-12-30T17:52+00:00",
+   "lines": [
+    "INCIDENT",
+    "SLOW DOWN"
+   ],
+   "size": "2x16 Characters",
+   "journey": false,
+   "sig": 3,
+   "lat": 50.94567,
+   "lon": -1.49585,
+   "sid": "signs/M27-M9094A",
+   "set_by": "System",
+   "reason": "System requested message. Priority Level=[10]"
+  },
+  {
+   "road": "M27",
+   "direction": "eastbound",
+   "location": "M27 eastbound between J3 and J4",
+   "set_at": "2026-12-30T17:51+00:00",
+   "lines": [
+    "INCIDENT",
+    "SLOW DOWN"
+   ],
+   "size": "2x12 Characters",
+   "journey": false,
+   "sig": 3,
+   "lat": 50.95381,
+   "lon": -1.45897,
+   "sid": "signs/M27-M9123A",
+   "set_by": "System",
+   "reason": "System requested message. Priority Level=[10]"
+  },
+  {
+   "road": "M27",
+   "direction": "eastbound",
+   "location": "M27 eastbound between J9 and J10",
+   "set_at": "2026-12-30T12:47+00:00",
+   "lines": [
+    "SPEED LIMIT",
+    "IN FORCE",
+    "FOR SYSTEM",
+    "TEST"
+   ],
+   "size": "4x15 Characters",
+   "journey": false,
+   "sig": 2,
+   "lat": 50.86818,
+   "lon": -1.1999,
+   "sid": "signs/M27-M9363A",
+   "set_by": "External Center",
+   "reason": "Message set by External Center. Request_ID=[e58d0a7e-f27b-41db-b83c-5d2d9c11f7be]"
+  },
+  {
+   "road": "M27",
+   "direction": "westbound",
+   "location": "M27 westbound between J11 and J10",
+   "set_at": "2026-12-30T14:24+00:00",
+   "lines": [
+    "SPEED LIMIT",
+    "IN FORCE",
+    "FOR SYSTEM",
+    "TEST"
+   ],
+   "size": "4x15 Characters",
+   "journey": false,
+   "sig": 2,
+   "lat": 50.86311,
+   "lon": -1.1691,
+   "sid": "signs/M27-M9385B",
+   "set_by": "External Center",
+   "reason": "Message set by External Center. Request_ID=[268dd268-56aa-4c8f-91bc-26d8dece3ae8]"
+  }
+ ],
+ "lanes": [
+  {
+   "src": "NH",
+   "kind": "shoulder",
+   "full": false,
+   "planned": true,
+   "road": "A2",
+   "direction": "eastbound",
+   "location": "A2 eastbound between A227 and M2/A289; A2 eastbound at a minor junction between A227 and M2/A289",
+   "lanes": [
+    "hard shoulder"
+   ],
+   "desc": "A2 eastbound hard shoulder closure (39/8A to 40/7A)",
+   "start": "2026-12-24T06:00+00:00",
+   "end": "2027-12-31T06:00+00:00",
+   "sid": "508865",
+   "upd": "2026-12-30T18:47+00:00",
+   "reason": "roadworks: road improvement scheme",
+   "mp": "39/8A to 40/7A",
+   "lat": 51.4065,
+   "lon": 0.3925
+  },
+  {
+   "src": "NH",
+   "kind": "lane",
+   "full": false,
+   "planned": true,
+   "road": "M23",
+   "direction": "northbound",
+   "location": "M23 northbound between J10A and J10; M23 J10 northbound exit",
+   "lanes": [
+    "lane 1"
+   ],
+   "desc": "M23 northbound Jct 10 lane 1 closure and exit slip road",
+   "start": "2026-02-27T21:00+00:00",
+   "end": "2027-03-01T06:00+00:00",
+   "sid": "409447",
+   "upd": "2026-12-30T18:47+00:00",
+   "reason": "roadworks: other works",
+   "mp": null,
+   "lat": 51.128,
+   "lon": -0.142
+  },
+  {
+   "src": "NH",
+   "kind": "lane",
+   "full": false,
+   "planned": true,
+   "road": "M25",
+   "direction": "clockwise",
+   "location": "M25 clockwise between J10 and J11; M25 J11 clockwise exit",
+   "lanes": [
+    "lane 1",
+    "hard shoulder"
+   ],
+   "desc": "M25 Clockwise Jct 11 exit slip road lane 1 closure",
+   "start": "2026-11-03T05:00+00:00",
+   "end": "2027-02-28T23:00+00:00",
+   "sid": "530249",
+   "upd": "2026-12-30T18:47+00:00",
+   "reason": "roadworks: road improvement scheme",
+   "mp": null,
+   "lat": 51.3686,
+   "lon": -0.5058
+  }
+ ]
+}

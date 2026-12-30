@@ -316,6 +316,57 @@ def _nh_items(nh, signs=None, bbc_items=None, filter_now=None):
         })
     n_unpl = sum(1 for c in fulls if not c.get("planned"))
     out[n_unpl:n_unpl] = sig_items + tt_out
+
+    # 30 Dec 2026 (Andrew): active tunnel closures follow full closures and go on the red closure banner.
+    import sign_tunnels
+    tunnel_out = []
+    tunnel_seen = set()
+    for c in nh or []:
+        label = c.get("tunnel")
+        if not label:
+            continue
+        check_now = filter_now or __import__("datetime").datetime.now(__import__("datetime").timezone.utc)
+        if not sign_tunnels.sl.active(c, check_now):
+            continue
+        # Full road closures already appear above; still ensure any full tunnel closure is represented.
+        if c.get("full"):
+            if c.get("src") == "NH" and not c.get("sign_tunnel_full"):
+                if not c.get("planned"):
+                    continue
+                # An active planned tunnel closure classified as full still belongs on the red banner.
+                original = _format_nh_closure(c)
+                out[:] = [x for x in out if not (x.get("label") == "NH PLANNED" and x.get("text") == original)]
+            if c.get("src") == "TomTom" and c in tt_fulls:
+                continue
+        shown = c.get("tunnel_display") or sign_tunnels.display(c, label)
+        if c.get("from_signs"):
+            shown += " (from signs)"
+        key = (str(c.get("road") or ""), shown)
+        if key in tunnel_seen:
+            continue
+        tunnel_seen.add(key)
+        lat, lon = c.get("lat"), c.get("lon")
+        tunnel_out.append({
+            "source": "TomTom" if c.get("src") == "TomTom" else "NH",
+            "label": "TUNNEL CLOSED",
+            "severity": "red",
+            "text": _clean(shown, 180),
+            "time": c.get("start") or c.get("upd"),
+            "url": ("https://www.google.com/maps/@?api=1&map_action=map&center=%s,%s&zoom=15&layer=traffic" % (lat, lon)
+                    if (lat is not None and lon is not None) else TE_URL),
+            "expires": c.get("end"),
+            "tunnel": True,
+        })
+    tunnel_at = n_unpl + len(sig_items) + len(tt_out)
+    out[tunnel_at:tunnel_at] = tunnel_out
+
+    # Full closures should not also produce duplicate tunnel entries; tunnel lane closures are emitted above.
+    tunnel_handled = set()
+    for c in nh or []:
+        if c.get("tunnel") and not c.get("full"):
+            tunnel_handled.add(id(c))
+    unplanned_lanes = [c for c in unplanned_lanes if id(c) not in tunnel_handled]
+    sign_slips = [c for c in sign_slips if id(c) not in tunnel_handled]
     for c in sign_slips:
         lat, lon = c.get("lat"), c.get("lon")
         loc = (c.get("location") or "").split(";")[0].strip()

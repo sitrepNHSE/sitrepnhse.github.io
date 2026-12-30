@@ -59,6 +59,9 @@ def detect(s):
         return ""
     if WORKS_RX.search(t) or CAMPAIGN_RX.search(t) or ENDED_RX.search(t):
         return ""
+    import sign_tunnels
+    if sign_tunnels.RX.search(cf.norm([t])):
+        return ""
     if WEATHER_RX.search(t) and not re.search(r"\bINCIDENTS?\b", t):
         return ""
     corroborated = cf.corroborating_legend(dict(s, lines=lines))
@@ -114,6 +117,17 @@ def confirms(c, now):
 
 def _match(g, ss, c):
     """(rank, distance) if closure c confirms this section, else None."""
+    if (c.get("sign_tunnel_full") or (c.get("sign_lane") and c.get("tunnel"))) and c.get("merged_locations"):
+        # Match against the sections where the tunnel signs are actually set.
+        hits = []
+        for loc in c.get("merged_locations") or []:
+            part = dict(c, location=loc)
+            part.pop("merged_locations", None)
+            hit = _match(g, ss, part)
+            if hit is not None:
+                hits.append(hit)
+        if hits:
+            return min(hits)
     road, d = g["road"], sl._dir(g["direction"])
     if road not in _roads(c):
         return None

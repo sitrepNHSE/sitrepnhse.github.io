@@ -418,6 +418,8 @@ def process_closures(pages, source, now, future_until=None, live_filter=False):
                         stats["outside_south_east"] += 1
                         continue
                     comment = ((rec.get("generalPublicComment") or [{}])[0] or {}).get("comment")
+                    tunnel_comments = [str((x or {}).get("comment") or "") for x in (rec.get("generalPublicComment") or []) if isinstance(x, dict)]
+                    tunnel_comments = [x for x in tunnel_comments if re.search(r"(?i)\b(?:tunnels?|bores?)\b", x)]
                     cause = rec.get("cause", {})
                     dct = cause.get("detailedCauseType", {})
                     words = []
@@ -472,6 +474,8 @@ def process_closures(pages, source, now, future_until=None, live_filter=False):
                         if rtype == "laneClosures" and not any(l and str(l).startswith("lane ") for l in items[-1]["lanes_closed"]):
                             if not any(st in ("closed", "divert") and c not in ("lh", "rh") for c, st in s["lanes"]):
                                 items[-1]["generic_lane"] = True
+                        if tunnel_comments:
+                            items[-1]["tunnel_datex"] = ". ".join(tunnel_comments)[:400]
                         if live_filter and source == "unplanned" and start:
                             items[-1]["_started_exact"] = start.astimezone(LON).isoformat(timespec="seconds")
     return items, dict(stats)
@@ -619,6 +623,8 @@ def merge_events(items):
         for l in it["lanes_closed"]:
             if l not in e["lanes_closed"]:
                 e["lanes_closed"].append(l)
+        if it.get("tunnel_datex") and not e.get("tunnel_datex"):
+            e["tunnel_datex"] = it["tunnel_datex"]
         if it.get("generic_lane"):
             if not any(str(l).startswith("lane ") for l in e["lanes_closed"]):
                 e["generic_lane"] = True

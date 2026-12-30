@@ -1031,6 +1031,7 @@ function divAddToCard(li,x){
 // ticker red item -> closure-like object
 function divTickerClosure(r,D){
  const t=r.text||'';
+ if(r.tunnel||r.label==='TUNNEL CLOSED')return null; // a single tunnel closure is not a full-road diversion
  const isClosure=(r.source==='NH'&&(r.label==='NH CLOSURE'||r.label==='NH PLANNED'))||r.label==='ROAD CLOSED'||(/\bclosed\b/i.test(t)&&r.severity==='red'&&(r.source==='NH'||r.source==='TomTom'));
  if(!isClosure)return null;
  const m=t.match(/^\s*([AM]\d+[A-Z]?(?:\(M\))?)/i);
@@ -1052,6 +1053,7 @@ function divHrefForTicker(r,D){
 }
 function tkHeadline(it){
  const t=it.text||'';
+ if(it.tunnel||it.label==='TUNNEL CLOSED'){const m=t.match(/^\s*([AM]\d+[A-Z]?(?:\(M\))?)/i);return (m?m[1].toUpperCase()+' ':'')+'TUNNEL CLOSED'}
  if((it.source==='NH'&&(it.label==='NH CLOSURE'||it.label==='NH PLANNED'))||it.label==='ROAD CLOSED'){const m=t.match(/^\s*([A-Z]\d+[A-Z]?(?:\(M\))?)/);return (m?m[1]+' ':'ROAD ')+'CLOSED'}
  const lab=(it.label||it.source||'TRAVEL').toUpperCase();
  if(it.source==='EUROTUNNEL')return 'EUROTUNNEL ALERT';
@@ -1072,7 +1074,12 @@ function renderTicker(D,X){
  const seq=(calm?[{label:'',severity:'calm',text:'NO SIGNIFICANT INCIDENTS TO REPORT',calm:true}]:live).concat(TICKER_TAIL);
  const card=el('div','tk-card');card.setAttribute('role','region');card.setAttribute('aria-label','South East travel news ticker');
  // Red headline strip: only when a red-severity item (e.g. unplanned full closure) is live
- const reds=live.filter(it=>it.severity==='red');const red=reds[0];
+ const reds=live.filter(it=>it.severity==='red');
+ // Banner order: full closures first, then tunnel closures, then other red alerts. Sorting is stable.
+ const redRank=r=>{if(r.tunnel||r.label==='TUNNEL CLOSED')return 1;
+  if((r.source==='NH'&&r.label==='NH CLOSURE')||r.label==='ROAD CLOSED')return 0;return 2};
+ reds.sort((a,b)=>redRank(a)-redRank(b));
+ const red=reds[0];
  if(window.TK_HROT){clearTimeout(window.TK_HROT);window.TK_HROT=null}
  if(red){
   const hd=el('div','tk-head');
@@ -1338,9 +1345,10 @@ function render(D,X){
  const L=$('lanes'),LN=unplannedFirst(D.lanes||[],x=>x.src=='NH'?!!x.planned:ttPlanned(x));if(!LN.length)L.appendChild(el('p','none',(D.status.closures||'ok')=='ok'?'No lane or road closures reported in scope.':'National Highways closures unavailable right now.'));
  else{const u=el('ul','l');LN.forEach(x=>{const isSlip=!x.full&&x.kind=='slip';const isUnpl=x.src=='NH'&&x.planned===false;const li=el('li',(x.full?'closure':isSlip?'slip':x.planned?'minor':'major')+(isUnpl?' unplanned':''));const top=el('div');
   if(isUnpl)top.appendChild(unplPill());
-  top.appendChild(el('span','tag',(x.full?'FULL CLOSURE':x.kind=='shoulder'?'Hard shoulder closed':isSlip?'SLIP ROAD CLOSED':x.generic_lane?'Lane closure':'Lane closed')+(x.from_signs?' (from signs)':'')));
+  top.appendChild(el('span','tag',(x.tunnel&&!x.full?'Tunnel closed':x.full?'FULL CLOSURE':x.kind=='shoulder'?'Hard shoulder closed':isSlip?'SLIP ROAD CLOSED':x.generic_lane?'Lane closure':'Lane closed')+(x.from_signs?' (from signs)':'')));
   top.appendChild(el('b',null,x.road+(x.direction?' '+x.direction:'')));top.appendChild(el('span','src2',' \u00b7 '+(x.src=='NH'?'National Highways, '+(x.planned?'planned':'unplanned'):'TomTom')));li.appendChild(top);
   let where=x.location||'';if(x.src=='TomTom')where=(x.from&&x.to&&x.from!=x.to?x.from+' \u2192 '+x.to:(x.from||x.to||''));
+  if(x.tunnel&&x.tunnel_display)where=x.tunnel_display;
   const m=[where,x.incident_report?x.incident_report.text:(x.sign_lane||x.datex_sign_lane)&&x.reason&&!x.reason.toLowerCase().startsWith('set from roadside')?x.reason:'',x.from_signs&&x.sign_text&&!(x.incident_report&&(x.incident_report.texts||[]).some(t=>t.toUpperCase()===String(x.sign_text).toUpperCase()))?'sign reads: '+x.sign_text:'',(x.lanes&&x.lanes.length&&!x.full)?'closed: '+x.lanes.join(', '):'',x.src=='TomTom'&&x.events?x.events.join(', '):'',x.delay_s?'delay '+Math.max(1,Math.round(x.delay_s/60))+' min':'',x.start?'from '+setTime(x.start):'',x.end?'until '+setTime(x.end):''].filter(Boolean).join(' \u00b7 ');
   if(m)li.appendChild(el('div','meta',m));if(window.ImpliedSlips)ImpliedSlips.addLines(li,x);mapLink(li,x);camLink(li,x);addIcon(li,x);infoBtn(li,x,'lane');addCamThumb(li,x);divAddToCard(li,x);u.appendChild(li)});L.appendChild(u)}
  const SI=$('sign-incidents'),reports=D.sign_incidents||[];

@@ -609,9 +609,15 @@ def normalize_tunnel_closures(items, signs, now):
             continue
         # Use the record's own legend first. A neighbouring lane record can inherit a tunnel message.
         own = tunnel_reason(c.get("sign_text") or "", ticker._norm_road(c.get("road")), direction(c))
+        generic_tunnel = ""
+        if not own:
+            import sign_tunnels
+            generic = sign_tunnels.parse(c.get("sign_text") or "", ticker._norm_road(c.get("road")), direction(c))
+            if generic and generic != "Both tunnels closed":
+                generic_tunnel = own = generic
         if c.get("kind") in ("full", "slip") and not own:
             continue
-        rs = _tunnel_for(c, filtered, now)
+        rs = [generic_tunnel] if generic_tunnel else _tunnel_for(c, filtered, now)
         if len(rs) != 1:
             continue
         if c.get("kind") != "lane" or c.get("datex_sign_lane"):
