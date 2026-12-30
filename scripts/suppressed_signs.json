@@ -39,5 +39,21 @@
         }
       ]
     }
+  },
+  "signs/M25-S4059B": {
+    "address": "M25/4059B",
+    "note": "A282 NB left tunnel closure cleared per Andrew 30 Dec 2026; NH record stuck since 17:03",
+    "date_added": "2026-12-30",
+    "added_at": "2026-12-30T18:04:12.233511+00:00",
+    "message": "Closure from signals",
+    "fingerprint": {
+      "datex": [
+        {
+          "created": "2026-12-30T16:22:09.09Z",
+          "start": "2026-12-30T16:22:09.09Z",
+          "type": "laneClosures"
+        }
+      ]
+    }
   }
 }
