@@ -235,6 +235,199 @@
     if (t) lastToggle = now();
   }, true);
 
+  // Warn when the data actually displayed is old, or when data cannot be reached.
+  var MINUTE = 60000;
+  var maxAge = planned ? 14 * 60 * MINUTE : 15 * MINUTE;
+  var failureLimit = 15 * MINUTE;
+  var tracked = Object.create(null), requestSeq = 0, staleBanner = null;
+  var freshnessStarted = now();
+  var nativeFetch = window.fetch ? window.fetch.bind(window) : null;
+
+  function track(url) {
+    if (!tracked[url]) tracked[url] = {
+      time: null, lastSuccess: null, firstFailure: null, failed: false,
+      appliedSeq: 0, lastAttempt: freshnessStarted
+    };
+    return tracked[url];
+  }
+  track(primary);
+
+  function monitoredURL(input) {
+    try {
+      var raw = input && typeof input === "object" && "url" in input ? input.url : String(input);
+      var u = new URL(raw, location.href);
+      if (u.origin !== location.origin) return null;
+      if (u.pathname === primary || (isMap && u.pathname === "/national/data.json")) return u.pathname;
+      return null;
+    } catch (e) { return null; }
+  }
+  function timeOf(url, d) {
+    if (!d || typeof d !== "object") return null;
+    if (planned) {
+      var t = d.fetched_at || d.generated_at || d.updated_at || d.source_updated;
+      return t == null ? null : String(t);
+    }
+    var v = d.updated_at || d.fetched_at || d.source_updated;
+    return v == null ? null : String(v);
+  }
+  function parseTime(t) {
+    if (t == null || t === "") return NaN;
+    var s = String(t);
+    // Published timestamps carry an offset; treat an unqualified one as UTC.
+    if (/^\d{4}-\d{2}-\d{2}T/.test(s) && !/(Z|[+-]\d{2}:?\d{2})$/i.test(s)) s += "Z";
+    return Date.parse(s);
+  }
+  function ukClock(ms) {
+    return new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Europe/London", hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+    }).format(new Date(ms));
+  }
+  function displayedSources() {
+    if (isMap) {
+      var ms = mapState();
+      if (ms) return ms;
+      return [];
+    }
+    return baseline != null ? [{ url: primary, time: baseline }] : [];
+  }
+  function evaluateFreshness() {
+    try {
+      var n = now(), displayed = displayedSources(), stale = null, unreachable = null;
+      var urls = [primary];
+      displayed.forEach(function (s) { if (urls.indexOf(s.url) < 0) urls.push(s.url); });
+        urls.forEach(function (url) {
+        var tr = track(url);
+        var shown = displayed.filter(function (s) { return s.url === url; })[0];
+        var t = shown ? shown.time : tr.time;
+        var ms = parseTime(t);
+        var item = { url: url, ms: ms };
+        if (navigator.onLine === false && !tr.failed) {
+          tr.failed = true;
+          tr.firstFailure = n;
+        }
+        if (tr.failed && tr.firstFailure != null && n - tr.firstFailure > failureLimit) {
+          if (!unreachable) unreachable = item;
+        }
+        if (shown && isFinite(ms) && n - ms > maxAge) {
+          if (!stale || ms < stale.ms) stale = item;
+        }
+      });
+      var message = "";
+      if (unreachable) {
+        message = "Can't reach live data";
+        if (isFinite(unreachable.ms)) message += " — last updated " + ukClock(unreachable.ms);
+      } else if (stale) {
+        var prefix = isMap && stale.url === "/national/data.json" ? "National map data" : "Data";
+        message = prefix + " last updated at " + ukClock(stale.ms) + " — may be out of date";
+      }
+      showFreshness(message);
+    } catch (e) {
+      // A warning must never prevent automatic refresh.
+    }
+  }
+  function showFreshness(message) {
+    if (!document.body) return;
+    var wasVisible = !!staleBanner && !staleBanner.hidden;
+    if (!staleBanner) {
+      if (!message) return;
+      var style = document.createElement("style");
+      style.id = "seroc-stale-style";
+      style.textContent =
+        "#seroc-stale-banner{box-sizing:border-box;display:block;flex:none;position:relative;" +
+        "width:100%;max-width:100%;margin:0;padding:11px 14px;" +
+        "background:#b91c1c;color:#fff;border-bottom:2px solid #ef4444;" +
+        "font:700 15px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;" +
+        "text-align:center;overflow-wrap:anywhere;white-space:normal}" +
+        "#seroc-stale-banner[hidden]{display:none}" +
+        "@media(max-width:360px){#seroc-stale-banner{padding:9px 10px;font-size:14px}}";
+      document.head.appendChild(style);
+      staleBanner = document.createElement("div");
+      staleBanner.id = "seroc-stale-banner";
+      staleBanner.setAttribute("role", "status");
+      staleBanner.setAttribute("aria-live", "polite");
+      document.body.insertBefore(staleBanner, document.body.firstChild);
+    }
+    if (message && staleBanner.textContent !== message) staleBanner.textContent = message;
+    staleBanner.hidden = !message;
+    if (wasVisible !== !!message && isMap) {
+      setTimeout(function () { try { window.dispatchEvent(new Event("resize")); } catch (e) {} }, 0);
+    }
+  }
+
+  function recordResult(url, seq, d, ok) {
+    var tr = track(url);
+    if (seq < tr.appliedSeq) return;
+    tr.appliedSeq = seq;
+    if (ok) {
+      tr.time = timeOf(url, d);
+      tr.lastSuccess = now();
+      tr.failed = false;
+      tr.firstFailure = null;
+    } else {
+      if (!tr.failed) tr.firstFailure = now();
+      tr.failed = true;
+    }
+    evaluateFreshness();
+    setTimeout(evaluateFreshness, 0);
+  }
+
+  if (nativeFetch) {
+    window.fetch = function (input, init) {
+      var url = monitoredURL(input);
+      if (!url) return nativeFetch(input, init);
+      var seq = ++requestSeq;
+      track(url).lastAttempt = now();
+      return nativeFetch(input, init).then(function (response) {
+        try {
+          if (!response.ok) recordResult(url, seq, null, false);
+          else response.clone().json().then(function (d) {
+            recordResult(url, seq, d, isFinite(parseTime(timeOf(url, d))));
+          }, function () { recordResult(url, seq, null, false); });
+        } catch (e) {}
+        return response;
+      }, function (error) {
+        recordResult(url, seq, null, false);
+        throw error;
+      });
+    };
+  }
+
+  // The normal refresh skips checks while offline, before the first successful
+  // load, or while a reload is deferred. Keep the freshness monitor informed.
+  var probing = false;
+  async function probeFreshness() {
+    if (probing || reloading || !nativeFetch || document.readyState === "loading") return;
+    var urls = [primary];
+    displayedSources().forEach(function (s) { if (urls.indexOf(s.url) < 0) urls.push(s.url); });
+    var due = urls.filter(function (url) {
+      return now() - track(url).lastAttempt >= 90000;
+    });
+    if (navigator.onLine === false) {
+      evaluateFreshness();
+      return;
+    }
+    if (!active() || !due.length) return;
+    probing = true;
+    try {
+      await Promise.all(due.map(function (url) {
+        return getJSON(url).catch(function () { return null; });
+      }));
+    } finally { probing = false; evaluateFreshness(); }
+  }
+
+  setInterval(function () {
+    evaluateFreshness();
+    probeFreshness();
+  }, 30000);
+  document.addEventListener("DOMContentLoaded", evaluateFreshness);
+  document.addEventListener("visibilitychange", evaluateFreshness);
+  window.addEventListener("pageshow", evaluateFreshness);
+  window.addEventListener("offline", evaluateFreshness);
+  window.addEventListener("online", function () {
+    Object.keys(tracked).forEach(function (url) { tracked[url].lastAttempt = 0; });
+    setTimeout(function () { probeFreshness(); evaluateFreshness(); }, 0);
+  });
+
   async function getJSON(p) {
     var u = new URL(p, location.origin);
     u.searchParams.set("_ar", now() + "-" + Math.random().toString(36).slice(2, 8));
@@ -285,7 +478,7 @@
       applying = true;
       pending = null;
       try { await window.serocMapRefresh.load(); }
-      finally { applying = false; }
+      finally { applying = false; evaluateFreshness(); }
       return;
     }
     try { sessionStorage.setItem(STORE, JSON.stringify(snapshot())); }
@@ -315,8 +508,10 @@
   window.serocAutoRefresh = {
     rendered: function (d) {
       baseline = stamp(d);
+      evaluateFreshness();
       if (saved) restore();
     },
+    evaluateFreshness: evaluateFreshness,
     check: check,
     blocked: blocked
   };

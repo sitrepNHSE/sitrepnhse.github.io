@@ -258,7 +258,7 @@ body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
 <style id="pwa-safe-area">html.seroc-standalone body{box-sizing:border-box;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}</style>
 <script src="/pwa.js" defer></script>
-<script src="/autorefresh.js?v=1"></script>
+<script src="/autorefresh.js?v=2"></script>
 </head>
 <body>
 <div class="topbar">
@@ -1359,6 +1359,7 @@ async function loadAll(){
   if(D.status&&D.status.tomtom&&D.status.tomtom!=='ok'&&D.status.tomtom!=='off')s+=' · TomTom unavailable';
   document.getElementById('upd').textContent=s;
  }catch(e){document.getElementById('upd').textContent='Could not load data'}
+ finally{if(window.serocAutoRefresh&&window.serocAutoRefresh.evaluateFreshness)window.serocAutoRefresh.evaluateFreshness()}
 }
 
 // Andrew 26 Dec 2026: compact closures list above the map. Same items as the South East lane closures list,
