@@ -761,7 +761,7 @@ def _main_se():
     body["cameras_blank_check"] = {"blank": blank, "checked": checked}
     if blank or cam_dead is not None:
         body["cameras_dead"] = sorted(set(cam_dead or []) | set(blank))
-    closure_filter.save()
+    closure_filter.save_safely()
     try:
         old = json.load(open(OUT))
         old.pop("updated_at", None)

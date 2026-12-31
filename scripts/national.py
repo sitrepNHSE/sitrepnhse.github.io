@@ -657,7 +657,7 @@ def build(now, captured, se_status=None, vms_pages=None):
     except Exception as ex:
         print("WARN national duplicate signals", (str(ex)[:120] or type(ex).__name__), file=sys.stderr)
     closure_filter.strip_internal(allc)
-    closure_filter.save()
+    closure_filter.save_safely()
     rank = lambda x: (0 if not x["planned"] else 1, x["road"])
     allc.sort(key=rank)
     upcoming.sort(key=lambda x: (x["start"] or "", x["road"]))

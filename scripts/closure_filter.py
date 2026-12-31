@@ -576,11 +576,13 @@ def stale_signal(c, now=None):
         return False
     if now - created < STALE_SIGNAL_CREATED or (updated is not None and now - updated < STALE_SIGNAL_UPDATED):
         return False
-    if corroboration(c):
-        _log_stale(c, now, hidden=False)
-        return False
-    _log_stale(c, now, hidden=True)
-    return True
+    hidden_now = not corroboration(c)
+    try:
+        _log_stale(c, now, hidden=hidden_now)
+    except Exception as ex:
+        print("::warning::WARN stale closure history %s: %s %s"
+              % (c.get("sid"), type(ex).__name__, str(ex)[:120]), file=sys.stderr)
+    return hidden_now
 
 
 def _log_stale(c, now, hidden):
@@ -611,35 +613,53 @@ def save():
     now = _state["now"]
     h = _state["history"]
     # Work on a copy: saving twice in one run must not advance or delete history twice.
-    out = {k: dict(v) for k, v in h.items()}
-    for key in list(out):
-        if key in _state["seen"]:
-            continue
-        prefix = key[0]
-        if key.startswith(STALE_PREFIX):
-            last = parse(e.get("last_hidden"))
-            if last and now - last > STALE_LOG_KEEP:
-                del out[key]
-            continue
-        if prefix == "v" and not _state.get("has_vms"):
-            continue
-        if prefix == "d" and not _state.get("has_datex"):
-            continue
-        if prefix == "g":
-            scope = key.split("|", 2)[1]
-            if scope not in _state["scopes"] or not _state.get("has_vms"):
+    out = {}
+    for key, value in h.items():
+        try:
+            if not isinstance(key, str) or not isinstance(value, dict):
+                out[key] = value
+                raise ValueError("invalid history entry")
+            e = out[key] = dict(value)
+            if key in _state["seen"]:
                 continue
-        e = out[key]
-        if not e.get("gone"):
-            e["gone"] = now.isoformat(timespec="minutes")
-        else:
-            gone = parse(e["gone"])
-            if gone and now - gone > GRACE:
-                del out[key]
-    out = dict(sorted(out.items()))
+            prefix = key[0]
+            if key.startswith(STALE_PREFIX):
+                last = parse(e.get("last_hidden")) or parse(e.get("hidden_at"))
+                if last and now - last > STALE_LOG_KEEP:
+                    del out[key]
+                continue
+            if prefix == "v" and not _state.get("has_vms"):
+                continue
+            if prefix == "d" and not _state.get("has_datex"):
+                continue
+            if prefix == "g":
+                scope = key.split("|", 2)[1]
+                if scope not in _state["scopes"] or not _state.get("has_vms"):
+                    continue
+            if not e.get("gone"):
+                e["gone"] = now.isoformat(timespec="minutes")
+            else:
+                gone = parse(e["gone"])
+                if gone and now - gone > GRACE:
+                    del out[key]
+        except Exception as ex:
+            # Keep one unreadable history entry and continue with the rest.
+            out[key] = value
+            print("::warning::WARN closure history entry %s kept unchanged: %s %s"
+                  % (str(key)[:120], type(ex).__name__, str(ex)[:120]), file=sys.stderr)
+    out = dict(sorted(out.items(), key=lambda item: str(item[0])))
     if load(HISTORY_FILE, None) != out:
+        data = json.dumps(out, separators=(",", ":"), ensure_ascii=False)
         with open(HISTORY_FILE, "w") as f:
-            json.dump(out, f, separators=(",", ":"), ensure_ascii=False)
+            f.write(data)
+
+
+def save_safely():
+    """History is bookkeeping: a failure to save it must not prevent publishing fresh road data."""
+    try:
+        save()
+    except Exception as ex:
+        print("::warning::WARN closure history not saved: %s %s" % (type(ex).__name__, str(ex)[:160]), file=sys.stderr)
 
 
 def reset():
