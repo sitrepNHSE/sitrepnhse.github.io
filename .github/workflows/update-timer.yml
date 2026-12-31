@@ -1,0 +1,54 @@
+name: Update timer
+on:
+  schedule:
+    # Restart the timer if its chain has stopped. Duplicate starts exit immediately.
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+    inputs:
+      previous:
+        description: "Internal run ID of the timer handing over"
+        required: false
+        type: string
+        default: ""
+permissions:
+  actions: write
+  contents: read
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      start: ${{ steps.check.outputs.start }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check for an existing timer
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIOUS_TIMER: ${{ inputs.previous }}
+        run: python3 scripts/update_timer.py check
+
+  timer:
+    name: timer
+    needs: check
+    if: github.ref == 'refs/heads/main' && needs.check.outputs.start == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    concurrency:
+      group: update-timer
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dispatch an update every five minutes
+        id: loop
+        timeout-minutes: 348
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/update_timer.py loop
+      - name: Hand over to the next timer
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STOP_TIMER: ${{ steps.loop.outputs.stop }}
+        run: python3 scripts/update_timer.py handover

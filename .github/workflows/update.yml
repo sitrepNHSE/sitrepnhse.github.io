@@ -1,9 +1,12 @@
 name: Update data
 on:
-  schedule:
-    - cron: "*/5 * * * *"
   workflow_dispatch:
     inputs:
+      timer_run:
+        description: "Internal run ID of the primary timer"
+        required: false
+        type: string
+        default: ""
       backup_hop:
         description: "Internal backup chain step; leave empty for a normal update"
         required: false
@@ -20,7 +23,6 @@ on:
         type: string
         default: ""
 permissions:
-  actions: write
   contents: write
   pages: write
 concurrency:
@@ -29,12 +31,14 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Check whether backup update is needed
         id: gate
         env:
           BACKUP_HOP: ${{ inputs.backup_hop }}
+          TIMER_RUN: ${{ inputs.timer_run }}
         run: python3 scripts/update_backup.py gate
       - uses: actions/setup-python@v5
         if: ${{ steps.gate.outputs.skip != 'true' }}
@@ -80,13 +84,3 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api -X POST repos/${{ github.repository }}/pages/builds
-      - name: Start bounded backup if box dispatching stopped
-        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || (inputs.backup_hop != '' && inputs.backup_hop != '0')) }}
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
-          BACKUP_HOP: ${{ inputs.backup_hop }}
-          BACKUP_DEADLINE: ${{ inputs.backup_deadline }}
-          BACKUP_ANCHOR: ${{ inputs.backup_anchor }}
-          UPDATE_STATUS: ${{ job.status }}
-        run: python3 scripts/update_backup.py arm
