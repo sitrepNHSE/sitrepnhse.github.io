@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Health check – SEROC Live</title>
+<meta name="theme-color" content="#0b0f14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+<script src="/pwa.js" defer></script>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+html,body{max-width:100%;overflow-x:hidden}
+body{margin:0;background:#0b0f14;color:#e6edf3;font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow-wrap:anywhere}
+.wrap{width:100%;max-width:820px;margin:0 auto;padding:12px 12px 40px}
+[hidden]{display:none!important}
+h1{font-size:24px;line-height:1.2;margin:8px 0 4px}
+h2{font-size:18px;margin:24px 0 10px}
+p{margin:4px 0}
+a{color:#9dccff}
+.sub,.meta{color:#9fb0c0;font-size:13px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.button{display:inline-flex;align-items:center;justify-content:center;min-height:42px;min-width:42px;padding:8px 12px;border-radius:8px;border:1px solid #3a5a80;background:#15212f;color:#e6edf3;font:inherit;font-size:14px;font-weight:700;text-decoration:none;cursor:pointer}
+.back{padding-left:0;border:0;background:transparent;color:#9dccff}
+:focus-visible{outline:3px solid #ffb000;outline-offset:2px}
+#overall{margin:16px 0 0;padding:16px 14px;border:1px solid #3a5a80;border-radius:12px;background:#15212f}
+#overall h2{margin:0;font-size:23px;display:flex;gap:10px;align-items:center}
+#overall p{margin-top:5px;font-size:14px}
+#overall.green{background:#102c20;border-color:#2eaa68}
+#overall.amber{background:#352a10;border-color:#e5ae36}
+#overall.red{background:#3b181b;border-color:#f06464}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+.item{display:block;background:#111923;border:1px solid #223040;border-left:4px solid #718096;border-radius:10px;padding:11px 12px;min-width:0}
+.item.green{border-left-color:#3ddc84}.item.amber{border-left-color:#ffc145}.item.red{border-left-color:#ff6b6b}
+.top{display:flex;gap:8px;align-items:flex-start;justify-content:space-between}
+.name{font-weight:750;font-size:15px;min-width:0}
+.badge{display:inline-flex;align-items:center;gap:6px;flex:none;font-size:12px;font-weight:800;line-height:1.6;padding:1px 8px;border-radius:999px;background:#1c2633;color:#c4d0dc}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:currentColor;flex:none}
+.green>.top .badge,.badge.green,#overall.green .dot{color:#53e592}
+.amber>.top .badge,.badge.amber,#overall.amber .dot{color:#ffcd61}
+.red>.top .badge,.badge.red,#overall.red .dot{color:#ff8585}
+.message{font-size:14px;margin-top:4px}
+.run{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 11px}
+.notice{margin:10px 0 0;padding:10px 12px;background:#352a10;border:1px solid #8f702c;border-radius:8px;color:#ffe1a0;font-size:14px}
+details{margin-top:8px}
+summary{min-height:42px;padding:10px 12px;cursor:pointer;background:#15212f;border:1px solid #3a5a80;border-radius:8px;font-weight:700}
+details[open]>summary{margin-bottom:8px}
+.foot{color:#9fb0c0;font-size:12px;margin-top:28px;border-top:1px solid #223040;padding-top:14px}
+.foot a{display:inline-flex;align-items:center;justify-content:center;min-height:42px;min-width:42px;max-width:100%;padding:0 4px;vertical-align:middle}
+@media(min-width:700px){.two{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:350px){.wrap{padding-left:8px;padding-right:8px}.item{padding:10px}.name{font-size:14px}.bar .button{font-size:13px;padding-left:9px;padding-right:9px}}
+html.seroc-standalone body{padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<nav class="bar" aria-label="Health check navigation">
+<a class="button back" href="/">← Live page</a>
+<a class="button" href="/incident-map/" id="map-back">Incident map</a>
+</nav>
+<h1>Health check</h1>
+<div class="bar">
+<p class="sub">All times are UK time. This page updates every minute.</p>
+<button class="button" type="button" id="refresh">Refresh</button>
+</div>
+<p class="sub" id="checked" aria-live="polite">Loading…</p>
+</header>
+<main aria-busy="true" id="main">
+<section id="overall" role="status" aria-live="polite"><h2>Checking the site…</h2><p>Please wait a moment.</p></section>
+<h2>Published information</h2>
+<ul id="freshness"></ul>
+<h2>Automatic updates</h2>
+<ul id="updates"></ul>
+<p id="github-note" class="notice" hidden></p>
+<details id="run-details" open><summary>Recent automatic updates</summary><ul id="runs"></ul></details>
+<h2>Information sources</h2>
+<ul id="sources" class="two"></ul>
+<h2>Travel ticker</h2>
+<ul id="ticker" class="two"></ul>
+</main>
+<footer class="foot">
+<div>Powered by National Highways' Transport Data Feeds.</div>
+<div>* Unofficial personal project, not a National Highways service. Created using publicly available data.</div>
+<div>&copy; 2026 Andrew French &middot; Contains public sector information licensed under the <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/" target="_blank" rel="noopener">Open Government Licence v3.0</a></div>
+<div><a href="/privacy/">Privacy</a></div>
+</footer>
+</div>
+<script>
+(function () {
+  "use strict";
+  var MIN = 60000, TTL = 120000;
+  var API = "https://api.github.com/repos/sitrepNHSE/sitrepnhse.github.io";
+  var memory = Object.create(null), busy = null, lastLoaded = 0;
+  var state = null;
+  function $(id) { return document.getElementById(id); }
+  function obj(v) { return v && typeof v === "object" && !Array.isArray(v) ? v : {}; }
+  function arr(v) { return Array.isArray(v) ? v : []; }
+  function parse(t) {
+    if (t == null || t === "") return NaN;
+    if (typeof t === "number") return t < 1e12 ? t * 1000 : t;
+    var s = String(t);
+    if (/^\d{4}-\d{2}-\d{2}T/.test(s) && !/(Z|[+-]\d{2}:?\d{2})$/i.test(s)) s += "Z";
+    return Date.parse(s);
+  }
+  var dayFmt = new Intl.DateTimeFormat("en-GB", {timeZone:"Europe/London",weekday:"short",day:"numeric",month:"short"});
+  var timeFmt = new Intl.DateTimeFormat("en-GB", {timeZone:"Europe/London",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+  function when(t) {
+    var ms = typeof t === "number" ? t : parse(t);
+    if (!isFinite(ms)) return "Time not available";
+    var age = Math.max(0, Math.floor((Date.now() - ms) / MIN));
+    var text;
+    if (age < 1) text = "just now";
+    else if (age < 60) text = age + (age === 1 ? " minute ago" : " minutes ago");
+    else if (age < 1440) {
+      var h = Math.floor(age / 60), m = age % 60;
+      text = h + " h" + (m ? " " + m + " min" : "") + " ago";
+    } else {
+      var d = Math.floor(age / 1440);
+      text = d + (d === 1 ? " day ago" : " days ago");
+    }
+    return dayFmt.format(new Date(ms)) + ", " + timeFmt.format(new Date(ms)) + " UK time · " + text;
+  }
+  function node(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  var labels = {green:"OK",amber:"Check",red:"Problem",neutral:"Off"};
+  function row(parent, o) {
+    var level = o.level || "amber";
+    var li = node("li", "item " + level);
+    li.dataset.item = o.id || "";
+    var top = node("div","top");
+    top.appendChild(node("span","name",o.name));
+    var badge = node("span","badge");
+    var dot = node("span","dot"); dot.setAttribute("aria-hidden","true");
+    badge.appendChild(dot);
+    badge.appendChild(document.createTextNode(o.badge || labels[level]));
+    top.appendChild(badge);
+    li.appendChild(top);
+    if (o.message) li.appendChild(node("div","message",o.message));
+    if (o.time !== undefined) li.appendChild(node("div","meta",(o.prefix || "") + when(o.time)));
+    parent.appendChild(li);
+    return li;
+  }
+  async function request(url, github) {
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 15000);
+    try {
+      var opts = {signal:ctl.signal, credentials:"omit", cache:github ? "default" : "no-store"};
+      if (github) opts.headers = {Accept:"application/vnd.github+json"};
+      var r = await fetch(url, opts);
+      var body = null;
+      try { body = await r.json(); } catch (e) { if (!r.ok) body = {}; else throw e; }
+      return {r:r, body:body};
+    } finally { clearTimeout(timer); }
+  }
+  async function local(path, optional) {
+    try {
+      var res = await request(path + "?t=" + Date.now(), false);
+      if (!res.r.ok || !res.body || typeof res.body !== "object" || Array.isArray(res.body)) throw new Error("unavailable");
+      return {ok:true,data:res.body};
+    } catch (e) { return {ok:false,data:null,optional:!!optional}; }
+  }
+  function stored(key) {
+    try {
+      var raw = sessionStorage.getItem(key);
+      if (raw) return JSON.parse(raw);
+    } catch (e) {}
+    return memory[key] || null;
+  }
+  function save(key, value) {
+    memory[key] = value;
+    try { sessionStorage.setItem(key,JSON.stringify(value)); } catch (e) {}
+  }
+  function compact(run) {
+    return {
+      id:run.id, status:run.status, conclusion:run.conclusion,
+      created_at:run.created_at, updated_at:run.updated_at
+    };
+  }
+  var GH_BLOCK = "seroc-health:github-block";
+  async function github(kind) {
+    var key = "seroc-health:" + kind;
+    var old = stored(key), n = Date.now();
+    var ttl = kind === "pages" && old && !old.issue ? 10 * MIN : TTL;
+    var block = stored(GH_BLOCK);
+    if (old && n >= old.at && n - old.at < ttl) {
+      if (block && block.until > n) return Object.assign({},old,{issue:"limit",until:block.until});
+      return old;
+    }
+    if (block && block.until > n) return {at:old ? old.at : 0, runs:old ? old.runs : null, issue:"limit",until:block.until};
+    var path = kind === "pages"
+      ? "/actions/workflows/452367207/runs?per_page=5"
+      : "/actions/workflows/update.yml/runs?per_page=10";
+    var result;
+    try {
+      var res = await request(API + path, true), r = res.r, b = res.body || {};
+      var remaining = r.headers.get("x-ratelimit-remaining");
+      var reset = Number(r.headers.get("x-ratelimit-reset")) * 1000;
+      var retry = Number(r.headers.get("retry-after"));
+      var until = retry > 0 ? Date.now() + retry * 1000 : reset > Date.now() ? reset : Date.now() + 15 * MIN;
+      var limited = r.status === 429 || (r.status === 403 && (remaining === "0" || /rate limit|abuse|secondary/i.test(String(b.message || "")) || !b.message)) || /rate limit/i.test(String(b.message || ""));
+      if (limited) {
+        save(GH_BLOCK,{until:until});
+        result = {at:Date.now(),runs:old ? old.runs : null,issue:"limit",until:until};
+      } else if (!r.ok || !Array.isArray(b.workflow_runs)) {
+        result = {at:Date.now(),runs:old ? old.runs : null,issue:"error"};
+      } else {
+        result = {at:Date.now(),runs:b.workflow_runs.map(compact),issue:null};
+        if (remaining === "0") save(GH_BLOCK,{until:until});
+      }
+    } catch (e) {
+      result = {at:Date.now(),runs:old ? old.runs : null,issue:"error"};
+    }
+    save(key,result);
+    return result;
+  }
+  function plain(value) {
+    var s = String(value == null ? "" : value).toLowerCase();
+    if (/time.?out|timed out/.test(s)) return "The source took too long to respond.";
+    if (/\b(401|403)\b|unauthori[sz]ed|forbidden|access denied/.test(s)) return "The source refused access.";
+    if (/\b429\b|rate.?limit|too many requests/.test(s)) return "The source is receiving too many requests. It will be tried again.";
+    if (/\b404\b|not found/.test(s)) return "The requested information could not be found.";
+    if (/\b5\d\d\b|server error/.test(s)) return "The source reported a problem on its side.";
+    if (/connection|network|urlerror|name resolution|dns|unreachable/.test(s)) return "Could not connect to the source.";
+    if (/no nh closures download/.test(s)) return "National Highways closures were not received on the last update.";
+    return "Could not get the latest information from this source.";
+  }
+  function source(value) {
+    var message = "", raw = value;
+    if (value && typeof value === "object") {
+      raw = value.status != null ? value.status : value.state != null ? value.state : value.ok === true ? "ok" : "error";
+      message = value.message || value.error || "";
+      if (value.ok === false && (raw === "ok" || raw === true)) raw = "error";
+    }
+    var s = typeof raw === "boolean" ? (raw ? "ok" : "error") : String(raw == null ? "unknown" : raw).toLowerCase();
+    if (s === "ok" || s === "success" || s === "healthy") return {level:"green",message:"Information received successfully."};
+    if (s === "off" || s === "disabled") return {level:"neutral",message:"Switched off deliberately. This is not a fault."};
+    if (/^partial|^degraded|^warning/.test(s)) return {level:"amber",message:"Some information from this source could not be retrieved."};
+    if (s === "stale") return {level:"amber",message:"The source could not be refreshed. Earlier information is being shown."};
+    if (raw == null || s === "unknown") return {level:"amber",badge:"Unknown",message:"No status was reported."};
+    return {level:"red",badge:"Error",message:plain(s + " " + message)};
+  }
+  function worst(a,b) {
+    var rank={neutral:0,green:0,amber:1,red:2};
+    return (rank[b] || 0) > (rank[a] || 0) ? b : a;
+  }
+  function freshness(res, planned) {
+    if (!res.ok) return {level:"red",message:"This information could not be loaded.",time:null};
+    var d=res.data, t=planned ? (d.fetched_at || d.generated_at || d.updated_at || d.source_updated) : (d.updated_at || d.fetched_at);
+    var ms=parse(t);
+    if (!isFinite(ms)) return {level:"red",message:"The time of the last update is missing.",time:null};
+    var age=Math.max(0,Date.now()-ms)/MIN;
+    var a=planned ? 13*60 : 10, b=planned ? 24*60 : 15;
+    var out;
+    if (age<a) out={level:"green",message:"Up to date.",time:t};
+    else if (age<=b) out={level:"amber",message:"An update is a little late.",time:t};
+    else out={level:"red",message:"This information is out of date.",time:t};
+    if (planned && d.status && d.status!=="ok") {
+      out.level=worst(out.level,"amber");
+      out.message="The latest download of planned closures failed. Earlier information is being shown.";
+    }
+    return out;
+  }
+  function failed(r) {
+    return r.status==="completed" && ["failure","timed_out","startup_failure"].indexOf(r.conclusion)>=0;
+  }
+  var names={
+    closures:"National Highways road and lane closures",
+    vms:"National Highways roadside signs",
+    speed:"National Highways speed restrictions",
+    tomtom:"TomTom traffic information",
+    planned12:"Upcoming closures in the next 12 hours",
+    weather_met:"Met Office weather warnings",
+    weather_floods:"Flood warnings",
+    weather_obs:"Current weather observations",
+    ports:"Ferries, Eurotunnel and cross-Channel travel",
+    airports:"Airport information",
+    dartford:"Dartford Crossing",
+    events:"Local events",
+    ticker:"Travel ticker",
+    cameras:"Public traffic cameras",
+    weather:"Weather information",
+    x:"Highways South East posts on X"
+  };
+  function human(k) {
+    return names[k] || String(k).replace(/[_-]+/g," ").replace(/^./,function(c){return c.toUpperCase();});
+  }
+  function core(k) { return k==="closures" || k==="vms"; }
+  function addSource(parent,id,label,value,time) {
+    var s=source(value);
+    // Secondary sources do not stop the main road information from working.
+    if (s.level==="red" && !core(id.split(":").pop())) s.level="amber";
+    row(parent,Object.assign({id:id,name:label,time:time},s));
+  }
+  function render() {
+    if (!state) return;
+    ["freshness","updates","runs","sources","ticker"].forEach(function(id){ $(id).replaceChildren(); });
+    var main=state.main, nat=state.nat, pl=state.pl, cam=state.cam, x=state.x;
+    var list=$("freshness");
+    row(list,Object.assign({id:"main",name:"Live South East information",prefix:""},freshness(main,false)));
+    row(list,Object.assign({id:"national",name:"National closures"},freshness(nat,false)));
+    var map=freshness(main,false);
+    map.message += " The live map uses the same South East information.";
+    row(list,Object.assign({id:"map",name:"Live map"},map));
+    row(list,Object.assign({id:"planned",name:"Planned closures"},freshness(pl,true)));
+
+    var gh=state.gh, pages=state.pages, notes=[];
+    if (gh.issue==="limit" || pages.issue==="limit") {
+      var until=Math.max(gh.until||0,pages.until||0);
+      notes.push("The update history has been checked too many times recently." + (until ? " Trying again after " + timeFmt.format(new Date(until)) + " UK time." : " It will be tried again automatically.") + ((gh.runs || pages.runs) ? " Earlier results are shown." : ""));
+    } else if (gh.issue || pages.issue) {
+      notes.push("Some update history could not be loaded. It will be tried again automatically.");
+    }
+    $("github-note").hidden=!notes.length;
+    $("github-note").textContent=notes.join(" ");
+
+    if (Array.isArray(gh.runs)) {
+      var runs=gh.runs.slice().sort(function(a,b){return parse(b.created_at)-parse(a.created_at);}).slice(0,10);
+      var finished=runs.filter(function(r){return r.status==="completed";});
+      var consecutive=0;
+      for (var i=0;i<finished.length;i++) {
+        if (failed(finished[i])) consecutive++;
+        else if (finished[i].conclusion==="cancelled" || finished[i].conclusion==="skipped") continue;
+        else break;
+      }
+      var failures=runs.filter(failed).length;
+      var last=finished[0];
+      var level=consecutive>=3 ? "red" : consecutive>0 ? "amber" : last ? "green" : "amber";
+      if (gh.issue) level=worst(level,"amber");
+      var msg;
+      if (!last) msg=runs.length ? "The first update has not finished yet." : "No automatic updates were found.";
+      else if (consecutive) msg=consecutive + (consecutive===1 ? " failure" : " failures") + " in a row" + (consecutive===finished.length && runs.length>=10 ? " or more." : ".");
+      else msg="No failures in a row. The latest finished update succeeded.";
+      if (last && !failed(last) && last.conclusion!=="success") {
+        level=worst(level,"amber");
+        msg="The latest finished update was stopped or did not complete normally. No failures in a row.";
+      }
+      msg += " " + failures + " of the last " + runs.length + " updates failed.";
+      if (runs.some(function(r){return r.status!=="completed";})) msg += " Another update is running or waiting.";
+      if (last && Date.now()-parse(last.updated_at || last.created_at)>15*MIN) {
+        level=worst(level,"amber");
+        msg += " No update has finished in the last 15 minutes.";
+      }
+      row($("updates"),{id:"updates",name:"Recent automatic updates",level:level,message:msg,time:last ? (last.updated_at || last.created_at) : null,prefix:last ? "Latest finished update: " : ""});
+      runs.forEach(function(r,idx){
+        var lv,label;
+        if (r.status!=="completed") {lv="neutral";label=r.status==="in_progress" ? "Running" : "Waiting";}
+        else if (r.conclusion==="success") {lv="green";label="Passed";}
+        else if (failed(r)) {lv="red";label="Failed";}
+        else if (r.conclusion==="cancelled") {lv="amber";label="Cancelled";}
+        else {lv="amber";label="Not completed";}
+        row($("runs"),{id:"run-"+idx,name:"Update started",level:lv,badge:label,time:r.created_at});
+      });
+      $("run-details").hidden=runs.length===0;
+    } else {
+      row($("updates"),{id:"updates",name:"Recent automatic updates",level:"amber",badge:"Unknown",message:gh.issue==="limit" ? "Update history is temporarily unavailable because of the checking limit." : "Update history is temporarily unavailable.",time:null});
+      $("run-details").hidden=true;
+    }
+
+    if (Array.isArray(pages.runs)) {
+      var pr=pages.runs.slice().sort(function(a,b){return parse(b.created_at)-parse(a.created_at);});
+      var success=pr.find(function(r){return r.conclusion==="success";});
+      var done=pr.find(function(r){return r.status==="completed";});
+      var plevel=success ? "green" : "amber";
+      var pmsg=success ? "The website was last published successfully at this time." : "No recent successful publication of the website was found.";
+      if (done && failed(done)) {plevel="amber";pmsg="The latest attempt to publish the website failed.";}
+      if (pages.issue) plevel=worst(plevel,"amber");
+      row($("updates"),{id:"pages",name:"Website publishing",level:plevel,message:pmsg,time:success ? (success.updated_at || success.created_at) : null});
+    } else {
+      row($("updates"),{id:"pages",name:"Website publishing",level:"amber",badge:"Unknown",message:"Publishing history is temporarily unavailable.",time:null});
+    }
+
+    var sources=$("sources");
+    if (main.ok) {
+      var d=main.data, st=obj(d.status), keys=Object.keys(st);
+      var preferred=["closures","vms","speed"];
+      keys.sort(function(a,b){
+        var ai=preferred.indexOf(a),bi=preferred.indexOf(b);
+        return (ai<0?99:ai)-(bi<0?99:bi);
+      });
+      keys.forEach(function(k){addSource(sources,"se:"+k,human(k),st[k],d.updated_at || null);});
+      if (!keys.length) row(sources,{name:"South East information sources",level:"amber",badge:"Unknown",message:"No source statuses were reported.",time:d.updated_at || null});
+    } else row(sources,{name:"South East information sources",level:"red",message:"Source statuses could not be loaded.",time:null});
+
+    if (nat.ok) {
+      var ns=obj(nat.data.status);
+      Object.keys(ns).forEach(function(k){
+        var name=k==="closures" ? "National Highways closures across England" : "National: " + human(k);
+        addSource(sources,"national:"+k,name,ns[k],nat.data.updated_at || null);
+      });
+      if (!Object.keys(ns).length) row(sources,{name:"National information sources",level:"amber",badge:"Unknown",message:"No source statuses were reported.",time:nat.data.updated_at || null});
+    } else row(sources,{name:"National information sources",level:"red",message:"Source statuses could not be loaded.",time:null});
+
+    [ ["se",main,cam,"Public traffic cameras – South East"], ["national",nat,state.ncam,"Public traffic cameras – National"] ].forEach(function(c){
+      var data=c[1].ok ? c[1].data : {};
+      if (Object.prototype.hasOwnProperty.call(obj(data.status),"cameras")) return;
+      var listed=c[2].ok && Array.isArray(c[2].data.cameras);
+      var dead=arr(data.cameras_dead);
+      var checked=obj(obj(data.cameras_blank_check).checked);
+      var times=Object.keys(checked).map(function(k){return parse(checked[k]);}).filter(isFinite);
+      var t=times.length ? Math.max.apply(null,times) : (data.updated_at || null);
+      row(sources,{
+        id:c[0]+":cameras",name:c[3],
+        level:listed ? "green" : "amber",
+        message:listed ? (c[2].data.cameras.length + " cameras listed. " + dead.length + " recorded as unavailable and hidden from view.") : "The camera list could not be loaded.",
+        time:t ? (typeof t==="number" ? new Date(t).toISOString() : t) : null,
+        prefix:times.length ? "Last camera image check: " : ""
+      });
+    });
+
+    if (main.ok) {
+      var md=main.data, tk=obj(md.ticker), ps=obj(md.preshift), mt=md.updated_at || null;
+      var tkErrors=arr(tk.errors);
+      var euro=obj(obj(ps.ports).eurotunnel);
+      function derived(k) {
+        if (!("ticker" in md) || !md.ticker) return "unknown";
+        if (md.status && /^unavailable/.test(String(md.status.ticker || ""))) return md.status.ticker;
+        if (k==="eurotunnel") {
+          if (md.status && md.status.ports && md.status.ports!=="ok") return md.status.ports;
+          if (euro.state==="unavailable" || euro.error) return euro.error || "error";
+          return "ok";
+        }
+        return md.status && k in md.status ? md.status[k] : "ok";
+      }
+      function cached(name,pattern) {
+        var c=obj(tk[name]);
+        var errors=arr(c.errors).slice();
+        if(c.error) errors.push(c.error);
+        tkErrors.forEach(function(e){if(pattern.test(String(e)) && errors.indexOf(e)<0) errors.push(e);});
+        if(errors.length) return {status:"error",message:String(errors[0])};
+        if(!tk[name]) return "unknown";
+        return "ok";
+      }
+      var tickerRows=[
+        ["nh","National Highways travel news",derived("closures"),mt],
+        ["met","Met Office warnings in the ticker",cached("met_cache",/^met/i),obj(tk.met_cache).checked || mt],
+        ["eurotunnel","Eurotunnel travel news",derived("eurotunnel"),euro.checked || mt],
+        ["airports","Airport travel news",derived("airports"),obj(ps.airports).checked || mt],
+        ["bbc","BBC local travel news",cached("bbc_cache",/^bbc/i),obj(tk.bbc_cache).checked || mt],
+        ["rail","National Rail travel news",cached("rail_cache",/^nr/i),obj(tk.rail_cache).checked || mt]
+      ];
+      tickerRows.forEach(function(t){addSource($("ticker"),"ticker:"+t[0]+"-ticker",t[1],t[2],t[3]);});
+      if (x.ok) {
+        addSource($("ticker"),"ticker:x","Highways South East posts on X",x.data.error ? {status:"error",message:String(x.data.error)} : "ok",x.data.updated_at || null);
+      }
+      var known=tickerRows.some(function(t){return typeof t[2]==="object";});
+      if(tkErrors.length && !known) row($("ticker"),{name:"Other travel ticker information",level:"amber",badge:"Error",message:plain(tkErrors.join(" ")),time:mt});
+    } else row($("ticker"),{name:"Travel ticker",level:"amber",message:"Travel ticker statuses could not be loaded.",time:null});
+
+    var items=Array.from(document.querySelectorAll("#freshness .item,#updates .item,#sources .item,#ticker .item"));
+    var red=items.filter(function(e){return e.classList.contains("red");}).length;
+    var amber=items.filter(function(e){return e.classList.contains("amber");}).length;
+    var overall=red ? "red" : amber ? "amber" : "green";
+    var banner=$("overall");
+    banner.className=overall;
+    banner.replaceChildren();
+    var h=node("h2"), dot=node("span","dot");dot.setAttribute("aria-hidden","true");
+    h.appendChild(dot);
+    h.appendChild(document.createTextNode(red ? "Problem" : amber ? "Some issues" : "All systems OK"));
+    banner.appendChild(h);
+    var summary=overall==="green" ? "The site is receiving and publishing information normally." :
+      [red ? red+(red===1?" problem":" problems") : "",amber ? amber+(amber===1?" item to check":" items to check") : ""].filter(Boolean).join(" and ") + ".";
+    banner.appendChild(node("p",null,summary));
+    $("checked").textContent="Last checked: " + when(new Date(lastLoaded).toISOString());
+  }
+  async function load() {
+    if(busy) return busy;
+    busy=(async function(){
+      $("refresh").disabled=true;
+      try {
+        var ghPromise=(async function(){
+          var g=await github("updates");
+          var p=await github("pages");
+          return [g,p];
+        })();
+        var results=await Promise.all([
+          local("/data.json"),local("/national/data.json"),local("/planned/data.json"),
+          local("/cameras.json"),local("/national/cameras.json"),local("/x_ticker.json",true),ghPromise
+        ]);
+        state={main:results[0],nat:results[1],pl:results[2],cam:results[3],ncam:results[4],x:results[5],gh:results[6][0],pages:results[6][1]};
+        lastLoaded=Date.now();
+        render();
+        $("main").setAttribute("aria-busy","false");
+      } catch(e) {
+        var b=$("overall");b.className="red";b.replaceChildren(node("h2",null,"Problem"),node("p",null,"The health check could not finish. Try refreshing this page."));
+      } finally {
+        $("refresh").disabled=false;
+        busy=null;
+      }
+    })();
+    return busy;
+  }
+  $("refresh").addEventListener("click",load);
+  setInterval(load,MIN);
+  document.addEventListener("visibilitychange",function(){
+    if(document.visibilityState==="visible" && Date.now()-lastLoaded>=MIN) load();
+  });
+  window.addEventListener("online",load);
+  load();
+})();
+</script>
+</body>
+</html>

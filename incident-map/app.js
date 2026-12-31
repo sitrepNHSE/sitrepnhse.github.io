@@ -1593,6 +1593,8 @@
     const existing = document.getElementById("link-signs-to-check");
     if (!signedIn) {
       if (existing) existing.remove();
+      const oldHealth = document.getElementById("link-health-check");
+      if (oldHealth) oldHealth.remove();
       return;
     }
     if (existing) return;
@@ -1602,7 +1604,15 @@
     link.href = "../tm-check/";
     link.textContent = "Signs to check";
     const clearBtn = document.getElementById("btn-clear-all");
-    if (clearBtn && clearBtn.parentNode) clearBtn.parentNode.insertBefore(link, clearBtn);
+    const health = document.createElement("a");
+    health.id = "link-health-check";
+    health.className = "btn btn-surface btn-block";
+    health.href = "/health/";
+    health.textContent = "Health check";
+    if (clearBtn && clearBtn.parentNode) {
+      clearBtn.parentNode.insertBefore(link, clearBtn);
+      clearBtn.parentNode.insertBefore(health, clearBtn);
+    }
   }
 
   function bindEvents() {
