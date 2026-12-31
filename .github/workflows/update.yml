@@ -3,7 +3,24 @@ on:
   schedule:
     - cron: "*/5 * * * *"
   workflow_dispatch:
+    inputs:
+      backup_hop:
+        description: "Internal backup chain step; leave empty for a normal update"
+        required: false
+        type: string
+        default: ""
+      backup_deadline:
+        description: "Internal backup chain deadline"
+        required: false
+        type: string
+        default: ""
+      backup_anchor:
+        description: "Internal timestamp of the last box dispatch"
+        required: false
+        type: string
+        default: ""
 permissions:
+  actions: write
   contents: write
   pages: write
 concurrency:
@@ -14,10 +31,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Check whether backup update is needed
+        id: gate
+        env:
+          BACKUP_HOP: ${{ inputs.backup_hop }}
+        run: python3 scripts/update_backup.py gate
       - uses: actions/setup-python@v5
+        if: ${{ steps.gate.outputs.skip != 'true' }}
         with:
           python-version: "3.12"
       - name: Fetch data
+        if: ${{ steps.gate.outputs.skip != 'true' }}
         env:
           NH_API_KEY: ${{ secrets.NH_API_KEY }}
           TOMTOM_API_KEY: ${{ secrets.TOMTOM_API_KEY }}
@@ -25,14 +49,17 @@ jobs:
           METOFFICE_API_KEY: ${{ secrets.METOFFICE_API_KEY }}
         run: python scripts/fetch.py
       - name: Record sign times
+        if: ${{ steps.gate.outputs.skip != 'true' }}
         continue-on-error: true
         run: python scripts/sign_times.py
       - name: Poll X travel ticker
+        if: ${{ steps.gate.outputs.skip != 'true' }}
         continue-on-error: true
         env:
           X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN }}
         run: python scripts/x_ticker.py
       - name: Commit if changed
+        if: ${{ steps.gate.outputs.skip != 'true' }}
         id: commit
         run: |
           if git status --porcelain data.json x_ticker.json x_ticker_state.json national/data.json tm-check/times.json closure_history.json suppression_state.json | grep -q .; then
@@ -53,3 +80,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api -X POST repos/${{ github.repository }}/pages/builds
+      - name: Start bounded backup if box dispatching stopped
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || (inputs.backup_hop != '' && inputs.backup_hop != '0')) }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BACKUP_HOP: ${{ inputs.backup_hop }}
+          BACKUP_DEADLINE: ${{ inputs.backup_deadline }}
+          BACKUP_ANCHOR: ${{ inputs.backup_anchor }}
+          UPDATE_STATUS: ${{ job.status }}
+        run: python3 scripts/update_backup.py arm

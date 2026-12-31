@@ -1,0 +1,34 @@
+name: Backup update timer
+on:
+  workflow_dispatch:
+    inputs:
+      hop:
+        required: true
+        type: string
+      deadline:
+        required: true
+        type: string
+      anchor:
+        required: true
+        type: string
+      due:
+        required: true
+        type: string
+permissions:
+  actions: write
+  contents: read
+jobs:
+  backup:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Wait and dispatch an update if the box is still offline
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BACKUP_HOP: ${{ inputs.hop }}
+          BACKUP_DEADLINE: ${{ inputs.deadline }}
+          BACKUP_ANCHOR: ${{ inputs.anchor }}
+          BACKUP_DUE: ${{ inputs.due }}
+        run: python3 scripts/update_backup.py watch
