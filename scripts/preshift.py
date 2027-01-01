@@ -774,6 +774,15 @@ def _fr24_schedule_stats(code, window_s=2 * 3600):
 
 
 def airports_part(now, old):
+    res = _airports_part(now, old)
+    urls = {c: u for c, _, u in AIRPORTS}
+    for x in (res or {}).get("items") or []:
+        if isinstance(x, dict) and x.get("code") in urls:
+            x["url"] = urls[x["code"]]
+    return res
+
+
+def _airports_part(now, old):
     """Gatwick (LGW), Heathrow (LHR) and Southampton (SOU) live status from Flightradar24 public airport details (cached 15 min)."""
     oa = (old or {}).get("airports") if isinstance(old, dict) else None
     old_items = {x.get("code"): x for x in (oa.get("items") or []) if isinstance(x, dict)} if isinstance(oa, dict) else {}
