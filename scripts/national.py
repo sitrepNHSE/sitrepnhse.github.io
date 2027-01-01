@@ -539,7 +539,11 @@ def cameras_blank_national(prev_check, body, dead, ids, now):
     """Placeholder-image check, same logic as fetch.cameras_blank_part, scoped to cameras the national page can link to."""
     prev_check = prev_check or {}
     fetch._BLANK_ATTEMPTS["national"] = dict(prev_check.get("attempts") or {})
+    fetch._BLANK_PENDING["national"] = list(prev_check.get("pending") or [])
+    fetch._BLANK_RECOVERY_FAILED["national"] = False
     try:
+        prev_check = fetch.restore_dropped_camera_checks(prev_check, "national")
+        fetch._BLANK_PENDING["national"] = list(prev_check.get("pending") or [])
         with open(CAMS) as f:
             cams = json.load(f)["cameras"]
         items = list(body.get("closures") or []) + list(body.get("upcoming") or [])
@@ -551,7 +555,8 @@ def cameras_blank_national(prev_check, body, dead, ids, now):
     except BaseException as ex:
         print("WARN national cameras_blank", str(ex)[:60], file=sys.stderr)
         checked = dict(prev_check.get("checked") or {})
-        blank = sorted(fetch._expire_blank_cameras(set(prev_check.get("blank") or []), checked, now))
+        fetch._BLANK_RECOVERY_FAILED["national"] = prev_check.get("recovery") != "2027-01-01"
+        blank = sorted(set(prev_check.get("blank") or []))
         return blank, fetch.camera_check_data(blank, checked, dead, "national")
 
 

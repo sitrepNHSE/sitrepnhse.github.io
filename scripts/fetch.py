@@ -432,7 +432,9 @@ def camera_candidates(body, cams):
 
 
 PLACEHOLDER_CONTENT_MD5 = {"feb8ebc219c8fcb4a826eeb7ebe654bd", "2bf2155b5bb9e16f9fe1ed809a20cd26"}
-BLANK_EXPIRE_MIN = 9       # clear a hidden-camera flag that could not be verified for two update cycles
+_BLANK_RECOVERY_FAILED = {}
+_BLANK_PENDING = {}
+_SE_CAMERA_RESULTS = {}    # successful South East image checks reused by the national check in the same run
 _BLANK_ATTEMPTS = {}       # failed attempts from the current process, persisted in cameras_blank_check
 
 
@@ -633,10 +635,23 @@ def _camera_age(t, now):
         return None
 
 
-def _expire_blank_cameras(blank, checked, now):
-    return {cid for cid in blank
-            if _camera_age(checked.get(cid), now) is not None
-            and _camera_age(checked.get(cid), now) < BLANK_EXPIRE_MIN}
+def restore_dropped_camera_checks(prev, scope):
+    """One-time recovery: requeue cameras cleared after the first fixed run ran out of time."""
+    prev = dict(prev or {})
+    if prev.get("recovery") == "2027-01-01":
+        return prev
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "camera_recheck_recovery.json")
+    with open(path) as f:
+        recovery = json.load(f)
+    checked = prev.get("checked") or {}
+    blank = set(prev.get("blank") or [])
+    pending = set(prev.get("pending") or [])
+    for cid in recovery.get(scope, []):
+        if cid not in blank and str(checked.get(cid) or "") < "2027-01-01T20:28:00+00:00":
+            pending.add(cid)
+    prev["pending"] = sorted(pending)
+    prev["recovery"] = "2027-01-01"
+    return prev
 
 
 def refresh_blank_cameras(prev, cands, ids, now, limit, budget, scope):
@@ -646,18 +661,21 @@ def refresh_blank_cameras(prev, cands, ids, now, limit, budget, scope):
     prev = prev or {}
     checked = {k: v for k, v in (prev.get("checked") or {}).items() if k in ids}
     blank = set(prev.get("blank") or []) & set(ids)
+    pending = (set(prev.get("pending") or []) & set(ids)) - blank
     attempts = {k: v for k, v in (prev.get("attempts") or {}).items() if k in ids}
     _BLANK_ATTEMPTS[scope] = attempts
+    _BLANK_PENDING[scope] = sorted(pending)
+    priority_ids = blank | pending
 
     def priority(cid):
         ages = [a for a in (_camera_age(checked.get(cid), now), _camera_age(attempts.get(cid), now)) if a is not None]
         return (0, 0.0, cid) if not ages else (1, -min(ages), cid)
 
     # Hidden flags must not survive merely because the camera left the current shortlist.
-    flagged = sorted(blank, key=priority)
+    flagged = sorted(priority_ids, key=priority)
     others = []
     for cid in set(cands) & set(ids):
-        if cid in blank:
+        if cid in priority_ids:
             continue
         age = _camera_age(checked.get(cid), now)
         if age is None or age >= BLANK_RECHECK_MIN:
@@ -685,15 +703,27 @@ def refresh_blank_cameras(prev, cands, ids, now, limit, budget, scope):
 
     stamp = now.isoformat(timespec="seconds")
     failed = 0
+    if scope == "se":
+        _SE_CAMERA_RESULTS.clear()
+    reused = 0
     if due:
         t_end = time.monotonic() + budget
 
         def check(cid):
+            nonlocal reused
+            if scope == "national" and cid in _SE_CAMERA_RESULTS:
+                result, when = _SE_CAMERA_RESULTS[cid]
+                if time.monotonic() - when <= 300:
+                    with lock:
+                        reused += 1
+                    return result
             if time.monotonic() > t_end:
                 return "skipped"
             return _is_placeholder(cid)
 
         _BLANK_ERRORS.clear()
+        import threading
+        lock = threading.Lock()
         with ThreadPoolExecutor(BLANK_WORKERS) as ex:
             results = list(ex.map(check, due))
         for cid, res in zip(due, results):
@@ -705,37 +735,51 @@ def refresh_blank_cameras(prev, cands, ids, now, limit, budget, scope):
                 attempts[cid] = stamp
                 continue
             attempts.pop(cid, None)
+            pending.discard(cid)
             checked[cid] = stamp
+            if scope == "se":
+                _SE_CAMERA_RESULTS[cid] = (res, time.monotonic())
             if res:
                 blank.add(cid)
             else:
                 blank.discard(cid)
-    blank = _expire_blank_cameras(blank, checked, now)
+    # Unverified flags stay in the priority queue: a timeout must not unhide known placeholder cameras.
+    _BLANK_PENDING[scope] = sorted(pending - blank)
     attempts = {k: v for k, v in attempts.items()
                 if _camera_age(v, now) is not None and _camera_age(v, now) < 60}
     _BLANK_ATTEMPTS[scope] = attempts
     label = "camera placeholder check" if scope == "se" else "national camera placeholder check"
     if due:
         print("%s: %d candidates, %d checked, %d unreadable, %d blank" % (label, len(cands), len(due), failed, len(blank)),
-              ("errors: " + "; ".join("%s x%d" % kv for kv in _BLANK_ERRORS.items())) if _BLANK_ERRORS else "", file=sys.stderr)
+              ("errors: " + "; ".join("%s x%d" % kv for kv in _BLANK_ERRORS.items())) if _BLANK_ERRORS else "",
+              ("reused from South East: %d" % reused) if reused else "", file=sys.stderr)
     return sorted(blank), checked
 
 
 def camera_check_data(blank, checked, status_dead, scope):
-    out = {"blank": blank, "checked": checked}
+    out = {"blank": blank, "checked": checked, "recovery": "2027-01-01"}
     if isinstance(status_dead, (list, set, tuple)):
         out["status_dead"] = sorted(status_dead)
     attempts = _BLANK_ATTEMPTS.get(scope) or {}
     if attempts:
         out["attempts"] = attempts
+    if _BLANK_RECOVERY_FAILED.get(scope):
+        out.pop("recovery", None)
+    if _BLANK_PENDING.get(scope):
+        out["pending"] = list(_BLANK_PENDING[scope])
     return out
 
 
 def cameras_blank_part(body, old_data, dead, now):
     """Returns (blank ids, checked-at map) for cameras showing the placeholder image."""
     prev = old_data.get("cameras_blank_check") or {}
+    _BLANK_RECOVERY_FAILED["se"] = False
+    _SE_CAMERA_RESULTS.clear()
     _BLANK_ATTEMPTS["se"] = dict(prev.get("attempts") or {})
+    _BLANK_PENDING["se"] = list(prev.get("pending") or [])
     try:
+        prev = restore_dropped_camera_checks(prev, "se")
+        _BLANK_PENDING["se"] = list(prev.get("pending") or [])
         with open(os.path.join(os.path.dirname(OUT), "cameras.json")) as f:
             cams = json.load(f)["cameras"]
         ids = {c[0] for c in cams}
@@ -746,7 +790,8 @@ def cameras_blank_part(body, old_data, dead, now):
     except BaseException as ex:
         print("WARN cameras_blank", str(ex)[:60], file=sys.stderr)
         checked = dict(prev.get("checked") or {})
-        return sorted(_expire_blank_cameras(set(prev.get("blank") or []), checked, now)), checked
+        _BLANK_RECOVERY_FAILED["se"] = prev.get("recovery") != "2027-01-01"
+        return sorted(set(prev.get("blank") or [])), checked
 
 def _main_se():
     now = dt.datetime.now(UTC)
