@@ -2,27 +2,27 @@
  "status": "ok",
  "source": "National Highways planned roadworks spreadsheet (Roadworks status XLSX, 7-day closure report)",
  "source_page": "https://nationalhighways.co.uk/roads-and-travel/live-travel-updates/road-closure-report/",
- "source_url": "https://nationalhighways.co.uk/media/o1slt4zn/7-day-closure-report.xlsx",
- "source_updated": "2026-12-31T14:02+00:00",
- "report_date": "2026-12-31",
- "fetched_at": "2026-12-31T18:19+00:00",
+ "source_url": "https://nationalhighways.co.uk/media/2aujujo0/7-day-closure-report.xlsx",
+ "source_updated": "2026-12-31T16:12+00:00",
+ "report_date": "2027-01-01",
+ "fetched_at": "2027-01-01T07:52+00:00",
  "days_in_sheet": [
-  "Thursday",
   "Friday",
   "Saturday",
   "Sunday",
   "Monday",
   "Tuesday",
-  "Wednesday"
+  "Wednesday",
+  "Thursday"
  ],
  "counts": {
-  "rows_in_sheet": 540,
-  "unique_in_sheet": 483,
-  "south_east": 70,
-  "full": 40,
-  "slip": 30,
+  "rows_in_sheet": 737,
+  "unique_in_sheet": 674,
+  "south_east": 95,
+  "full": 56,
+  "slip": 39,
   "lane": 0,
-  "full_next_7_days": 40
+  "full_next_7_days": 56
  },
  "items": [
   {
@@ -35,7 +35,7 @@
    "src": "NH",
    "start": "2026-08-03T06:00+01:00",
    "end": "2027-11-01T06:00+00:00",
-   "night": "2026-12-31",
+   "night": "2027-01-01",
    "continuing": true,
    "long_running": true,
    "details": "M3 and A34 both directions Jct 9.\nNarrow lanes and 24/7 lane closure for major improvement work.",
@@ -46,13 +46,13 @@
     "J9"
    ],
    "days": [
-    "Thursday",
     "Friday",
     "Saturday",
     "Sunday",
     "Monday",
     "Tuesday",
-    "Wednesday"
+    "Wednesday",
+    "Thursday"
    ]
   },
   {
@@ -1172,7 +1172,8 @@
    ],
    "days": [
     "Tuesday",
-    "Wednesday"
+    "Wednesday",
+    "Thursday"
    ]
   },
   {
@@ -1733,6 +1734,615 @@
    "days": [
     "Wednesday"
    ]
+  },
+  {
+   "road": "A21",
+   "direction": "both directions",
+   "location": "A21 both directions carriageway closure Johns Cross to Baldslow",
+   "kind": "full",
+   "full": true,
+   "planned": true,
+   "src": "NH",
+   "start": "2027-01-07T20:00+00:00",
+   "end": "2027-01-08T06:00+00:00",
+   "night": "2027-01-07",
+   "continuing": false,
+   "long_running": false,
+   "details": "A21 both directions Johns Cross to Baldslow\ncarriageway closure for horticulture works",
+   "note": null,
+   "lat": 50.92604,
+   "lon": 0.52294,
+   "located_by": [
+    "johns cross",
+    "baldslow"
+   ],
+   "days": [
+    "Thursday"
+   ]
+  },
+  {
+   "road": "A21",
+   "direction": "southbound",
+   "location": "A21 southbound Morleys road roundabout to Vauxhall carriageway closure",
+   "kind": "full",
+   "full": true,
+   "planned": true,
+   "src": "NH",
+   "start": "2027-01-07T20:00+00:00",
+   "end": "2027-01-08T06:00+00:00",
+   "night": "2027-01-07",
+   "continuing": false,
+   "long_running": false,
+   "details": "A21 southbound Morleys road roundabout to Vauxhall\ncarriageway closure for survey works.",
+   "note": null,
+   "lat": 51.20764,
+   "lon": 0.24829,
+   "located_by": [
+    "morleys",
+    "vauxhall"
+   ],
+   "days": [
+    "Thursday"
+   ]
+  },
+  {
+   "road": "A249",
+   "direction": "northbound",
+   "location": "A249 northbound Key Street",
+   "kind": "full",
+   "full": true,
+   "planned": true,
+   "src": "NH",
+   "start": "2027-01-07T20:00+00:00",
+   "end": "2027-01-08T05:00+00:00",
+   "night": "2027-01-07",
+   "continuing": false,
+   "long_running": false,
+   "details": "A249 both directions Key Street to Bobbing Northbound and Bobbing off slip to Bobbing on slip Southbound for Bobbing joint replacement/repairs.",
+   "note": null,
+   "lat": null,
+   "lon": null,
+   "located_by": null,
+   "days": [
+    "Thursday"
+   ]
+  },
+  {
+   "road": "A249",
+   "direction": "southbound",
+   "location": "A249 southbound Bobbing",
+   "kind": "full",
+   "full": true,
+   "planned": true,
+   "src": "NH",
+   "start": "2027-01-07T20:00+00:00",
+   "end": "2027-01-08T05:00+00:00",
+   "night": "2027-01-07",
+   "continuing": false,
+   "long_running": false,
+   "details": "A249 both directions Key Street to Bobbing Northbound and Bobbing off slip to Bobbing on slip Southbound for Bobbing joint replacement/repairs.",
+   "note": null,
+   "lat": null,
+   "lon": null,
+   "located_by": null,
+   "days": [
+    "Thursday"
+   ]
+  },
+  {
+   "road": "A259",
+   "direction": "both directions",
+   "location": "A259 both directions Brenzett RBT to East Guldeford (Camber Rd) carriageway closure",
+   "kind": "full",
+   "full": true,
+   "planned": true,
+   "src": "NH",
+   "start": "2027-01-07T20:00+00:00",
+   "end": "2027-01-08T06:00+00:00",
+   "night": "2027-01-07",
+   "continuing": false,
+   "long_running": false,
+   "details": "A259 both directions Brenzett Rbt to Camber Lane\ncarriageway closure with National Highways diversion requirement for horticulture work",
+   "note": null,
+   "lat": 50.97135,
+   "lon": 0.79013,
+   "located_by": [
+    "brenzett",
+    "east guldeford",
+    "camber rd"
+   ],
+   "days": [
+    "Thursday"
+   ]
+  },
+  {
+   "road": "M20",
+   "direction": "eastbound",
+   "location": "M20 eastbound Jct 12 between exit and entry slip road carriageway closure",
+   "kind": "full",
+   "full": true,
+   "planned": true,
+   "src": "NH",
+   "start": "2027-01-07T20:00+00:00",
+   "end": "2027-01-08T06:00+00:00",
+   "night": "2027-01-07",
+   "continuing": false,
+   "long_running": false,
+   "details": "M20 both directions Jct 11 to Jct 13\ncarriageway, slip road and lane closure for electrical works",
+   "note": null,
+   "lat": 51.09249,
+   "lon": 1.13051,
+   "located_by": [
+    "J12"
+   ],
+   "days": [
+    "Thursday"
+   ]
+  },
+  {
+   "road": "A27",
+   "direction": "eastbound",
+   "location": "A27 eastbound Langstone to Warblington carriageway closure",
+   "kind": "full",
+   "full": true,
+   "planned": true,
+   "src": "NH",
+   "start": "2027-01-07T21:00+00:00",
+   "end": "2027-01-08T06:00+00:00",
+   "night": "2027-01-07",
+   "continuing": false,
+   "long_running": false,
+   "details": "A27 both directions Bedhampton to Warblington - carriageway closures for resurfacing work",
+   "note": null,
+   "lat": 50.84347,
+   "lon": -0.97667,
+   "located_by": [
+    "langstone",
+    "warblington"
+   ],
+   "days": [
+    "Thursday"
+   ]
+  },
+  {
+   "road": "A3",
+   "direction": "southbound",
+   "location": "A3 southbound Burpham to Dennis carriageway closure",
+   "kind": "full",
+   "full": true,
+   "planned": true,
+   "src": "NH",
+   "start": "2027-01-07T21:00+00:00",
+   "end": "2027-01-08T06:00+00:00",
+   "night": "2027-01-07",
+   "continuing": false,
+   "long_running": false,
+   "details": "A3 both directions Dennis to Burpham - carriageway and lane closures for structures work",
+   "note": null,
+   "lat": 51.2529,
+   "lon": -0.56724,
+   "located_by": [
+    "burpham",
+    "dennis"
+   ],
+   "days": [
+    "Thursday"
+   ]
+  },
+  {
+   "road": "M23",
+   "direction": "northbound",
+   "location": "M23 northbound Jct 11 to Jct 9 carriageway closure",
+   "kind": "full",
+   "full": true,
+   "planned": true,
+   "src": "NH",
+   "start": "2027-01-07T21:00+00:00",
+   "end": "2027-01-08T06:00+00:00",
+   "night": "2027-01-07",
+   "continuing": false,
+   "long_running": false,
+   "details": "M23 northbound Jct 11 to Jct 9\ncarriageway and lane closures for maintenance works",
+   "note": null,
+   "lat": 51.12365,
+   "lon": -0.16159,
+   "located_by": [
+    "J11",
+    "J9"
+   ],
+   "days": [
+    "Thursday"
+   ]
+  },
+  {
+   "road": "M27",
+   "direction": "eastbound",
+   "location": "M27 jct 4 eastbound carriageway closure",
+   "kind": "full",
+   "full": true,
+   "planned": true,
+   "src": "NH",
+   "start": "2027-01-07T21:00+00:00",
+   "end": "2027-01-08T06:00+00:00",
+   "night": "2027-01-07",
+   "continuing": false,
+   "long_running": false,
+   "details": "M27 both directions Jct 4 to Jct 8 -\ncarriageway and lane closures for drainage work",
+   "note": null,
+   "lat": 50.94791,
+   "lon": -1.39096,
+   "located_by": [
+    "J4"
+   ],
+   "days": [
+    "Thursday"
+   ]
+  },
+  {
+   "road": "M3",
+   "direction": "southbound",
+   "location": "M3 southbound Jct 4 to Jct 5 carriageway closure",
+   "kind": "full",
+   "full": true,
+   "planned": true,
+   "src": "NH",
+   "start": "2027-01-07T21:00+00:00",
+   "end": "2027-01-08T06:00+00:00",
+   "night": "2027-01-07",
+   "continuing": false,
+   "long_running": false,
+   "details": "M3 southbound Jct 4 to Jct 6 - carriageway and lane closures for resurfacing work",
+   "note": null,
+   "lat": 51.2934,
+   "lon": -0.85942,
+   "located_by": [
+    "J4",
+    "J5"
+   ],
+   "days": [
+    "Thursday"
+   ]
+  },
+  {
+   "road": "A20",
+   "direction": "westbound",
+   "location": "A20 Westbound Swanley Interchange to Ruxley carriageway closure",
+   "kind": "full",
+   "full": true,
+   "planned": true,
+   "src": "NH",
+   "start": "2027-01-07T22:00+00:00",
+   "end": "2027-01-08T05:30+00:00",
+   "night": "2027-01-07",
+   "continuing": false,
+   "long_running": false,
+   "details": "A20 Westbound Swanley Interchange to Ruxley\nCarriageway and lane closure for routine maintenance works\nDiversion via Local Authorities and National Highways Network",
+   "note": null,
+   "lat": 51.40532,
+   "lon": 0.15203,
+   "located_by": [
+    "swanley",
+    "ruxley"
+   ],
+   "days": [
+    "Thursday"
+   ]
+  },
+  {
+   "road": "A282",
+   "direction": "northbound",
+   "location": "A282 Northbound Dartford Crossing West Tunnel closure",
+   "kind": "full",
+   "full": true,
+   "planned": true,
+   "src": "NH",
+   "start": "2027-01-07T22:00+00:00",
+   "end": "2027-01-08T05:30+00:00",
+   "night": "2027-01-07",
+   "continuing": false,
+   "long_running": false,
+   "details": "A282 Northbound Dartford Crossing West Tunnel\nTunnel closure for maintenance works\nDiversion via National Highways Network",
+   "note": null,
+   "lat": 51.46578,
+   "lon": 0.25629,
+   "located_by": [
+    "dartford crossing"
+   ],
+   "days": [
+    "Thursday"
+   ]
+  },
+  {
+   "road": "A282",
+   "direction": "southbound",
+   "location": "A282 Southbound Jct 1A to Jct 2 carriageway closure",
+   "kind": "full",
+   "full": true,
+   "planned": true,
+   "src": "NH",
+   "start": "2027-01-07T22:00+00:00",
+   "end": "2027-01-08T05:30+00:00",
+   "night": "2027-01-07",
+   "continuing": false,
+   "long_running": false,
+   "details": "M25 Clockwise Dartford Crossing QEII Bridge Jct 31 to A282 Southbound Jct 2\nCarriageway and lane closure for routine maintenance works\nDiversion via Local Authorities and National Highways Network",
+   "note": null,
+   "lat": 51.44347,
+   "lon": 0.23892,
+   "located_by": [
+    "J1A",
+    "J2"
+   ],
+   "days": [
+    "Thursday"
+   ]
+  },
+  {
+   "road": "A3",
+   "direction": "southbound",
+   "location": "A3 Southbound Esher to Painshill Carriageway Closure",
+   "kind": "full",
+   "full": true,
+   "planned": true,
+   "src": "NH",
+   "start": "2027-01-07T22:00+00:00",
+   "end": "2027-01-08T05:30+00:00",
+   "night": "2027-01-07",
+   "continuing": false,
+   "long_running": false,
+   "details": "A3 Southbound Esher to Painshill\nCarriageway and Lane Closure for joint replacement work\nDiversion via Local Authority network",
+   "note": null,
+   "lat": 51.35298,
+   "lon": -0.39397,
+   "located_by": [
+    "esher",
+    "painshill"
+   ],
+   "days": [
+    "Thursday"
+   ]
+  },
+  {
+   "road": "M25",
+   "direction": "clockwise",
+   "location": "M25 Clockwise Jct 12 to Jct 13 carriageway closure",
+   "kind": "full",
+   "full": true,
+   "planned": true,
+   "src": "NH",
+   "start": "2027-01-07T22:00+00:00",
+   "end": "2027-01-08T05:30+00:00",
+   "night": "2027-01-07",
+   "continuing": false,
+   "long_running": false,
+   "details": "M25 Clockwise Jct 12 to Jct 13 \nCarriageway lane and link road closure for gantry mesh works Diversion via Local Authorities and National Highways Network",
+   "note": null,
+   "lat": 51.42178,
+   "lon": -0.53317,
+   "located_by": [
+    "J12",
+    "J13"
+   ],
+   "days": [
+    "Thursday"
+   ]
+  },
+  {
+   "road": "A2",
+   "direction": "westbound",
+   "location": "A2 westbound Boughton-Under-Blean entry slip road closure",
+   "kind": "slip",
+   "full": false,
+   "planned": true,
+   "src": "NH",
+   "start": "2027-01-07T20:00+00:00",
+   "end": "2027-01-08T06:00+00:00",
+   "night": "2027-01-07",
+   "continuing": false,
+   "long_running": false,
+   "details": "A2 westbound Boughton-Under-Blean\nSlip and lane closure for survey works",
+   "note": null,
+   "lat": 51.30509,
+   "lon": 0.9849,
+   "located_by": [
+    "boughton",
+    "blean"
+   ],
+   "days": [
+    "Thursday"
+   ]
+  },
+  {
+   "road": "A23",
+   "direction": "northbound",
+   "location": "A23 northbound Bolney entry slip road closure",
+   "kind": "slip",
+   "full": false,
+   "planned": true,
+   "src": "NH",
+   "start": "2027-01-07T20:00+00:00",
+   "end": "2027-01-08T06:00+00:00",
+   "night": "2027-01-07",
+   "continuing": false,
+   "long_running": false,
+   "details": "A23 both directions Handcross to Patcham \nslip road and lane closure for inspections/ surveys",
+   "note": null,
+   "lat": 50.99074,
+   "lon": -0.19856,
+   "located_by": [
+    "bolney"
+   ],
+   "days": [
+    "Thursday"
+   ]
+  },
+  {
+   "road": "M20",
+   "direction": "eastbound",
+   "location": "M20 eastbound Jct 10 exit slip road closure",
+   "kind": "slip",
+   "full": false,
+   "planned": true,
+   "src": "NH",
+   "start": "2027-01-07T20:00+00:00",
+   "end": "2027-01-08T06:00+00:00",
+   "night": "2027-01-07",
+   "continuing": false,
+   "long_running": false,
+   "details": "M20 eastbound J9 to J10A\nslip road and lane closure for barrier repair works.",
+   "note": null,
+   "lat": 51.14077,
+   "lon": 0.90682,
+   "located_by": [
+    "J10"
+   ],
+   "days": [
+    "Thursday"
+   ]
+  },
+  {
+   "road": "A3(M)",
+   "direction": "southbound",
+   "location": "A3M southbound Jct 3 entry slip road closure",
+   "kind": "slip",
+   "full": false,
+   "planned": true,
+   "src": "NH",
+   "start": "2027-01-07T21:00+00:00",
+   "end": "2027-01-08T06:00+00:00",
+   "night": "2027-01-07",
+   "continuing": false,
+   "long_running": false,
+   "details": "A3M southbound Jct 3 - slip road and lane closure for maintenance work",
+   "note": null,
+   "lat": 50.88249,
+   "lon": -1.00801,
+   "located_by": [
+    "J3"
+   ],
+   "days": [
+    "Thursday"
+   ]
+  },
+  {
+   "road": "A3(M)",
+   "direction": "southbound",
+   "location": "A3M southbound Jct 3 exit slip road closure",
+   "kind": "slip",
+   "full": false,
+   "planned": true,
+   "src": "NH",
+   "start": "2027-01-07T21:00+00:00",
+   "end": "2027-01-08T06:00+00:00",
+   "night": "2027-01-07",
+   "continuing": false,
+   "long_running": false,
+   "details": "A3M southbound Jct 3 - slip road and lane closure for maintenance work",
+   "note": null,
+   "lat": 50.88249,
+   "lon": -1.00801,
+   "located_by": [
+    "J3"
+   ],
+   "days": [
+    "Thursday"
+   ]
+  },
+  {
+   "road": "M27",
+   "direction": "westbound",
+   "location": "M27 westbound Jct 10 exit slip road closure",
+   "kind": "slip",
+   "full": false,
+   "planned": true,
+   "src": "NH",
+   "start": "2027-01-07T21:00+00:00",
+   "end": "2027-01-08T06:00+00:00",
+   "night": "2027-01-07",
+   "continuing": false,
+   "long_running": false,
+   "details": "M27 both directions Jct 11 to Jct 9\nCarriageway, slip road and lane closures for Hampshire County Council",
+   "note": null,
+   "lat": 50.86741,
+   "lon": -1.18944,
+   "located_by": [
+    "J10"
+   ],
+   "days": [
+    "Thursday"
+   ]
+  },
+  {
+   "road": "M23",
+   "direction": "northbound",
+   "location": "M23 Northbound Jct 8 to M25 Clockwise Link road closure",
+   "kind": "slip",
+   "full": false,
+   "planned": true,
+   "src": "NH",
+   "start": "2027-01-07T22:00+00:00",
+   "end": "2027-01-08T05:30+00:00",
+   "night": "2027-01-07",
+   "continuing": false,
+   "long_running": false,
+   "details": "M23 Northbound Jct 8 to M25 Clockwise\nLane and link road closure for urgent safety fence repairs\nDiversion via National Highways Network",
+   "note": null,
+   "lat": 51.2634,
+   "lon": -0.13019,
+   "located_by": [
+    "J8"
+   ],
+   "days": [
+    "Thursday"
+   ]
+  },
+  {
+   "road": "A34",
+   "direction": "southbound",
+   "location": "A34 southbound Tot Hill entry slip road closure",
+   "kind": "slip",
+   "full": false,
+   "planned": true,
+   "src": "NH",
+   "start": "2027-01-07T23:00+00:00",
+   "end": "2027-01-08T06:00+00:00",
+   "night": "2027-01-07",
+   "continuing": false,
+   "long_running": false,
+   "details": "A34 both directions Tot Hill - slip road and lane closures for surveys",
+   "note": null,
+   "lat": 51.34484,
+   "lon": -1.34081,
+   "located_by": [
+    "tot hill"
+   ],
+   "days": [
+    "Thursday"
+   ]
+  },
+  {
+   "road": "A34",
+   "direction": "southbound",
+   "location": "A34 southbound Tot Hill exit slip road closure",
+   "kind": "slip",
+   "full": false,
+   "planned": true,
+   "src": "NH",
+   "start": "2027-01-07T23:00+00:00",
+   "end": "2027-01-08T06:00+00:00",
+   "night": "2027-01-07",
+   "continuing": false,
+   "long_running": false,
+   "details": "A34 both directions Tot Hill - slip road and lane closures for surveys",
+   "note": null,
+   "lat": 51.34484,
+   "lon": -1.34081,
+   "located_by": [
+    "tot hill"
+   ],
+   "days": [
+    "Thursday"
+   ]
   }
  ],
  "dropped_se_road_rows": [
@@ -1864,6 +2474,96 @@
   {
    "road": "M25",
    "location": "M25 Anti-clockwise Jct 16 to Jct 15 carriageway closure",
+   "why": "M25 beyond J14"
+  },
+  {
+   "road": "A259",
+   "location": "A259 eastbound London Road to Dorset Road carriageway closure",
+   "why": "location could not be placed on this road"
+  },
+  {
+   "road": "A259",
+   "location": "A259 westbound London Road to Dorset Road carriageway closure",
+   "why": "location could not be placed on this road"
+  },
+  {
+   "road": "A27",
+   "location": "A27 both directions Southerham to Beddingham carriageway closure",
+   "why": "location could not be placed on this road"
+  },
+  {
+   "road": "A27",
+   "location": "A27 eastbound Temple Bar exit slip road closure",
+   "why": "location could not be placed on this road"
+  },
+  {
+   "road": "A27",
+   "location": "A27 eastbound Temple Bar entry slip road closure",
+   "why": "location could not be placed on this road"
+  },
+  {
+   "road": "A27",
+   "location": "A27 westbound Hilsea exit slip road closure",
+   "why": "outside South East scope"
+  },
+  {
+   "road": "A3",
+   "location": "A3 southbound Weston entry slip road closure",
+   "why": "location could not be placed on this road"
+  },
+  {
+   "road": "A3",
+   "location": "A3 southbound Weston exit slip road closure",
+   "why": "location could not be placed on this road"
+  },
+  {
+   "road": "A303",
+   "location": "A303 eastbound Bullington to M3 carriageway closure",
+   "why": "location could not be placed on this road"
+  },
+  {
+   "road": "A303",
+   "location": "A303 eastbound Deptford exit slip road closure",
+   "why": "location could not be placed on this road"
+  },
+  {
+   "road": "A303",
+   "location": "A303 eastbound Deptford entry slip road from A36 southbound closure",
+   "why": "location could not be placed on this road"
+  },
+  {
+   "road": "A31",
+   "location": "A31 both directions Lake Gates to Roundhouse carriageway closure",
+   "why": "location could not be placed on this road"
+  },
+  {
+   "road": "A34",
+   "location": "A34 southbound Peartree to Botley carriageway closure",
+   "why": "outside South East scope"
+  },
+  {
+   "road": "A40",
+   "location": "A40 westbound Wilton to Symonds Yat carriageway closure",
+   "why": "location could not be placed on this road"
+  },
+  {
+   "road": "A40",
+   "location": "A40 Westbound Swakelys to M40 Westbound Jct 1 Carriageway Closure",
+   "why": "location could not be placed on this road"
+  },
+  {
+   "road": "M25",
+   "location": "M25 Anti-clockwise Jct 16 to Jct 15 carriageway closure",
+   "why": "M25 beyond J14"
+  },
+  {
+   "road": "M25",
+   "location": "M25 Anti-clockwise Jct 29 to Jct 28 Carriageway closure",
+   "why": "M25 beyond J14"
+  },
+  {
+   "road": "M25",
+   "location": "M25 Clockwise Jct 26 entry slip road closure",
    "why": "M25 beyond J14"
   }
  ]
