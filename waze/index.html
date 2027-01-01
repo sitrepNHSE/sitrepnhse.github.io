@@ -105,6 +105,22 @@ footer{margin-top:6px}
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
 <style id="pwa-safe-area">html.seroc-standalone body{box-sizing:border-box;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}</style>
 <script src="/pwa.js" defer></script>
+<style>
+/* Andrew 1 Jan 2027: show unavailable public cameras, greyed out and labelled. */
+.cs-unavailable{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#303439;color:#f2f2f2;text-align:center;padding:12px;box-sizing:border-box;pointer-events:none;z-index:1}
+.cs-unavailable[hidden]{display:none}
+.cs-unavailable strong{font-size:20px;line-height:1.3}
+.cs-imgw.is-unavailable .cs-loading{display:none}
+a.cambtn.cam-unavailable,a.cambtn.cam-unavailable:hover{color:#bdbdbd;background:#292c30;border-color:#666;border-style:dashed;filter:grayscale(1)}
+.camthumb-btn.cam-unavailable img{filter:grayscale(1);opacity:.25}
+.camthumb-unavailable{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:4px;background:rgba(48,52,57,.85);color:#f2f2f2;font-size:12px;font-weight:700}
+.cam-ico.cam-unavailable{background:#ddd;border:2px dashed #555;opacity:.9;filter:grayscale(1)}
+.cam-ico.cam-unavailable svg{fill:#555}
+.cam-ico.cam-unavailable.pick{border-color:#ffb000}
+.cam-unavailable-note{display:inline-block;margin:6px 0 2px;padding:5px 10px;border:1px solid #777;border-radius:8px;background:#404347;color:#f2f2f2;font-weight:700}
+.mps-cam.cam-unavailable,.camb.cam-unavailable{color:#bdbdbd;background:#292c30;border-color:#666;filter:grayscale(1)}
+#layers .cnt-cam{text-align:right;font-size:12px;line-height:1.2}
+</style>
 </head>
 <body><div class="wrap">
 <div class="topbar"><a class="backbtn" href="../">&larr; Live sitrep</a><span class="sp"></span><button type="button" class="btn" id="recentre">&#8634; Re-centre on South East</button></div>
@@ -156,13 +172,15 @@ const CAM_IMG='https://public.highwaystrafficcameras.co.uk/cctvpublicaccess/imag
 const CAM_PAGE='https://public.highwaystrafficcameras.co.uk/cctvpublicaccess/html/';
 function csCamById(id){return CAMS?CAMS.find(c=>c[0]===id):null}
 function csKnownDir(d){d=(d||'').toLowerCase();return /(north|south|east|west)bound|clockwise/.test(d)}
+function camUnavailable(id){return CAMDEAD.has(id)}
 function csAnchor(o){
  const r=rowCams(o); if(!r) return null;
  let c0=r.near[1];
  const roads=new Set((o.roads&&o.roads.length?o.roads:[o.road]).filter(Boolean));
  if(csKnownDir(o.direction)){
   const want=(o.direction||'').toLowerCase();
-  const live=CAMS.filter(c=>!CAMDEAD.has(c[0])&&roads.has(c[1])&&(c[3]||'').toLowerCase()===want).map(c=>[camKm(o.lat,o.lon,c[4],c[5]),c]).sort((a,b)=>a[0]-b[0]);
+  const fallback=CAMDEAD.has(c0[0]);
+  const live=CAMS.filter(c=>CAMDEAD.has(c[0])===fallback&&roads.has(c[1])&&(c[3]||'').toLowerCase()===want).map(c=>[camKm(o.lat,o.lon,c[4],c[5]),c]).sort((a,b)=>a[0]-b[0]);
   if(live.length&&live[0][0]<=3&&live[0][0]<=r.near[0]+1.5) c0=live[0][1];
  }
  return c0;
@@ -171,11 +189,17 @@ function csSeq(o){
  // returns {list:[{id,pos,km}], anchor, known, leftLab, rightLab, flowRight}
  const anchor=o._anchorCam?(csCamById(o._anchorCam)||null):csAnchor(o); if(!anchor) return null;
  const st=CAMSTEPS&&CAMSTEPS[anchor[0]];
- const ok=id=>!CAMDEAD.has(id)&&csCamById(id);
+ const ok=id=>csCamById(id);
  const ups=[],dns=[];
  if(st){
-  for(const [id,km] of st[0]){ if(ups.length>=CAMSTEP_MAX) break; if(ok(id)) ups.push([id,km]); }
-  for(const [id,km] of st[1]){ if(dns.length>=CAMSTEP_MAX) break; if(ok(id)) dns.push([id,km]); }
+  // Reach the same eight working cameras in each direction, including unavailable cameras between them.
+  [[ups,st[0]],[dns,st[1]]].forEach(([out,side])=>{
+   let working=0;
+   for(const [id,km] of side){
+    if(working>=CAMSTEP_MAX)break;
+    if(ok(id)){out.push([id,km]);if(!csViewerUnavailable(id))working++;}
+   }
+  });
  }
  const list=[];
  ups.slice().reverse().forEach(([id,km])=>list.push({id,km,side:'up'}));
@@ -252,29 +276,58 @@ function csBusy(v,on){
 }
 // refresh=false: new camera shown (a failed image skips to the next camera, as before)
 // refresh=true: reload the same camera; on failure keep the old image and show a short error
+// Unavailable cameras remain in the viewer sequence.
+function csViewerUnavailable(id){
+ return CAMDEAD.has(id)||(typeof BLANK!=='undefined'&&BLANK.has(id));
+}
+function csSetUnavailable(v,on,label){
+ let box=v.querySelector('.cs-unavailable');
+ if(!box){
+  box=document.createElement('div');box.className='cs-unavailable';box.setAttribute('role','status');
+  const text=document.createElement('strong');box.appendChild(text);
+  v.querySelector('.cs-imgw').appendChild(box);
+ }
+ box.hidden=!on;
+ box.firstChild.textContent=label||'Camera unavailable';
+ v.querySelector('.cs-imgw').classList.toggle('is-unavailable',!!on);
+ const img=v.querySelector('.cs-img');img.alt=on?(label||'Camera unavailable'):'Traffic camera';
+}
 function csLoad(refresh){
  const v=document.getElementById('camstep'); if(!v||!CS)return;
  const {seq}=CS; const it=seq.list[CS.idx]; if(!it)return;
  const img=v.querySelector('.cs-img'); const stamp=v.querySelector('.cs-stamp');
  const tok=(CS.tok=(CS.tok||0)+1); const idx=CS.idx;
  const had=refresh&&!!img.getAttribute('src');
+ if(!refresh&&it.loadFailed)delete it.loadFailed;
+ if(csViewerUnavailable(it.id)||it.loadFailed){
+  img.removeAttribute('src');
+  csBusy(v,false);
+  csSetUnavailable(v,true);
+  if(stamp){stamp.classList.remove('cs-err');stamp.textContent='Camera unavailable'}
+  if(!refresh)return;
+  // A camera whose image failed unexpectedly may be retried with Refresh.
+  if(csViewerUnavailable(it.id))return;
+ }
+ if(!refresh)csSetUnavailable(v,false);
  csBusy(v,true);
  if(!refresh){img.removeAttribute('src');if(stamp){stamp.textContent='';stamp.classList.remove('cs-err')}}
  const pre=new Image();
  pre.onload=()=>{
   if(!CS||CS.tok!==tok||!document.getElementById('camstep'))return;
   img.src=pre.src; csBusy(v,false);
+  if(it.loadFailed){delete it.loadFailed;csSetUnavailable(v,false);csDrawStrip(v.querySelector('.cs-strip'));}
   if(stamp){stamp.classList.remove('cs-err');stamp.textContent='Image fetched '+csUkHM(new Date())+' UK time'}
  };
  pre.onerror=()=>{
   if(!CS||CS.tok!==tok||!document.getElementById('camstep'))return;
   csBusy(v,false);
   if(had){if(stamp){stamp.classList.add('cs-err');stamp.textContent="Couldn't refresh – showing the previous image"}return}
-  // image failed: skip to the next camera in the direction of travel through the list
-  seq.list.splice(idx,1);
-  if(!seq.list.length){csClose();return}
-  CS.idx=Math.max(0,Math.min(seq.list.length-1, CS.lastDir<0?idx-1:idx));
-  csShow();
+  // Keep the camera in its position when its image cannot be loaded.
+  it.loadFailed=true;
+  img.removeAttribute('src');
+  csSetUnavailable(v,true,'Camera unavailable');
+  if(stamp){stamp.classList.add('cs-err');stamp.textContent="Couldn't load the camera image"}
+  csDrawStrip(v.querySelector('.cs-strip'));
  };
  pre.src=CAM_IMG+it.id+'.jpg?t='+Date.now();
 }
@@ -386,10 +439,15 @@ function csDrawStrip(box){
  // camera dots
  seq.list.forEach((it,i)=>{
   const x=X(kms[i]); const cur=i===CS.idx;
-  const g=mk('g',{class:'cs-dot','data-i':i,tabindex:0,role:'button'});
-  g.setAttribute('aria-label','Show camera '+(i+1)+' of '+seq.list.length);
+  const off=csViewerUnavailable(it.id)||!!it.loadFailed;
+  const g=mk('g',{class:'cs-dot'+(off?' cs-dot-unavailable':''),'data-i':i,'data-cam':it.id,tabindex:0,role:'button'});
+  g.setAttribute('aria-label','Show camera '+(i+1)+' of '+seq.list.length+(off?' (camera unavailable)':''));
   if(cur)g.appendChild(mk('circle',{cx:x,cy:y,r:12,fill:'none',stroke:'#ffb000','stroke-width':3}));
-  g.appendChild(mk('circle',{cx:x,cy:y,r:cur?7:5.5,fill:cur?'#ffb000':'#7fb3ff',stroke:'#0b0f14','stroke-width':1.5}));
+  g.appendChild(mk('circle',{cx:x,cy:y,r:cur?7:5.5,fill:off?'#b8b8b8':cur?'#ffb000':'#7fb3ff',stroke:'#0b0f14','stroke-width':1.5}));
+  if(off){
+   const title=mk('title',{});title.textContent='Cam '+it.id+' – camera unavailable';g.appendChild(title);
+   g.appendChild(mk('path',{d:'M'+(x-3)+' '+y+' H'+(x+3),stroke:'#303439','stroke-width':2,'pointer-events':'none'}));
+  }
   svg.appendChild(g);
  });
  // tap anywhere on the strip jumps to the nearest camera dot
@@ -398,6 +456,12 @@ function csDrawStrip(box){
  const l=mk('text',{x:pad-14,y:H-4,fill:'#9fb0c0','font-size':11});l.textContent=seq.known?'◀ upstream':'◀';svg.appendChild(l);
  const r=mk('text',{x:W-pad+14,y:H-4,'text-anchor':'end',fill:'#9fb0c0','font-size':11});r.textContent=seq.known?'downstream ▶':'▶';svg.appendChild(r);
  box.appendChild(svg);
+ if(seq.list.some(it=>csViewerUnavailable(it.id)||it.loadFailed)){
+  const legend=document.createElement('div');legend.className='cs-unavailable-legend';
+  legend.style.cssText='display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;color:#c4c4c4;line-height:1.3';
+  legend.innerHTML='<span aria-hidden="true" style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#b8b8b8"></span>Grey dot = camera unavailable';
+  box.appendChild(legend);
+ }
 }
 
 </script>
@@ -433,9 +497,9 @@ function distTxt(m){return m<1000?Math.round(m/10)*10+' m':(m/1000).toFixed(1)+'
 function drawCams(){
  camLayer.clearLayers();
  CAMS_ALL.forEach(c=>{
-  if(CAMDEAD.has(c[0])||BLANK.has(c[0]))return;
+  const off=CAMDEAD.has(c[0])||BLANK.has(c[0]);
   const isPick=picked.includes(c[0]);
-  const m=L.marker([c[4],c[5]],{icon:L.divIcon({className:'',html:'<div class="cam-ico'+(isPick?' pick':'')+'">'+ICON_CAM_SVG+'</div>',iconSize:[26,26],iconAnchor:[13,13]}),title:camName(c),zIndexOffset:isPick?1000:0});
+  const m=L.marker([c[4],c[5]],{icon:L.divIcon({className:'',html:'<div class="cam-ico'+(isPick?' pick':'')+(off?' cam-unavailable':'')+'">'+ICON_CAM_SVG+'</div>',iconSize:[26,26],iconAnchor:[13,13]}),title:camName(c)+(off?' – Unavailable':''),zIndexOffset:isPick?1000:off?-100:0});
   m.on('click',()=>openCam(c));
   camLayer.addLayer(m);
  });
@@ -463,7 +527,7 @@ const ready=Promise.all([
  fetch('../markerposts/data/posts.json').then(r=>r.ok?r.json():null).catch(()=>null)
 ]).then(([K,D,CS_,PD])=>{
  if(K&&K.cameras){CAMS_ALL=K.cameras;CAMS=K.cameras}
- CAMDEAD=new Set(Array.isArray(D&&D.cameras_dead)?D.cameras_dead:(K&&K.dead_fallback)||[]);
+ CAMDEAD=new Set([...(Array.isArray(D&&D.cameras_dead)?D.cameras_dead:(K&&K.dead_fallback)||[]),...((D&&D.cameras_blank_check&&D.cameras_blank_check.blank)||[])]);
  BLANK=new Set((D&&D.cameras_blank_check&&D.cameras_blank_check.blank)||[]);
  CAMSTEPS=CS_;
  if(PD){
@@ -529,7 +593,9 @@ function postRanges(lat,lon){
   other:(other&&od<=250&&od<=bd+150)?{road:other.road,dist:od}:null,slipNearest:order(best.letter)===1};
 }
 function nearestCams(lat,lon,road){
- const live=CAMS_ALL.filter(c=>!CAMDEAD.has(c[0])&&!BLANK.has(c[0])).map(c=>[dm(lat,lon,c[4],c[5]),c]).sort((a,b)=>a[0]-b[0]);
+ let live=CAMS_ALL.filter(c=>!CAMDEAD.has(c[0])&&!BLANK.has(c[0])).map(c=>[dm(lat,lon,c[4],c[5]),c]).sort((a,b)=>a[0]-b[0]);
+ const nearbyOff=CAMS_ALL.filter(c=>CAMDEAD.has(c[0])||BLANK.has(c[0])).map(c=>[dm(lat,lon,c[4],c[5]),c]).sort((a,b)=>a[0]-b[0])[0];
+ if(nearbyOff&&(!live.length||(nearbyOff[0]<=3000&&live[0][0]>5000)))return [nearbyOff];
  // prefer cameras on the same road when they are reasonably close (within 5 km), then fill by distance
  const same=road?live.filter(t=>t[1][1]===road&&t[0]<=5000):[];
  const out=[];
@@ -572,9 +638,11 @@ function showResult(lat,lon){
    const row=el('div','camrow');
    const b=el('button','camb');b.type='button';
    b.appendChild(el('span','n',String(i+1)));
-   b.appendChild(el('span','t',camName(c)));
+   const off=CAMDEAD.has(c[0])||BLANK.has(c[0]);
+   if(off)b.classList.add('cam-unavailable');
+   b.appendChild(el('span','t',camName(c)+(off?' – Unavailable':'')));
    b.appendChild(el('span','d',distTxt(d)));
-   b.setAttribute('aria-label','Open camera view: '+camName(c)+', camera '+c[0]+', '+distTxt(d)+' away');
+   b.setAttribute('aria-label','Open camera view: '+camName(c)+', camera '+c[0]+', '+distTxt(d)+' away'+(off?', camera unavailable':''));
    b.addEventListener('click',()=>openCam(c));
    row.appendChild(b);
    // public NH camera number (cameras.json first field = id in trafficengland.uk/data/cameras.geojson), tap to copy

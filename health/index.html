@@ -410,7 +410,7 @@ html.seroc-standalone body{padding:env(safe-area-inset-top,0px) env(safe-area-in
       row(sources,{
         id:c[0]+":cameras",name:c[3],
         level:listed ? "green" : "amber",
-        message:listed ? (c[2].data.cameras.length + " cameras listed. " + dead.length + " recorded as unavailable and hidden from view.") : "The camera list could not be loaded.",
+        message:listed ? (c[2].data.cameras.length + " cameras listed. " + dead.length + " recorded as unavailable and shown greyed out.") : "The camera list could not be loaded.",
         time:t ? (typeof t==="number" ? new Date(t).toISOString() : t) : null,
         prefix:times.length ? "Last camera image check: " : ""
       });

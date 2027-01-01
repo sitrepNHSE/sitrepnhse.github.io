@@ -660,7 +660,7 @@ const ICON_CAM='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><p
 function camLoad(){
  if(CAMP)return CAMP;
  CAMP=Promise.all([fetch("../cameras.json").then(r=>r.ok?r.json():null).catch(()=>null),fetch("../data.json?"+Date.now()).then(r=>r.ok?r.json():null).catch(()=>null)]).then(([K,D])=>{
-  if(K&&Array.isArray(K.cameras)){CAMS=K.cameras;CAMDEAD=new Set(D&&Array.isArray(D.cameras_dead)?D.cameras_dead:(K.dead_fallback||[]))}
+  if(K&&Array.isArray(K.cameras)){CAMS=K.cameras;CAMDEAD=new Set([...(D&&Array.isArray(D.cameras_dead)?D.cameras_dead:(K.dead_fallback||[])),...((D&&D.cameras_blank_check&&D.cameras_blank_check.blank)||[])])}
  });
  return CAMP;
 }
@@ -693,9 +693,14 @@ function camAxis(road,lat0,lon0,dir){
 function camsFor(o){
  if(!CAMS||o.lat==null||o.lon==null)return null;
  const roads=new Set((o.roads||[]).filter(Boolean));
- const live=CAMS.filter(c=>!CAMDEAD.has(c[0])).map(c=>[hav(o.lat,o.lon,c[4],c[5]),c]).sort((a,b)=>a[0]-b[0]);
- const same=live.find(t=>roads.has(t[1][1]));
- const near=(same&&same[0]<=3000)?same:(live[0]&&live[0][0]<=1500?live[0]:null);
+ let live=CAMS.filter(c=>!CAMDEAD.has(c[0])).map(c=>[hav(o.lat,o.lon,c[4],c[5]),c]).sort((a,b)=>a[0]-b[0]);
+ const choose=list=>{const same=list.find(t=>roads.has(t[1][1]));return (same&&same[0]<=3000)?same:(list[0]&&list[0][0]<=1500?list[0]:null)};
+ let near=choose(live);
+ if(!near){
+  const off=CAMS.filter(c=>CAMDEAD.has(c[0])).map(c=>[hav(o.lat,o.lon,c[4],c[5]),c]).sort((a,b)=>a[0]-b[0]);
+  near=choose(off);
+  if(near)live=CAMS.map(c=>[hav(o.lat,o.lon,c[4],c[5]),c]).sort((a,b)=>a[0]-b[0]);
+ }
  if(!near)return {near:null,sameRoad:false};
  const c0=near[1],road=c0[1],axis=camAxis(road,c0[4],c0[5],o.direction||"");
  const cosL=Math.cos(c0[4]*Math.PI/180),KM=111.32;
@@ -717,7 +722,8 @@ function postCamQuery(p){
 function camLinkEl(c,cls,txt){const a=el("a",cls,txt);a.href=CAM_HTML+c[0]+".html";a.target="_blank";a.rel="noopener noreferrer";return a}
 function camSideLink(t,lab){
  const a=camLinkEl(t[1],null);const s=el("span");s.innerHTML=ICON_CAM;a.appendChild(s.firstChild);
- a.appendChild(document.createTextNode(lab+" · "+camDistTxt(t.fromPost!=null?t.fromPost:t[2]*1000)));
+ a.appendChild(document.createTextNode(lab+" · "+camDistTxt(t.fromPost!=null?t.fromPost:t[2]*1000)+(CAMDEAD.has(t[1][0])?" · Unavailable":"")));
+ if(CAMDEAD.has(t[1][0]))a.style.color="#aaa";
  a.title=lab+" camera on the same road: "+camName(t[1]);
  return a;
 }
@@ -734,11 +740,20 @@ function camRow(p){
   const a=camLinkEl(c,"camthumb-btn");a.title="Open camera: "+camName(c);a.setAttribute("aria-label",a.title);
   const fr=el("div","camthumb-frame");const img=document.createElement("img");
   img.src=CAM_IMG+c[0]+".jpg";img.alt=camName(c)+" camera";img.width=128;img.height=72;img.loading="lazy";
-  img.addEventListener("error",()=>{fr.textContent="";const s=el("span");s.innerHTML=ICON_CAM;s.style.cssText="display:flex;align-items:center;justify-content:center;height:100%;color:#ffd400";s.firstChild.style.width="32px";s.firstChild.style.height="32px";fr.appendChild(s)});
+  img.addEventListener("error",()=>{if(CAMDEAD.has(c[0]))return;fr.textContent="";const s=el("span");s.innerHTML=ICON_CAM;s.style.cssText="display:flex;align-items:center;justify-content:center;height:100%;color:#ffd400";s.firstChild.style.width="32px";s.firstChild.style.height="32px";fr.appendChild(s)});
   fr.appendChild(img);a.appendChild(fr);w.appendChild(a);
+  const off=CAMDEAD.has(c[0]);
+  if(off){
+   w.style.filter="grayscale(1)";
+   img.style.display="none";
+   const badge=el("span",null,"Camera unavailable");
+   badge.style.cssText="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:4px;background:#404347;color:#f2f2f2;font-size:12px;font-weight:700";
+   fr.appendChild(badge);
+   a.title+=" – camera unavailable";a.setAttribute("aria-label",a.title);
+  }
   const info=el("div","caminfo");
   const nm=camLinkEl(c,"camname",camName(c));info.appendChild(nm);
-  info.appendChild(el("div","d",camDistTxt(r.near[0])+" from this post"+(r.sameRoad?"":" (nearest camera, on the "+c[1]+")")));
+  info.appendChild(el("div","d",camDistTxt(r.near[0])+" from this post"+(r.sameRoad?"":" (nearest camera, on the "+c[1]+")")+(off?" · Unavailable":"")));
   const side=el("div","camside");
   [r.up,r.dn].forEach(t=>{if(t)t.fromPost=hav(p.lat,p.lon,t[1][4],t[1][5])});
   if(r.up)side.appendChild(camSideLink(r.up,r.axis.side[0]));
@@ -761,7 +776,11 @@ function drawCams(o){
  if(!MAP.getPane("campane")){const pn=MAP.createPane("campane");pn.style.zIndex=640}
  CAMLAYER=L.layerGroup().addTo(MAP);
  const add=(c,lab,side)=>{
-  const m=L.marker([c[4],c[5]],{icon:camIcon(side),pane:"campane",zIndexOffset:side?0:100,keyboard:true,title:lab+": "+camName(c),alt:lab+": "+camName(c)}).addTo(CAMLAYER);
+  const off=CAMDEAD.has(c[0]);
+  if(off)lab+=" (unavailable)";
+  const icon=camIcon(side);
+  if(off)icon.options.html=icon.options.html.replace('class="camico','style="filter:grayscale(1);opacity:.75" class="camico');
+  const m=L.marker([c[4],c[5]],{icon:icon,pane:"campane",zIndexOffset:side?0:100,keyboard:true,title:lab+": "+camName(c),alt:lab+": "+camName(c)}).addTo(CAMLAYER);
   m.bindTooltip(lab+": "+camName(c),{direction:"top",offset:[0,-14],className:"camlab"});
   m.on("click",()=>window.open(CAM_HTML+c[0]+".html","_blank","noopener"));
  };
