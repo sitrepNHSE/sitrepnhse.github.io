@@ -666,9 +666,9 @@ def ports_part(now, old, nh, signs, speed, tomtom):
 
 # ---------------------------------------------------------------- 3b. Airports (Gatwick & Heathrow)
 AIRPORTS = [
-    ("LGW", "Gatwick", "https://www.gatwickairport.com/flights/"),
-    ("LHR", "Heathrow", "https://www.heathrow.com/departures"),
-    ("SOU", "Southampton", "https://www.southamptonairport.com/departures-arrivals/"),
+    ("LGW", "Gatwick", "https://www.flightradar24.com/data/airports/lgw"),
+    ("LHR", "Heathrow", "https://www.flightradar24.com/data/airports/lhr"),
+    ("SOU", "Southampton", "https://www.flightradar24.com/data/airports/sou"),
 ]
 FR24_AIRPORT_URL = "https://api.flightradar24.com/common/v1/airport.json?code=%s&plugin[]=details"
 AIRPORTS_CACHE_MIN = 15

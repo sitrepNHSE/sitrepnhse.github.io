@@ -814,7 +814,7 @@ function renderPre(D){
    const l=el('div','row');l.appendChild(el('span','src2','Sources: LeShuttle live departures (Folkestone'+etChk+etStl+'); Port of Dover updates via @PoD_travelnews on X. Direct links: '));l.appendChild(ext(0,'Port of Dover',po.dover.url));l.appendChild(ext(0,'LeShuttle live updates',po.eurotunnel.url));c.appendChild(l)}}
  // 3b. Airports (Gatwick, Heathrow and Southampton)
  {const c=pcard('Airports','Gatwick, Heathrow and Southampton');const ap=P.airports;
-  const fallbacks=[{code:'LGW',name:'Gatwick',url:'https://www.gatwickairport.com/flights/',state:'unavailable',summary:'Status unavailable'},{code:'LHR',name:'Heathrow',url:'https://www.heathrow.com/departures',state:'unavailable',summary:'Status unavailable'},{code:'SOU',name:'Southampton',url:'https://www.southamptonairport.com/departures-arrivals/',state:'unavailable',summary:'Status unavailable'}];
+  const fallbacks=[{code:'LGW',name:'Gatwick',url:'https://www.flightradar24.com/data/airports/lgw',state:'unavailable',summary:'Status unavailable'},{code:'LHR',name:'Heathrow',url:'https://www.flightradar24.com/data/airports/lhr',state:'unavailable',summary:'Status unavailable'},{code:'SOU',name:'Southampton',url:'https://www.flightradar24.com/data/airports/sou',state:'unavailable',summary:'Status unavailable'}];
   const items=(okS(D,'airports')&&ap&&Array.isArray(ap.items)&&ap.items.length)?ap.items:fallbacks;
   const rows=items.map(x=>{
    const st=x.state||'unavailable';
