@@ -698,7 +698,23 @@ let CAMSTEPS=null;
 const CAMSTEP_MAX=8;
 const CAM_IMG='https://public.highwaystrafficcameras.co.uk/cctvpublicaccess/images/';
 const CAM_PAGE='https://public.highwaystrafficcameras.co.uk/cctvpublicaccess/html/';
-function csCamById(id){return CAMS?CAMS.find(c=>c[0]===id):null}
+let CS_NATSTEPS=null,CS_NATSTEPS_P=null,CS_PENDING=0,CS_NATSRC=null,CS_NATINDEX=new Map();
+function csSeCamById(id){return CAMS?CAMS.find(c=>c[0]===id):null}
+function csNatCamById(id){
+ if(NATCAMS&&CS_NATSRC!==NATCAMS){CS_NATSRC=NATCAMS;CS_NATINDEX=new Map(NATCAMS.map(c=>[c[0],c]));}
+ return (NATCAMS&&CS_NATINDEX.get(id))||csSeCamById(id)||null;
+}
+function csIsNational(o){return !!(o&&o._anchorCam&&!csSeCamById(o._anchorCam)&&csNatCamById(o._anchorCam))}
+function csCamById(id){return CS&&CS.seq.national?csNatCamById(id):csSeCamById(id)}
+function csLoadNatSteps(){
+ if(!CS_NATSTEPS_P){
+  CS_NATSTEPS_P=Promise.all([
+   CS_NATSTEPS?Promise.resolve(CS_NATSTEPS):fetch('../national/cam_steps.json').then(r=>r.ok?r.json():null).catch(()=>null),
+   natLoaded?Promise.resolve():loadNational()
+  ]).then(([steps])=>{if(steps)CS_NATSTEPS=steps;CS_NATSTEPS_P=null;});
+ }
+ return CS_NATSTEPS_P;
+}
 function csKnownDir(d){d=(d||'').toLowerCase();return /(north|south|east|west)bound|clockwise/.test(d)}
 function csAnchor(o){
  const r=rowCams(o); if(!r) return null;
@@ -713,9 +729,10 @@ function csAnchor(o){
 }
 function csSeq(o){
  // returns {list:[{id,pos,km}], anchor, known, leftLab, rightLab, flowRight}
- const anchor=o._anchorCam?(csCamById(o._anchorCam)||null):csAnchor(o); if(!anchor) return null;
- const st=CAMSTEPS&&CAMSTEPS[anchor[0]];
- const ok=id=>!CAMDEAD.has(id)&&csCamById(id);
+ const national=csIsNational(o),lookup=national?csNatCamById:csSeCamById;
+ const anchor=o._anchorCam?(lookup(o._anchorCam)||null):csAnchor(o); if(!anchor) return null;
+ const steps=national?CS_NATSTEPS:CAMSTEPS,st=steps&&steps[anchor[0]];
+ const ok=id=>!CAMDEAD.has(id)&&!(national&&NAT_DEAD.has(id))&&lookup(id);
  const ups=[],dns=[];
  if(st){
   for(const [id,km] of st[0]){ if(ups.length>=CAMSTEP_MAX) break; if(ok(id)) ups.push([id,km]); }
@@ -730,7 +747,7 @@ function csSeq(o){
  let leftLab,rightLab;
  if(known){leftLab='◀ Upstream';rightLab='Downstream ▶'}
  else{
-  const ref=dns.length?csCamById(dns[0][0]):null, ref2=ups.length?csCamById(ups[0][0]):null;
+  const ref=dns.length?lookup(dns[0][0]):null, ref2=ups.length?lookup(ups[0][0]):null;
   let dx=0,dy=0;
   if(ref){dx=ref[5]-anchor[5];dy=ref[4]-anchor[4]} else if(ref2){dx=anchor[5]-ref2[5];dy=anchor[4]-ref2[4]}
   let fwd;
@@ -740,7 +757,7 @@ function csSeq(o){
   // left button goes upstream side (st[0]); label it with the direction you move
   rightLab=fwd+' ▶'; leftLab='◀ '+opp[fwd];
  }
- return {list,anchor,known,leftLab,rightLab};
+ return {list,anchor,known,leftLab,rightLab,national};
 }
 function csDistTxt(km){return km<1?Math.round(km*1000)+' m':km.toFixed(1)+' km'}
 function csItemLabel(o,it,seq){
@@ -822,7 +839,18 @@ function csLoad(refresh){
  };
  pre.src=CAM_IMG+it.id+'.jpg?t='+Date.now();
 }
-function csOpen(o,li,startId){
+function csOpen(o,li,startId,loaded){
+ const pending=++CS_PENDING;
+ if(!loaded&&csIsNational(o)&&(!CS_NATSTEPS||!natLoaded)){
+  const content=li&&li.firstElementChild;
+  csLoadNatSteps().then(()=>{
+   if(pending!==CS_PENDING)return;
+   if(li&&(!li.isConnected||li.firstElementChild!==content))return;
+   if(li&&li.id==='sheet'&&!li.classList.contains('open'))return;
+   csOpen(o,li,startId,true);
+  });
+  return true;
+ }
  const seq=csSeq(o); if(!seq) return false;
  csClose();
  let idx=seq.list.findIndex(x=>x.id===startId); if(idx<0) idx=seq.list.findIndex(x=>x.side==='anchor');
