@@ -516,10 +516,12 @@ def _national_sign_closures(vms_pages, feed_closures):
 
 
 # ---------------------------------------------------------------- cameras
-def cameras_dead_national(prev, body):
-    dead = set(prev or [])
+def cameras_dead_national(prev, body, previous_check=None):
+    previous_data = {"cameras_dead": prev, "cameras_blank_check": previous_check or {}}
+    dead = set(fetch._previous_camera_status(previous_data) or [])
     try:
-        ids = {c[0] for c in json.load(open(CAMS))["cameras"]}
+        with open(CAMS) as f:
+            ids = {c[0] for c in json.load(f)["cameras"]}
     except Exception:
         return sorted(dead), set()
     try:
@@ -535,51 +537,22 @@ def cameras_dead_national(prev, body):
 
 def cameras_blank_national(prev_check, body, dead, ids, now):
     """Placeholder-image check, same logic as fetch.cameras_blank_part, scoped to cameras the national page can link to."""
-    from concurrent.futures import ThreadPoolExecutor
-    import time
     prev_check = prev_check or {}
-    checked = dict(prev_check.get("checked") or {})
-    blank = set(prev_check.get("blank") or [])
+    fetch._BLANK_ATTEMPTS["national"] = dict(prev_check.get("attempts") or {})
     try:
-        cams = json.load(open(CAMS))["cameras"]
+        with open(CAMS) as f:
+            cams = json.load(f)["cameras"]
         items = list(body.get("closures") or []) + list(body.get("upcoming") or [])
         cands = fetch.camera_shortlist({"lanes": items}, cams, fetch.BLANK_SHORTLIST, set(dead or []))
         cands |= fetch.step_cameras(os.path.join(OUT_DIR, "cam_steps.json"), set(cands))
         cands -= set(dead or [])
-        due = []
-        for cid in sorted(cands):
-            t = checked.get(cid)
-            try:
-                age = (now - dt.datetime.fromisoformat(t)).total_seconds() / 60 if t else None
-            except Exception:
-                age = None
-            if age is None or age >= fetch.BLANK_RECHECK_MIN:
-                due.append(cid)
-        due = due[:120]
-        if due:
-            fetch._load_placeholder_ref()
-            t_end = time.monotonic() + 30
-            def _check(cid):
-                if time.monotonic() > t_end:
-                    return "skipped"
-                return fetch._is_placeholder(cid)
-            with ThreadPoolExecutor(fetch.BLANK_WORKERS) as ex:
-                results = list(ex.map(_check, due))
-            stamp = now.isoformat(timespec="seconds")
-            for cid, res in zip(due, results):
-                if res is None or res == "skipped":
-                    continue
-                checked[cid] = stamp
-                if res:
-                    blank.add(cid)
-                else:
-                    blank.discard(cid)
-            print("national camera placeholder check: %d candidates, %d checked, %d blank" % (len(cands), len(due), len(blank & cands)), file=sys.stderr)
-        blank = {b for b in blank if b in ids}
-        checked = {k: v for k, v in checked.items() if k in ids}
+        blank, checked = fetch.refresh_blank_cameras(prev_check, cands, ids, now, 120, 30, "national")
+        return blank, fetch.camera_check_data(blank, checked, dead, "national")
     except BaseException as ex:
         print("WARN national cameras_blank", str(ex)[:60], file=sys.stderr)
-    return sorted(blank), {"blank": sorted(blank), "checked": checked}
+        checked = dict(prev_check.get("checked") or {})
+        blank = sorted(fetch._expire_blank_cameras(set(prev_check.get("blank") or []), checked, now))
+        return blank, fetch.camera_check_data(blank, checked, dead, "national")
 
 
 # ---------------------------------------------------------------- main
@@ -674,7 +647,7 @@ def build(now, captured, se_status=None, vms_pages=None):
                        "full": sum(1 for c in allc if c["kind"] == "full"), "slip": sum(1 for c in allc if c["kind"] == "slip"),
                                               "upcoming": len(upcoming)},
             "by_region": by_region, "closures": allc, "upcoming": upcoming}
-    dead, ids = cameras_dead_national(old.get("cameras_dead"), body)
+    dead, ids = cameras_dead_national(old.get("cameras_dead"), body, old.get("cameras_blank_check"))
     blank, bcheck = cameras_blank_national(old.get("cameras_blank_check"), body, dead, ids, now)
     body["cameras_blank_check"] = bcheck
     body["cameras_dead"] = sorted(set(dead) | set(blank))
