@@ -299,8 +299,9 @@ ul.l li.sign-incident{border-left-color:#ff9f1a}li.sign-incident .tag{background
 <div id="ticker"></div>
 <div class="tiles" id="tiles"></div>
 <a class="imapcard" href="map/"><svg class="imap-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z"/><path fill="none" stroke="currentColor" stroke-width="2" d="M9 4v13.5M15 6.5V20"/></svg><span class="imap-txt">South East Region Live Incident Map</span><svg class="imap-arr" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 8h9.5M9 4.5 12.5 8 9 11.5"/></svg></a>
-<h2 id="sec-lanes">Lane closures</h2><div id="lanes"></div>
+<h2 id="sec-lanes">Unplanned lane closures</h2><div id="lanes"></div>
 <h2 id="sec-sign-incidents">Reports of incidents</h2><div id="sign-incidents"></div>
+<h2 id="sec-planned-lanes">Planned lane closures</h2><div id="planned-lanes"></div>
 <h2 id="sec-inc">Traffic incidents (TomTom)</h2><div id="inc"></div><!-- hidden while TomTom is switched off (status.tomtom "off") -->
 <div id="planned"></div>
 <div id="preshift"></div>
@@ -665,7 +666,7 @@ function renderPre(D){
    if(rows.length>8){const d=el('details');d.appendChild(el('summary',null,'Show the other '+(rows.length-8)+(pl.total>rows.length?' (of '+pl.total+')':'')));d.appendChild(ulOf(rows.slice(8)));c.appendChild(d)}}
   makePlannedCollapsible(c,!okS(D,'planned12')||!pl?'unavailable':'');
   {const a=el('a','xlink','All planned closures, next 7 days \u2192');a.href='planned/';c.appendChild(a)}
-  c.appendChild(el('div','src2','National Highways planned closures, in start-time order. Anything already in force is under Lane closures above.'))}
+  c.appendChild(el('div','src2','National Highways planned closures, in start-time order. Anything already in force is under Planned lane closures above.'))}
  // 2. weather and flood warnings
  {const c=pcard('Weather and flood warnings');const mo=okS(D,'weather_met'),fl=okS(D,'weather_floods');const rows=[];
   if(mo)(P.met||[]).forEach(w=>rows.push((()=>{const li=pli(w.level=='red'?'closure':w.level=='amber'?'major':'','Met Office '+w.level,w.level=='red'?'red':w.level=='amber'?'amb':'yel',w.title.replace(/^(Yellow|Amber|Red) warning of /i,''),w.text);const a=el('a','cambtn','Met Office warning');a.href=/^https:\/\/(weather\.|www\.)?metoffice\.gov\.uk\//.test(w.link||'')?w.link:'https://weather.metoffice.gov.uk/warnings-and-advice/uk-warnings';a.target='_blank';a.rel='noopener noreferrer';li.appendChild(a);return li})()));
@@ -1316,7 +1317,7 @@ function divDrawMap(p,md,e){
 function divFindCard(id){
  const all=[...document.querySelectorAll('li[data-divid]')].filter(li=>li.dataset.divid===id);
  if(!all.length)return null;
- return all.find(li=>li.closest('#lanes'))||all[0];
+ return all.find(li=>li.closest('#lanes,#planned-lanes'))||all[0];
 }
 function divJumpToCard(li){
  const d=li.closest('details');if(d&&!d.open)d.open=true;
@@ -1343,8 +1344,18 @@ function render(D,X){
  const C=D.counts,t=$('tiles');[['Signs set',C.signs,'sec-signs']].concat(D.status.tomtom==='off'?[]:[['TomTom incidents',C.incidents,'sec-inc']],[['Journey-time signs',C.journey_signs,'sec-signs'],['Lane closures',C.lanes==null?(D.lanes||[]).length:C.lanes,'sec-lanes']]).forEach(([l,v,id])=>{const x=el('a','tile');x.href='#'+id;x.onclick=e=>{const g=document.getElementById(id);if(g){e.preventDefault();g.scrollIntoView({behavior:'smooth',block:'start'});history.replaceState(null,'','#'+id)}};x.appendChild(el('div','v',v));x.appendChild(el('div','l',l));t.appendChild(x)});(()=>{const x=el('a','tile');x.id='tile-national';x.href='national/';x.title='National full road closures';x.appendChild(el('div','v',NATN==null?'\u2013':String(NATN)));x.appendChild(el('div','l','National closures'));t.appendChild(x);if(NATDATA)natSplit(x,NATDATA)})();
  try{renderPre(D)}catch(e){$('preshift').appendChild(el('p','none','Pre-shift snapshot could not be shown ('+e+').'))}
  if(window.ImpliedSlips)ImpliedSlips.compute(D.lanes||[],D.lanes||[]);
- const L=$('lanes'),LN=unplannedFirst(D.lanes||[],x=>x.src=='NH'?!!x.planned:ttPlanned(x));if(!LN.length)L.appendChild(el('p','none',(D.status.closures||'ok')=='ok'?'No lane or road closures reported in scope.':'National Highways closures unavailable right now.'));
- else{const u=el('ul','l');LN.forEach(x=>{const isSlip=!x.full&&x.kind=='slip';const isUnpl=x.src=='NH'&&x.planned===false;const li=el('li',(x.full?'closure':isSlip?'slip':x.planned?'minor':'major')+(isUnpl?' unplanned':''));const top=el('div');
+ // Andrew 1 Jan 2027: separate unplanned and planned lane closures around the incident reports.
+ function laneIsPlanned(x){
+  if(x.tunnel&&x.from_signs&&(x.sign_lane||x.datex_sign_lane))return false;
+  return x.src=='NH'?!!x.planned:ttPlanned(x);
+ }
+ const LN=unplannedFirst(D.lanes||[],laneIsPlanned);
+ [['lanes','sec-lanes','Unplanned lane closures','No unplanned lane closures',LN.filter(x=>!laneIsPlanned(x))],
+  ['planned-lanes','sec-planned-lanes','Planned lane closures','No planned lane closures',LN.filter(x=>laneIsPlanned(x))]].forEach(([id,hid,title,empty,items])=>{
+  const L=$(id);
+  $(hid).textContent=title+' ('+items.length+')';
+  if(!items.length)L.appendChild(el('p','none',(D.status.closures||'ok')=='ok'?empty:'National Highways closures unavailable right now.'));
+  else{const u=el('ul','l');items.forEach(x=>{const isSlip=!x.full&&x.kind=='slip';const isUnpl=x.src=='NH'&&x.planned===false;const li=el('li',(x.full?'closure':isSlip?'slip':x.planned?'minor':'major')+(isUnpl?' unplanned':''));const top=el('div');
   if(isUnpl)top.appendChild(unplPill());
   top.appendChild(el('span','tag',(x.tunnel&&!x.full?'Tunnel closed':x.full?'FULL CLOSURE':x.kind=='shoulder'?'Hard shoulder closed':isSlip?'SLIP ROAD CLOSED':x.generic_lane?'Lane closure':'Lane closed')+(x.from_signs?' (from signs)':'')));
   top.appendChild(el('b',null,x.road+(x.direction?' '+x.direction:'')));top.appendChild(el('span','src2',' \u00b7 '+(x.src=='NH'?'National Highways, '+(x.planned?'planned':'unplanned'):'TomTom')));li.appendChild(top);
@@ -1352,6 +1363,7 @@ function render(D,X){
   if(x.tunnel&&x.tunnel_display)where=x.tunnel_display;
   const m=[where,x.incident_report?x.incident_report.text:x.tunnel&&x.reason===x.tunnel?'':(x.sign_lane||x.datex_sign_lane)&&x.reason&&!x.reason.toLowerCase().startsWith('set from roadside')?x.reason:'',x.from_signs&&x.sign_text&&!(x.incident_report&&(x.incident_report.texts||[]).some(t=>t.toUpperCase()===String(x.sign_text).toUpperCase()))?'sign reads: '+x.sign_text:'',(x.lanes&&x.lanes.length&&!x.full)?'closed: '+x.lanes.join(', '):'',x.src=='TomTom'&&x.events?x.events.join(', '):'',x.delay_s?'delay '+Math.max(1,Math.round(x.delay_s/60))+' min':'',x.start?'from '+setTime(x.start):'',x.end?'until '+setTime(x.end):''].filter(Boolean).join(' \u00b7 ');
   if(m)li.appendChild(el('div','meta',m));if(window.ImpliedSlips)ImpliedSlips.addLines(li,x);mapLink(li,x);camLink(li,x);addIcon(li,x);infoBtn(li,x,'lane');addCamThumb(li,x);divAddToCard(li,x);u.appendChild(li)});L.appendChild(u)}
+ });
  const SI=$('sign-incidents'),reports=D.sign_incidents||[];
  if(SI){
   if(!reports.length)SI.appendChild(el('p','none','None right now.'));
